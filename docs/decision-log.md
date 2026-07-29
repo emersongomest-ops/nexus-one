@@ -14,3 +14,4 @@
 | 2026-07-28 | Layout | `services/*` com docs individuais por microsserviço | monorepo serviços |
 | 2026-07-29 | Transporte | REST + SOAP via ports; Actions neutras (ADR-NX-007) | ADR-NX-007 |
 | 2026-07-29 | Laravel-nativo | Events/Listeners audit; JsonResource; sem helper/job tabela | remodel SOLID |
+| 2026-07-29 | Fronteira serviços | Ticket/Billing/Analytics **não** ficam no Core; extrair p/ `ticket-intelligence`, `billing`, `analytics` (ADR-NX-004) | debt pós-seed |
