@@ -29,8 +29,8 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-AUTH-001 / RN-CORE-005 | ADR-NX-002 | solid-actions | `9ec88d0` | Factories+seeder; Issue/Revoke Actions; thin controllers |
 | RN-SEC-001 | ADR-NX-003 | encrypted-notes | `9ec88d0` | `notes_internal` cast encrypted + TenantPolicy |
 | RN-AUTH-001 | ADR-NX-002 | async-reset | `9ec88d0` | QueuedResetPasswordNotification (ShouldQueue) |
-| RN-CORE-001 | ADR-NX-002 | observer | — | UserObserver only (Laravel Eloquent) |
+| RN-CORE-001 | ADR-NX-002 | observer | `bdf8039` | UserObserver only (Laravel Eloquent) |
 | RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
-| RNF-NX-004 | ADR-NX-007 | laravel-native-ports | — | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
-| ADR-NX-007 | — | transport-ports | — | REST + SOAP adapters; Actions neutras |
+| RNF-NX-004 | ADR-NX-007 | laravel-native-ports | `bdf8039` | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
+| ADR-NX-007 | — | transport-ports | `bdf8039` | REST + SOAP adapters; Actions neutras |
 
