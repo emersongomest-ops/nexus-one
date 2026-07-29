@@ -1,6 +1,12 @@
 import { getAccessToken, getTenantId } from './session';
-
-const apiBase = () => process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:8001';
+import {
+  analyticsBase,
+  billingBase,
+  coreBase,
+  newCorrelationId,
+  ssoHeaders,
+  ticketIntelligenceBase,
+} from './services';
 
 export type ApiErrorBody = {
   message?: string;
@@ -43,10 +49,11 @@ export async function issueToken(input: {
   default_tenant_id: string;
   tenants: TenantSummary[];
 }> {
-  const res = await fetch(`${apiBase()}/api/v1/auth/token`, {
+  const correlationId = newCorrelationId();
+  const res = await fetch(`${coreBase()}/api/v1/auth/token`, {
     method: 'POST',
     headers: {
-      Accept: 'application/json',
+      ...ssoHeaders({ correlationId }),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -81,12 +88,9 @@ export async function logout(options?: { token?: string }): Promise<void> {
     return;
   }
 
-  const res = await fetch(`${apiBase()}/api/v1/auth/logout`, {
+  const res = await fetch(`${coreBase()}/api/v1/auth/logout`, {
     method: 'POST',
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
+    headers: ssoHeaders({ token, correlationId: newCorrelationId() }),
   });
 
   if (!res.ok && res.status !== 401) {
@@ -103,6 +107,7 @@ export async function fetchMe(options?: {
   user_id: number;
   email: string;
   name: string;
+  role: string | null;
   service: string;
 }> {
   const token = options?.token ?? getAccessToken();
@@ -115,12 +120,8 @@ export async function fetchMe(options?: {
     throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
   }
 
-  const res = await fetch(`${apiBase()}/api/v1/me`, {
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${token}`,
-      'X-Tenant-Id': tenantId,
-    },
+  const res = await fetch(`${coreBase()}/api/v1/me`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
   });
 
   const body = (await parseJson(res)) as ApiErrorBody & {
@@ -128,6 +129,7 @@ export async function fetchMe(options?: {
     user_id?: number;
     email?: string;
     name?: string;
+    role?: string | null;
     service?: string;
   };
 
@@ -140,6 +142,7 @@ export async function fetchMe(options?: {
     user_id: body.user_id,
     email: body.email ?? '',
     name: body.name ?? '',
+    role: body.role ?? null,
     service: body.service ?? 'core-platform',
   };
 }
@@ -147,10 +150,10 @@ export async function fetchMe(options?: {
 export async function requestPasswordReset(email: string): Promise<{
   debug_reset_url?: string;
 }> {
-  const res = await fetch(`${apiBase()}/api/v1/auth/forgot-password`, {
+  const res = await fetch(`${coreBase()}/api/v1/auth/forgot-password`, {
     method: 'POST',
     headers: {
-      Accept: 'application/json',
+      ...ssoHeaders({ correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ email }),
@@ -174,10 +177,10 @@ export async function resetPassword(input: {
   password: string;
   passwordConfirmation: string;
 }): Promise<void> {
-  const res = await fetch(`${apiBase()}/api/v1/auth/reset-password`, {
+  const res = await fetch(`${coreBase()}/api/v1/auth/reset-password`, {
     method: 'POST',
     headers: {
-      Accept: 'application/json',
+      ...ssoHeaders({ correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -194,6 +197,7 @@ export async function resetPassword(input: {
   }
 }
 
+/** Analytics satélite (:8008) — mesmo Bearer do Core (SSO). */
 export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
   source: string;
   period_days: number;
@@ -215,6 +219,10 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
     owner: string;
     touches: number;
   }>;
+  live?: {
+    open_tickets: number | null;
+    has_subscription: boolean | null;
+  };
 }> {
   const token = getAccessToken();
   const tenantId = getTenantId();
@@ -226,14 +234,11 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
     throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
   }
 
+  const correlationId = newCorrelationId();
   const res = await fetch(
-    `${apiBase()}/api/v1/analytics/overview?period=${period}`,
+    `${analyticsBase()}/api/v1/analytics/overview?period=${period}`,
     {
-      headers: {
-        Accept: 'application/json',
-        Authorization: `Bearer ${token}`,
-        'X-Tenant-Id': tenantId,
-      },
+      headers: ssoHeaders({ token, tenantId, correlationId }),
     },
   );
 
@@ -258,6 +263,10 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
       owner: string;
       touches: number;
     }>;
+    live?: {
+      open_tickets: number | null;
+      has_subscription: boolean | null;
+    };
   };
 
   if (!res.ok || !body.source || !body.kpis || !body.weeks || !body.accounts) {
@@ -270,5 +279,8 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
     kpis: body.kpis,
     weeks: body.weeks,
     accounts: body.accounts,
+    live: body.live,
   };
 }
+
+export { analyticsBase, billingBase, coreBase, ticketIntelligenceBase, newCorrelationId, ssoHeaders };

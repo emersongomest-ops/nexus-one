@@ -21,6 +21,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ['prefix' => 'api', 'middleware' => ['api', 'auth:sanctum']],
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->append(\App\Http\Middleware\AppendCorrelationId::class);
         $middleware->alias([
             'tenant' => \App\Http\Middleware\EnsureTenantContext::class,
             'tenant.member' => \App\Http\Middleware\EnsureTenantMembership::class,

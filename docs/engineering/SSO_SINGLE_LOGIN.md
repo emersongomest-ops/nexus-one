@@ -26,8 +26,15 @@ Resposta 200 típica: `user_id`, `tenant_id`, `email`, `name` (+ claims de papel
 
 `NEXUS_AUTH_MODE=dev` com `X-User-Id` / `X-Tenant-Role` existe **só** para PHPUnit/Vitest e smoke local sem Core no ar. **Produção = introspect.**
 
-## Referências
+## Web (Next)
 
-- ADR-NX-008 §5
-- RN-AUTH-001 / RN-CORE-005
-- `services/ticket-intelligence` · `services/billing`
+Bases no `.env.local` (ver `services/web/.env.example`):
+
+- `NEXT_PUBLIC_API_BASE` → Core (login)
+- `NEXT_PUBLIC_ANALYTICS_BASE` → `:8008`
+- `NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE` → `:8003`
+- `NEXT_PUBLIC_BILLING_BASE` → `:8007`
+
+Todas as chamadas autenticadas enviam o **mesmo** Bearer + `X-Tenant-Id` + `X-Correlation-Id` (`src/lib/services.ts`).
+
+Smoke: `bash scripts/smoke-sso-correlation.sh`

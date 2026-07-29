@@ -171,7 +171,7 @@ const ptBR: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Visão de contas e receita do tenant via Core (`/analytics/overview`). Catálogo demo até as projeções CS.",
+    "Visão de contas e receita do tenant via Analytics (`:8008`). Catálogo demo até as projeções CS.",
   filterPeriod: "Período",
   filterSegment: "Segmento",
   filterChannel: "Canal",
@@ -292,7 +292,7 @@ const en: Messages = {
   copied: "Copied",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Accounts and revenue for the tenant via Core (`/analytics/overview`). Demo catalog until CS projections land.",
+    "Accounts and revenue for the tenant via Analytics (`:8008`). Demo catalog until CS projections land.",
   filterPeriod: "Period",
   filterSegment: "Segment",
   filterChannel: "Channel",
@@ -413,7 +413,7 @@ const es: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Cuentas e ingresos del tenant vía Core (`/analytics/overview`). Catálogo demo hasta las proyecciones CS.",
+    "Cuentas e ingresos del tenant vía Analytics (`:8008`). Catálogo demo hasta las proyecciones CS.",
   filterPeriod: "Periodo",
   filterSegment: "Segmento",
   filterChannel: "Canal",
