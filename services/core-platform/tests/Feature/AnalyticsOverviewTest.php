@@ -64,7 +64,7 @@ final class AnalyticsOverviewTest extends TestCase
         $this->assertSame(52, $response->json('kpis.nps'));
         $this->assertIsInt($response->json('kpis.revenue_minor'));
         $this->assertIsInt($response->json('accounts.0.mrr_minor'));
-        $this->assertSame(0, $response->json('live.open_tickets'));
+        $this->assertNull($response->json('live.open_tickets'));
         $this->assertFalse($response->json('live.has_subscription'));
     }
 

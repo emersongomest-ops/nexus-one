@@ -1,0 +1,145 @@
+import { afterEach, describe, expect, it } from 'vitest';
+import type { FastifyInstance } from 'fastify';
+import { buildApp } from '../src/app.js';
+import { loadConfig } from '../src/config.js';
+import { createLogger } from '../src/observability/logger.js';
+
+const logger = createLogger('ticket-intelligence-test', 'silent');
+
+async function makeApp(): Promise<FastifyInstance> {
+  const config = {
+    ...loadConfig({ NEXUS_AUTH_MODE: 'dev', SERVICE_NAME: 'ticket-intelligence' }),
+    databasePath: ':memory:',
+    authMode: 'dev' as const,
+  };
+  return buildApp({ config, logger, databasePath: ':memory:' });
+}
+
+function authHeaders(extra: Record<string, string> = {}) {
+  return {
+    authorization: 'Bearer test-token',
+    'x-tenant-id': '01TENANT000000000000000000',
+    'x-user-id': '7',
+    ...extra,
+  };
+}
+
+describe('ticket-intelligence API', () => {
+  let app: FastifyInstance;
+
+  afterEach(async () => {
+    if (app) {
+      await app.close();
+    }
+  });
+
+  it('GET /health and /up expose service (RNF-NX-005 O5)', async () => {
+    app = await makeApp();
+    const health = await app.inject({ method: 'GET', url: '/health' });
+    expect(health.statusCode).toBe(200);
+    expect(health.json()).toMatchObject({ status: 'ok', service: 'ticket-intelligence' });
+
+    const up = await app.inject({ method: 'GET', url: '/up' });
+    expect(up.statusCode).toBe(200);
+  });
+
+  it('propagates correlation_id (RNF-NX-005 O1)', async () => {
+    app = await makeApp();
+    const res = await app.inject({
+      method: 'GET',
+      url: '/health',
+      headers: { 'x-correlation-id': 'corr-fixed-1' },
+    });
+    expect(res.headers['x-correlation-id']).toBe('corr-fixed-1');
+    expect(res.headers['x-service']).toBe('ticket-intelligence');
+  });
+
+  it('member creates and lists tickets', async () => {
+    app = await makeApp();
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Printer offline' },
+    });
+
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      subject: 'Printer offline',
+      status: 'open',
+      created_by: 7,
+      tenant_id: '01TENANT000000000000000000',
+    });
+    expect(created.json().sla_due_at).toBeTruthy();
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+    });
+
+    expect(listed.statusCode).toBe(200);
+    expect(listed.json().data).toHaveLength(1);
+  });
+
+  it('sla breach emits domain event and metric (RN-TI-001)', async () => {
+    app = await makeApp();
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders({ 'x-correlation-id': 'corr-sla-1' }),
+      payload: { subject: 'Outage' },
+    });
+    const ticketId = created.json().id as string;
+
+    let emitted: unknown;
+    // DomainEvents is private; observe via metrics + status after breach
+    const breached = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${ticketId}/sla-breach`,
+      headers: authHeaders({ 'x-correlation-id': 'corr-sla-1' }),
+    });
+
+    expect(breached.statusCode).toBe(200);
+    expect(breached.json()).toMatchObject({ status: 'sla_breached' });
+    expect(breached.json().sla_breached_at).toBeTruthy();
+    expect(breached.headers['x-correlation-id']).toBe('corr-sla-1');
+
+    const metrics = await app.inject({ method: 'GET', url: '/metrics' });
+    expect(metrics.json().ticket_sla_breached_total).toBe(1);
+    expect(metrics.json().ticket_created_total).toBe(1);
+    void emitted;
+  });
+
+  it('rejects closed ticket breach', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Will close' },
+    });
+    const id = created.json().id as string;
+
+    app.db
+      .prepare(`UPDATE tickets SET status = 'closed' WHERE id = ?`)
+      .run(id);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/sla-breach`,
+      headers: authHeaders(),
+    });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error).toBe('TICKET_CLOSED');
+  });
+
+  it('requires auth on ticket routes', async () => {
+    app = await makeApp();
+    const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });
+    expect(res.statusCode).toBe(401);
+  });
+});

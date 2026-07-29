@@ -3,9 +3,31 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-TI` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope · Reverb |
+| Stack | **Node (TypeScript)** · Fastify · SQLite (local) / Postgres depois |
 | Porta | `8003` |
+| Auth | `NEXUS_AUTH_MODE=dev` (headers) ou `introspect` → Core |
 
-Rooms críticos: `tenant.{id}.ticket.{ticketId}` (presence).
+## API
 
-Docs: `docs/` · `../../docs/domains/TICKET_INTELLIGENCE.md`
+| Método | Path | Notas |
+|--------|------|-------|
+| GET | `/health` `/up` | RNF-NX-005 |
+| GET | `/metrics` | contadores in-process |
+| GET | `/api/v1/tickets` | lista do tenant (`X-Tenant-Id`) |
+| POST | `/api/v1/tickets` | body `{ subject }` |
+| POST | `/api/v1/tickets/:id/sla-breach` | RN-TI-001 evento `ticket.sla_breached` |
+
+Headers: `Authorization: Bearer …`, `X-Tenant-Id`, `X-User-Id` (dev), `X-Correlation-Id`.
+
+## Run
+
+```bash
+npm install
+npm test
+npm run migrate   # cria ./data/tickets.sqlite
+npm run dev       # :8003
+```
+
+Rooms (ADR-NX-006): `tenant.{id}.ticket.{ticketId}` — broadcast realtime ainda no Core Reverb; evento de domínio emite no serviço + log/métrica.
+
+Docs: `docs/` · `../../docs/domains/TICKET_INTELLIGENCE.md` · ADR-NX-008 · RNF-NX-005

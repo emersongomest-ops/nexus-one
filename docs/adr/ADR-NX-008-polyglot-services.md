@@ -23,7 +23,7 @@ Já existe front **React/Next** (`services/web`) e pastas por domínio (`ticket-
 | Serviço | Stack preferida | Persistência (exemplo) | Motivo |
 |---------|-----------------|------------------------|--------|
 | `core-platform` | Laravel 13 | Postgres/MySQL | Identity, Org, Membership, ABAC |
-| `ticket-intelligence` | Laravel *ou* Node | DB próprio | DOM-TI; SLA/eventos |
+| `ticket-intelligence` | **Node (TypeScript)** | DB próprio (SQLite local → Postgres) | DOM-TI; SLA/eventos; decisão 2026-07-29 |
 | `billing` | Laravel 13 | DB próprio | Money VO / RN-BILL-* já em PHP |
 | `analytics` | Node | DB analítico / warehouse próprio | agregações, leitura |
 | `ai-gateway` | Node | Redis + store próprio | LLM I/O, tokens (RN-BILL-002) |

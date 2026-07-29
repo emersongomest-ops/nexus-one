@@ -6,7 +6,7 @@ Deploy e stack por **regra de negócio** (ADR-NX-004, ADR-NX-008). Front: **Next
 |----|------------|--------|-----------------|--------------|-----|
 | DOM-CORE | Core Platform | Monólito modular | Laravel 13 | DB próprio | `CORE_PLATFORM.md` |
 | DOM-CX | Customer Experience | Microsserviço | Node *ou* Laravel | DB próprio | `CUSTOMER_EXPERIENCE.md` |
-| DOM-TI | Ticket Intelligence | Microsserviço | Laravel *ou* Node | DB próprio | `TICKET_INTELLIGENCE.md` |
+| DOM-TI | Ticket Intelligence | Microsserviço | **Node (TS)** | DB próprio | `TICKET_INTELLIGENCE.md` |
 | DOM-KI | Knowledge Intelligence | Microsserviço | Node | DB + vector próprio | `KNOWLEDGE_INTELLIGENCE.md` |
 | DOM-AIG | AI Gateway | Microsserviço | Node | Redis + store próprio | `../ai/AI_GATEWAY.md` |
 | DOM-WF | Workflow Engine | Módulo/serviço | Node *ou* Laravel | DB próprio | `WORKFLOW_ENGINE.md` |

@@ -1,0 +1,32 @@
+import type { DomainEvents } from '../observability/events.js';
+import type { TicketRepository } from '../db/ticketRepository.js';
+import type { TicketRow } from '../db/types.js';
+import { ticketClosedError, ticketNotFoundError } from '../domain/errors.js';
+
+/** RN-TI-001: marking breach always dispatches ticket.sla_breached. */
+export class MarkTicketSlaBreachedAction {
+  constructor(
+    private readonly tickets: TicketRepository,
+    private readonly events: DomainEvents,
+  ) {}
+
+  execute(tenantId: string, ticketId: string, correlationId: string): TicketRow {
+    const ticket = this.tickets.findForTenant(tenantId, ticketId);
+    if (!ticket) {
+      throw ticketNotFoundError();
+    }
+
+    if (ticket.status === 'closed') {
+      throw ticketClosedError();
+    }
+
+    if (ticket.status === 'sla_breached') {
+      return ticket;
+    }
+
+    const now = new Date().toISOString();
+    const updated = this.tickets.updateStatus(ticket.id, 'sla_breached', now);
+    this.events.ticketSlaBreached(updated, correlationId);
+    return updated;
+  }
+}

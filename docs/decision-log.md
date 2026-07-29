@@ -16,3 +16,4 @@
 | 2026-07-29 | Laravel-nativo | Events/Listeners audit; JsonResource; sem helper/job tabela | remodel SOLID |
 | 2026-07-29 | Fronteira serviços | Ticket/Billing/Analytics **não** ficam no Core; extrair p/ serviços donos (ADR-NX-004) | debt pós-seed |
 | 2026-07-29 | Polyglot | Serviços independentes Laravel **ou** Node; Next front; DB por serviço; OTel/logs/TRACE (ADR-NX-008, RNF-NX-005) | definição de sistema |
+| 2026-07-29 | DOM-TI stack | `ticket-intelligence` = **Node (TS)** Fastify + DB próprio; tickets removidos do Core | ADR-NX-008 + escolha usuário |

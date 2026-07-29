@@ -1,7 +1,5 @@
 <?php
 
-use App\Models\Concerns\BelongsToTenantScope;
-use App\Models\Ticket;
 use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -21,21 +19,13 @@ Broadcast::channel('tenant.{tenantId}', function ($user, string $tenantId) {
     return $ok ? ['id' => $user->id, 'name' => $user->name] : false;
 });
 
-Broadcast::channel('tenant.{tenantId}.ticket.{ticketId}', function ($user, string $tenantId, string $ticketId) {
+// Ownership of ticket IDs lives in ticket-intelligence (ADR-NX-008).
+// Until room-auth proxy exists, membership gate is the floor (RN-RT-002).
+Broadcast::channel('tenant.{tenantId}.ticket.{ticketId}', function ($user, string $tenantId, string $_ticketId) {
     $ok = app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
 
-    if (! $ok) {
-        return false;
-    }
-
-    $exists = Ticket::query()
-        ->withoutGlobalScope(BelongsToTenantScope::class)
-        ->where('tenant_id', $tenantId)
-        ->whereKey($ticketId)
-        ->exists();
-
-    return $exists ? ['id' => $user->id, 'name' => $user->name] : false;
+    return $ok ? ['id' => $user->id, 'name' => $user->name] : false;
 });
 
 Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function ($user, string $tenantId, string $conversationId) {
