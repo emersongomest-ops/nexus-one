@@ -129,9 +129,13 @@ export function DashboardPanel() {
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiError) {
-          setLoadError(err.code ? `${err.message} (${err.code})` : err.message);
+          if (err.status === 429) {
+            setLoadError(t.rateLimited);
+          } else {
+            setLoadError(err.code ? `${err.message} (${err.code})` : err.message);
+          }
         } else {
-          setLoadError("Falha ao carregar analytics.");
+          setLoadError(t.dashboardLoadFail);
         }
         setSnap(null);
       } finally {
@@ -142,7 +146,7 @@ export function DashboardPanel() {
     return () => {
       cancelled = true;
     };
-  }, [period]);
+  }, [period, t.dashboardLoadFail, t.rateLimited]);
 
   const rows = useMemo(
     () =>

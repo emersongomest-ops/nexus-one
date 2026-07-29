@@ -84,6 +84,7 @@ export type Messages = {
   emailCancel: string;
   emailOpened: string;
   demoBadge: string;
+  dashboardLoadFail: string;
   localeLabel: string;
   currencyLabel: string;
   themeLabel: string;
@@ -187,6 +188,7 @@ const ptBR: Messages = {
   emailCancel: "Cancelar",
   emailOpened: "Cliente de email aberto.",
   demoBadge: "Dados demo",
+  dashboardLoadFail: "Falha ao carregar analytics.",
   localeLabel: "Idioma",
   currencyLabel: "Moeda",
   themeLabel: "Tema",
@@ -290,6 +292,7 @@ const en: Messages = {
   emailCancel: "Cancel",
   emailOpened: "Mail client opened.",
   demoBadge: "Demo data",
+  dashboardLoadFail: "Failed to load analytics.",
   localeLabel: "Language",
   currencyLabel: "Currency",
   themeLabel: "Theme",
@@ -393,6 +396,7 @@ const es: Messages = {
   emailCancel: "Cancelar",
   emailOpened: "Cliente de email abierto.",
   demoBadge: "Datos demo",
+  dashboardLoadFail: "Error al cargar analytics.",
   localeLabel: "Idioma",
   currencyLabel: "Moneda",
   themeLabel: "Tema",
