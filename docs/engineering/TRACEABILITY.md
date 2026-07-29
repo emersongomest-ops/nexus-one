@@ -14,7 +14,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-SEC-001 | ADR-NX-003 | — | — | vigente |
 | RN-AI-002 | ADR-NX-005 | — | — | vigente |
 | RN-RT-001 | ADR-NX-006 | — | `46cce9d` | vigente (channels stub) |
-| RN-BILL-001 | ADR-NX-001 | TASK-NX-004 | _(próximo commit)_ | Money VO + testes |
-| RN-SEC-001 | ADR-NX-003 | TASK-NX-004 | _(próximo commit)_ | DataClassification enum |
-| RNF-NX-001 | ADR-NX-004 | TASK-NX-004 | _(próximo commit)_ | EnsureTenantContext + /api/v1/context |
+| RN-BILL-001 | ADR-NX-001 | TASK-NX-004 | `c1ad0bc` | Money VO + testes |
+| RN-SEC-001 | ADR-NX-003 | TASK-NX-004 | `c1ad0bc` | DataClassification enum |
+| RNF-NX-001 | ADR-NX-004 | TASK-NX-004 | `c1ad0bc` | EnsureTenantContext + /api/v1/context |
 
