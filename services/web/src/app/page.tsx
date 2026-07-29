@@ -127,6 +127,10 @@ export default function LoginPage() {
         router.push("/workspace");
       } catch (err) {
         if (err instanceof ApiError) {
+          if (err.status === 429) {
+            setError(t.rateLimited);
+            return;
+          }
           setError(err.code ? `${err.message} (${err.code})` : err.message);
           return;
         }

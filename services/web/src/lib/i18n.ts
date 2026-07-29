@@ -13,6 +13,7 @@ export type Messages = {
   signingIn: string;
   forgotPassword: string;
   networkAuthFail: string;
+  rateLimited: string;
   brandCopy: string;
   brandFoot: string;
   forgotTitle: string;
@@ -107,6 +108,7 @@ const ptBR: Messages = {
   signingIn: "Entrando…",
   forgotPassword: "Esqueci a senha",
   networkAuthFail: "Falha de rede ao autenticar.",
+  rateLimited: "Muitas tentativas. Aguarde um minuto e tente de novo.",
   brandCopy:
     "Customer success, CRM e rooms ao vivo — com autorização no Core e zero regra de negócio no browser.",
   brandFoot: "Core Platform · membership-aware · rooms",
@@ -207,6 +209,7 @@ const en: Messages = {
   signingIn: "Signing in…",
   forgotPassword: "Forgot password",
   networkAuthFail: "Network error while signing in.",
+  rateLimited: "Too many attempts. Wait a minute and try again.",
   brandCopy:
     "Customer success, CRM and live rooms — authorization in Core, zero business rules in the browser.",
   brandFoot: "Core Platform · membership-aware · rooms",
@@ -307,6 +310,7 @@ const es: Messages = {
   signingIn: "Entrando…",
   forgotPassword: "Olvidé la contraseña",
   networkAuthFail: "Fallo de red al autenticar.",
+  rateLimited: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
   brandCopy:
     "Customer success, CRM y rooms en vivo — autorización en Core y cero reglas de negocio en el browser.",
   brandFoot: "Core Platform · membership-aware · rooms",

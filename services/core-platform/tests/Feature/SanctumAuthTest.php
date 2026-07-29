@@ -55,6 +55,21 @@ final class SanctumAuthTest extends TestCase
             ->assertJsonPath('error', 'MEMBERSHIP_REQUIRED');
     }
 
+    public function test_issue_token_is_rate_limited(): void
+    {
+        $payload = [
+            'email' => 'missing@example.com',
+            'password' => 'whatever-pass-123',
+            'device_name' => 'phpunit',
+        ];
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->postJson('/api/v1/auth/token', $payload)->assertStatus(401);
+        }
+
+        $this->postJson('/api/v1/auth/token', $payload)->assertStatus(429);
+    }
+
     public function test_issue_token_rejects_invalid_credentials(): void
     {
         User::factory()->create([
