@@ -114,7 +114,9 @@ export async function fetchMe(options?: {
   };
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string): Promise<{
+  debug_reset_url?: string;
+}> {
   const res = await fetch(`${apiBase()}/api/v1/auth/forgot-password`, {
     method: 'POST',
     headers: {
@@ -124,10 +126,16 @@ export async function requestPasswordReset(email: string): Promise<void> {
     body: JSON.stringify({ email }),
   });
 
-  const body = (await parseJson(res)) as ApiErrorBody;
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    debug_reset_url?: string;
+  };
   if (!res.ok) {
     throw new ApiError(res.status, body);
   }
+
+  return {
+    debug_reset_url: body.debug_reset_url,
+  };
 }
 
 export async function resetPassword(input: {

@@ -11,6 +11,7 @@ export default function ForgotPasswordPage() {
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
+  const [debugUrl, setDebugUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -18,7 +19,8 @@ export default function ForgotPasswordPage() {
     setError(null);
     startTransition(async () => {
       try {
-        await requestPasswordReset(email);
+        const result = await requestPasswordReset(email);
+        setDebugUrl(result.debug_reset_url ?? null);
         setDone(true);
       } catch (err) {
         if (err instanceof ApiError) {
@@ -42,6 +44,13 @@ export default function ForgotPasswordPage() {
             <>
               <h1>{t.forgotDoneTitle}</h1>
               <p className="nx-lede">{t.forgotDoneBody}</p>
+              {debugUrl ? (
+                <p style={{ marginTop: "1rem" }}>
+                  <a className="nx-text-link" href={debugUrl}>
+                    {t.forgotDebugLink}
+                  </a>
+                </p>
+              ) : null}
               <p style={{ marginTop: "1.4rem" }}>
                 <Link className="nx-text-link" href="/">
                   {t.forgotBack}

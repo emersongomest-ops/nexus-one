@@ -39,11 +39,29 @@ final class PasswordResetTest extends TestCase
             'email' => 'agent@example.com',
         ]);
 
-        $this->postJson('/api/v1/auth/forgot-password', [
+        $response = $this->postJson('/api/v1/auth/forgot-password', [
             'email' => $user->email,
         ])->assertOk();
 
         Notification::assertSentTo($user, ResetPassword::class);
+        $response->assertJsonStructure(['debug_reset_url']);
+        $this->assertStringContainsString('/reset-password?', (string) $response->json('debug_reset_url'));
+    }
+
+    public function test_forgot_password_hides_debug_url_outside_log_mailer(): void
+    {
+        Notification::fake();
+        config(['mail.default' => 'smtp']);
+
+        $user = User::factory()->create([
+            'email' => 'agent@example.com',
+        ]);
+
+        $this->postJson('/api/v1/auth/forgot-password', [
+            'email' => $user->email,
+        ])
+            ->assertOk()
+            ->assertJsonMissingPath('debug_reset_url');
     }
 
     public function test_reset_password_updates_credentials_and_allows_login(): void

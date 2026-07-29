@@ -30,7 +30,9 @@ Demo seed (local DB): `demo@nexus.local` / senha do seed (`NEXUS_DEMO_PASSWORD` 
 docker compose exec laravel.test php artisan db:seed
 ```
 
-Reset de senha: `POST /api/v1/auth/forgot-password` → email (mailer `log` local) com link `FRONTEND_URL/reset-password?token&email`.
+Tenants demo: `Nexus Demo` (owner) + `Nexus Partner` (admin) — seletor no workspace após login.
+
+Reset de senha: `POST /api/v1/auth/forgot-password` → email (mailer `log` local). Em `local`/`testing` com mailer `log|array`, a API também devolve `debug_reset_url` para abrir `/reset-password` sem SMTP.
 
 ## Rooms
 

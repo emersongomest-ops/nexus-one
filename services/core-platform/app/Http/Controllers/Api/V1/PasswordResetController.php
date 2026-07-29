@@ -18,12 +18,25 @@ final class PasswordResetController extends Controller
 {
     public function forgot(ForgotPasswordRequest $request): JsonResponse
     {
-        // Always generic 200 — do not leak whether the email exists.
-        Password::sendResetLink($request->only('email'));
+        $email = $request->string('email')->toString();
+        /** @var User|null $user */
+        $user = User::query()->where('email', $email)->first();
 
-        return response()->json([
+        // Always generic 200 — do not leak whether the email exists.
+        $payload = [
             'message' => 'If an account exists for that email, a reset link will be sent.',
-        ]);
+        ];
+
+        if ($user !== null) {
+            $token = Password::broker()->createToken($user);
+            $user->sendPasswordResetNotification($token);
+
+            if ($this->shouldExposeDebugResetUrl()) {
+                $payload['debug_reset_url'] = $this->frontendResetUrl($user, $token);
+            }
+        }
+
+        return response()->json($payload);
     }
 
     public function reset(ResetPasswordRequest $request): JsonResponse
@@ -59,5 +72,24 @@ final class PasswordResetController extends Controller
             'message' => 'This password reset token is invalid.',
             'error' => ErrorCode::InvalidResetToken->value,
         ], 422);
+    }
+
+    private function shouldExposeDebugResetUrl(): bool
+    {
+        if (! app()->environment(['local', 'testing'])) {
+            return false;
+        }
+
+        return in_array(config('mail.default'), ['log', 'array'], true);
+    }
+
+    private function frontendResetUrl(User $user, string $token): string
+    {
+        $base = rtrim((string) config('nexus.frontend_url'), '/');
+
+        return $base.'/reset-password?'.http_build_query([
+            'token' => $token,
+            'email' => $user->getEmailForPasswordReset(),
+        ]);
     }
 }

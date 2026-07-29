@@ -22,6 +22,7 @@ export type Messages = {
   forgotBack: string;
   forgotDoneTitle: string;
   forgotDoneBody: string;
+  forgotDebugLink: string;
   forgotNetworkFail: string;
   resetTitle: string;
   resetLede: string;
@@ -117,7 +118,8 @@ const ptBR: Messages = {
   forgotBack: "Voltar ao login",
   forgotDoneTitle: "Verifique seu email",
   forgotDoneBody:
-    "Se a conta existir, o link chega em instantes. Em ambiente local o link também aparece no log de mail do Core.",
+    "Se a conta existir, o link chega em instantes. Em ambiente local o link também pode aparecer abaixo (mailer log).",
+  forgotDebugLink: "Abrir link de reset (local)",
   forgotNetworkFail: "Falha de rede ao solicitar redefinição.",
   resetTitle: "Nova senha",
   resetLede: "Defina uma senha nova para voltar ao workspace.",
@@ -216,7 +218,8 @@ const en: Messages = {
   forgotBack: "Back to sign in",
   forgotDoneTitle: "Check your email",
   forgotDoneBody:
-    "If the account exists, the link arrives shortly. In local setups the link is also written to the Core mail log.",
+    "If the account exists, the link arrives shortly. In local setups the link may also appear below (log mailer).",
+  forgotDebugLink: "Open reset link (local)",
   forgotNetworkFail: "Network error while requesting a reset.",
   resetTitle: "New password",
   resetLede: "Choose a new password to get back into the workspace.",
@@ -315,7 +318,8 @@ const es: Messages = {
   forgotBack: "Volver al login",
   forgotDoneTitle: "Revisa tu email",
   forgotDoneBody:
-    "Si la cuenta existe, el enlace llega en breve. En local el enlace también aparece en el log de mail del Core.",
+    "Si la cuenta existe, el enlace llega en breve. En local el enlace también puede aparecer abajo (mailer log).",
+  forgotDebugLink: "Abrir enlace de reset (local)",
   forgotNetworkFail: "Fallo de red al solicitar el restablecimiento.",
   resetTitle: "Nueva contraseña",
   resetLede: "Elige una contraseña nueva para volver al workspace.",
