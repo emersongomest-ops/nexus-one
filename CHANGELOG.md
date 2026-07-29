@@ -1,5 +1,13 @@
 # Changelog — Nexus One
 
+## [0.2.1] — 2026-07-28
+
+### Security
+
+- `.env` bloqueado no git; só `.env.example`
+- Examples: KEY/SECRET/PASSWORD/VITE_* vazios (sem valores óbvios)
+- `docs/security/ENV_POLICY.md`
+
 ## [0.2.0] — 2026-07-28
 
 ### Added

@@ -17,11 +17,15 @@
 | Path | Motivo |
 |------|--------|
 | `agents/`, `agent-runtime/` | Tooling de construção — não é o sistema |
-| `docs/engineering/AGENTS_LOCAL.md` | Meta de agentes |
+| **qualquer `.env`** | Segredo — **NUNCA** no git |
 | `vendor/`, `node_modules/`, `.next/` | Build |
-| `.env` real com chaves de LLM/produção | Segredo — use `.env.example` e copie local |
 
-> Pedido de versionar `.env` dos serviços: versionamos **`.env.example`** (defaults Sail, sem API keys). Copie para `.env` / `.env.local` na máquina. Chaves reais nunca no git.
+**Env:** só `.env.example` (variáveis listadas, `KEY`/`SECRET`/`VITE_*_KEY` **vazios**). Ver `docs/security/ENV_POLICY.md`.
+
+```bash
+cp services/core-platform/.env.example services/core-platform/.env
+# preencher localmente — não commit
+```
 
 ## Serviços
 

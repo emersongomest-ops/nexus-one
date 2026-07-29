@@ -1,9 +1,8 @@
 # =============================================================================
 # Nexus One — versionar APENAS o que é o sistema
-# Tudo que for tooling de agente / IDE / build local → ignore
 # =============================================================================
 
-# --- NÃO É O SISTEMA (nunca commit) ---
+# --- NÃO É O SISTEMA ---
 /agents/
 /agent-runtime/
 **/.agents/
@@ -28,21 +27,32 @@
 .DS_Store
 Thumbs.db
 
-# --- Graphify / caches locais ---
+# --- Graphify / caches ---
 **/graphify-out/
 graphify-out/
 
-# --- Segredos de produção / backups (NÃO versionar) ---
-**/.env.production
-**/.env.production.local
+# =============================================================================
+# ENV — .env NUNCA no git; só .env.example
+# =============================================================================
+.env
+**/.env
+.env.*
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Cintos extras (Vite / Next / backups)
+**/.env.local
 **/.env.*.local
+**/.env.production
 **/.env.backup
 **/cookies.txt
 **/*credentials*.json
 **/secrets/
+**/*.pem
 
-# Root env acidental
-/.env
-
-# NOTA: services/**/.env e services/**/.env.example SÃO versionados
-# (defaults Sail locais — sem chaves de produção / LLM providers)
+# =============================================================================
+# NOTA (chaves óbvias)
+# Em .env.example: KEY/SECRET/TOKEN/PASSWORD e VITE_*/NEXT_PUBLIC_*_KEY
+# ficam VAZIOS. Nunca colar valor real ou "falso óbvio" (sk-..., nexus-local-key).
+# =============================================================================
