@@ -12,6 +12,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RF-NX-004 | ADR-NX-002 | TASK-NX-005/006 | `6ddd5ed` `b5f7f16` | membership + Sanctum + default_tenant_id |
 | RN-BILL-001 | ADR-NX-001 | — | — | vigente |
 | RN-AUTH-001 | ADR-NX-002 | TASK-NX-006 | `6ddd5ed` `b5f7f16` | Sanctum + tenants no login |
+| RN-AUTH-001 | ADR-NX-002 | password-reset | pending-commit | forgot/reset API + web `/reset-password` |
 | RN-SEC-001 | ADR-NX-003 | — | — | vigente |
 | RN-AI-002 | ADR-NX-005 | — | — | vigente |
 | RN-RT-001 | ADR-NX-006 | — | `46cce9d` | vigente (channels stub) |

@@ -24,7 +24,13 @@ Copie `REVERB_APP_KEY` do Core → `NEXT_PUBLIC_REVERB_KEY`.
 3. Login: **só email/senha** → API devolve `default_tenant_id` + `tenants[]` via membership
 4. Workspace: `GET /api/v1/me` + `Echo.join(tenant.{id})`
 
-Demo seed (local DB): `demo@nexus.local` / senha do seed local (não versionar).
+Demo seed (local DB): `demo@nexus.local` / senha do seed (`NEXUS_DEMO_PASSWORD` ou `demo123456`).
+
+```bash
+docker compose exec laravel.test php artisan db:seed
+```
+
+Reset de senha: `POST /api/v1/auth/forgot-password` → email (mailer `log` local) com link `FRONTEND_URL/reset-password?token&email`.
 
 ## Rooms
 

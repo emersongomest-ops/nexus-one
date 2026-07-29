@@ -15,6 +15,8 @@ enum ErrorCode: string
     case MembershipRequired = 'MEMBERSHIP_REQUIRED';
     case Unauthenticated = 'UNAUTHENTICATED';
     case InvalidCredentials = 'INVALID_CREDENTIALS';
+    case InvalidResetToken = 'INVALID_RESET_TOKEN';
+    case ResetThrottled = 'RESET_THROTTLED';
     case Forbidden = 'FORBIDDEN';
     case ValidationFailed = 'VALIDATION_FAILED';
 }

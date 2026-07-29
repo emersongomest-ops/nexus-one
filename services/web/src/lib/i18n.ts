@@ -22,6 +22,16 @@ export type Messages = {
   forgotBack: string;
   forgotDoneTitle: string;
   forgotDoneBody: string;
+  forgotNetworkFail: string;
+  resetTitle: string;
+  resetLede: string;
+  resetSubmit: string;
+  resetSubmitting: string;
+  resetDoneTitle: string;
+  resetDoneBody: string;
+  resetMissingParams: string;
+  resetConfirmLabel: string;
+  resetNetworkFail: string;
   navDashboard: string;
   navSession: string;
   leave: string;
@@ -105,7 +115,17 @@ const ptBR: Messages = {
   forgotBack: "Voltar ao login",
   forgotDoneTitle: "Verifique seu email",
   forgotDoneBody:
-    "Se a conta existir, o link chega em instantes. Endpoint de reset no Core ainda será ligado — por ora o fluxo de UI está pronto.",
+    "Se a conta existir, o link chega em instantes. Em ambiente local o link também aparece no log de mail do Core.",
+  forgotNetworkFail: "Falha de rede ao solicitar redefinição.",
+  resetTitle: "Nova senha",
+  resetLede: "Defina uma senha nova para voltar ao workspace.",
+  resetSubmit: "Salvar senha",
+  resetSubmitting: "Salvando…",
+  resetDoneTitle: "Senha atualizada",
+  resetDoneBody: "Agora você pode entrar com a nova senha.",
+  resetMissingParams: "Link incompleto. Solicite um novo reset.",
+  resetConfirmLabel: "Confirmar senha",
+  resetNetworkFail: "Falha de rede ao redefinir a senha.",
   navDashboard: "Dashboard",
   navSession: "Sessão",
   leave: "Sair",
@@ -192,7 +212,17 @@ const en: Messages = {
   forgotBack: "Back to sign in",
   forgotDoneTitle: "Check your email",
   forgotDoneBody:
-    "If the account exists, the link arrives shortly. Core reset endpoint is not wired yet — UI flow is ready.",
+    "If the account exists, the link arrives shortly. In local setups the link is also written to the Core mail log.",
+  forgotNetworkFail: "Network error while requesting a reset.",
+  resetTitle: "New password",
+  resetLede: "Choose a new password to get back into the workspace.",
+  resetSubmit: "Save password",
+  resetSubmitting: "Saving…",
+  resetDoneTitle: "Password updated",
+  resetDoneBody: "You can now sign in with the new password.",
+  resetMissingParams: "Incomplete link. Request a new reset.",
+  resetConfirmLabel: "Confirm password",
+  resetNetworkFail: "Network error while resetting the password.",
   navDashboard: "Dashboard",
   navSession: "Session",
   leave: "Sign out",
@@ -279,7 +309,17 @@ const es: Messages = {
   forgotBack: "Volver al login",
   forgotDoneTitle: "Revisa tu email",
   forgotDoneBody:
-    "Si la cuenta existe, el enlace llega en breve. El endpoint de reset en Core aún no está conectado — el flujo de UI está listo.",
+    "Si la cuenta existe, el enlace llega en breve. En local el enlace también aparece en el log de mail del Core.",
+  forgotNetworkFail: "Fallo de red al solicitar el restablecimiento.",
+  resetTitle: "Nueva contraseña",
+  resetLede: "Elige una contraseña nueva para volver al workspace.",
+  resetSubmit: "Guardar contraseña",
+  resetSubmitting: "Guardando…",
+  resetDoneTitle: "Contraseña actualizada",
+  resetDoneBody: "Ya puedes entrar con la nueva contraseña.",
+  resetMissingParams: "Enlace incompleto. Solicita un nuevo reset.",
+  resetConfirmLabel: "Confirmar contraseña",
+  resetNetworkFail: "Fallo de red al restablecer la contraseña.",
   navDashboard: "Dashboard",
   navSession: "Sesión",
   leave: "Salir",

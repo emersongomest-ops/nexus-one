@@ -4,19 +4,29 @@ import { FormEvent, useState, useTransition } from "react";
 import Link from "next/link";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
+import { ApiError, requestPasswordReset } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
   const { t } = usePrefs();
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
   const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
     startTransition(async () => {
-      // Core ainda não expõe POST /password/forgot — UI pronta para ligar.
-      await new Promise((r) => window.setTimeout(r, 450));
-      setDone(true);
+      try {
+        await requestPasswordReset(email);
+        setDone(true);
+      } catch (err) {
+        if (err instanceof ApiError) {
+          setError(err.code ? `${err.message} (${err.code})` : err.message);
+          return;
+        }
+        setError(t.forgotNetworkFail);
+      }
     });
   }
 
@@ -57,6 +67,11 @@ export default function ForgotPasswordPage() {
                     />
                   </div>
                 </div>
+                {error ? (
+                  <p className="nx-error" role="alert">
+                    {error}
+                  </p>
+                ) : null}
                 <button
                   className="nx-btn nx-btn-primary"
                   type="submit"

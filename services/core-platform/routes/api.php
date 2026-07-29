@@ -3,12 +3,19 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/v1/auth/token', [AuthTokenController::class, 'store'])
+    ->middleware('throttle:5,1');
+
+Route::post('/v1/auth/forgot-password', [PasswordResetController::class, 'forgot'])
+    ->middleware('throttle:5,1');
+
+Route::post('/v1/auth/reset-password', [PasswordResetController::class, 'reset'])
     ->middleware('throttle:5,1');
 
 Route::middleware(EnsureTenantContext::class)->group(function (): void {

@@ -113,3 +113,45 @@ export async function fetchMe(options?: {
     service: body.service ?? 'core-platform',
   };
 }
+
+export async function requestPasswordReset(email: string): Promise<void> {
+  const res = await fetch(`${apiBase()}/api/v1/auth/forgot-password`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  const body = (await parseJson(res)) as ApiErrorBody;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+}
+
+export async function resetPassword(input: {
+  email: string;
+  token: string;
+  password: string;
+  passwordConfirmation: string;
+}): Promise<void> {
+  const res = await fetch(`${apiBase()}/api/v1/auth/reset-password`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      email: input.email,
+      token: input.token,
+      password: input.password,
+      password_confirmation: input.passwordConfirmation,
+    }),
+  });
+
+  const body = (await parseJson(res)) as ApiErrorBody;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+}
