@@ -31,5 +31,5 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-AUTH-001 | ADR-NX-002 | async-reset | `9ec88d0` | QueuedResetPasswordNotification + RecordAuthAuditJob |
 | RN-CORE-001 | ADR-NX-002 | observer-listener | `9ec88d0` | UserObserver → UserWasCreated → LogUserWasCreated |
 | RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
-| RNF-NX-004 | — | latency-guards | — | preventLazyLoading; deferred audit; SQL whereHas; ACCEPTANCE_CORE_AUTH |
+| RNF-NX-004 | — | latency-guards | `279749a` | preventLazyLoading; deferred audit; SQL whereHas; ACCEPTANCE_CORE_AUTH |
 
