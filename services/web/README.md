@@ -34,6 +34,8 @@ Tenants demo: `Nexus Demo` (owner) + `Nexus Partner` (admin) — seletor no work
 
 Reset de senha: `POST /api/v1/auth/forgot-password` → email (mailer `log` local). Em `local`/`testing` com mailer `log|array`, a API também devolve `debug_reset_url` para abrir `/reset-password` sem SMTP.
 
+Logout: botão **Sair** no workspace chama `POST /api/v1/auth/logout` (revoga token Sanctum) e limpa `sessionStorage`.
+
 ## Rooms
 
 Ver `docs/rooms.md` e helper `src/lib/echo.ts`.

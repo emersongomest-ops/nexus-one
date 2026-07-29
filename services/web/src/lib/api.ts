@@ -75,6 +75,26 @@ export async function issueToken(input: {
   };
 }
 
+export async function logout(options?: { token?: string }): Promise<void> {
+  const token = options?.token ?? getAccessToken();
+  if (!token) {
+    return;
+  }
+
+  const res = await fetch(`${apiBase()}/api/v1/auth/logout`, {
+    method: 'POST',
+    headers: {
+      Accept: 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok && res.status !== 401) {
+    const body = (await parseJson(res)) as ApiErrorBody;
+    throw new ApiError(res.status, body);
+  }
+}
+
 export async function fetchMe(options?: {
   token?: string;
   tenantId?: string;

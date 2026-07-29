@@ -10,7 +10,9 @@ use App\Http\Requests\Auth\IssueTokenRequest;
 use App\Models\User;
 use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Laravel\Sanctum\PersonalAccessToken;
 
 final class AuthTokenController extends Controller
 {
@@ -47,6 +49,19 @@ final class AuthTokenController extends Controller
             'token_type' => 'Bearer',
             'default_tenant_id' => $default['id'],
             'tenants' => $tenants->all(),
+        ]);
+    }
+
+    public function destroy(Request $request): JsonResponse
+    {
+        $token = $request->user()?->currentAccessToken();
+
+        if ($token instanceof PersonalAccessToken) {
+            $token->delete();
+        }
+
+        return response()->json([
+            'message' => 'Logged out.',
         ]);
     }
 }

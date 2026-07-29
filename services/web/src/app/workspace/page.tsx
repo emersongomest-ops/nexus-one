@@ -6,7 +6,7 @@ import type Echo from "laravel-echo";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
-import { ApiError, fetchMe, type TenantSummary } from "@/lib/api";
+import { ApiError, fetchMe, logout, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
   clearSession,
@@ -34,8 +34,15 @@ export default function WorkspacePage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const leave = useCallback(() => {
-    clearSession();
-    startTransition(() => router.replace("/"));
+    startTransition(async () => {
+      try {
+        await logout();
+      } catch {
+        // Always clear client session even if revoke fails (network).
+      }
+      clearSession();
+      router.replace("/");
+    });
   }, [router]);
 
   const copyValue = useCallback(async (label: string, value: string) => {

@@ -14,6 +14,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-AUTH-001 | ADR-NX-002 | TASK-NX-006 | `6ddd5ed` `b5f7f16` | Sanctum + tenants no login |
 | RN-AUTH-001 | ADR-NX-002 | password-reset | 08dfd4c | forgot/reset API + web `/reset-password` |
 | RN-AUTH-001 | ADR-NX-002 | debug-reset-url | `df5f05f` | `debug_reset_url` só local/testing + mailer log|array |
+| RN-AUTH-001 | ADR-NX-002 | logout | — | `POST /api/v1/auth/logout` revoga token Sanctum |
 | RN-SEC-001 | ADR-NX-003 | — | — | vigente |
 | RN-AI-002 | ADR-NX-005 | — | — | vigente |
 | RN-RT-001 | ADR-NX-006 | — | `46cce9d` | vigente (channels stub) |

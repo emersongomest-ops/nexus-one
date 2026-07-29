@@ -71,6 +71,41 @@ final class SanctumAuthTest extends TestCase
             ->assertJsonPath('error', 'INVALID_CREDENTIALS');
     }
 
+    public function test_logout_requires_sanctum_token(): void
+    {
+        $this->postJson('/api/v1/auth/logout')->assertStatus(401);
+    }
+
+    public function test_logout_revokes_current_access_token(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create([
+            'email' => 'agent@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+
+        $plain = $user->createToken('phpunit')->plainTextToken;
+
+        $this->withToken($plain)
+            ->postJson('/api/v1/auth/logout')
+            ->assertOk()
+            ->assertJsonPath('message', 'Logged out.');
+
+        $this->assertDatabaseCount('personal_access_tokens', 0);
+
+        // Drop sticky guard from the previous authenticated request.
+        $this->app['auth']->forgetGuards();
+
+        $this->withToken($plain)
+            ->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/me')
+            ->assertStatus(401);
+    }
+
     public function test_me_requires_sanctum_token(): void
     {
         $tenant = Tenant::factory()->create();
