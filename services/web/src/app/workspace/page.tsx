@@ -20,11 +20,22 @@ export default function WorkspacePage() {
   const [error, setError] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
+  const [copied, setCopied] = useState<string | null>(null);
 
   const leave = useCallback(() => {
     clearSession();
     startTransition(() => router.replace("/"));
   }, [router]);
+
+  const copyValue = useCallback(async (label: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(label);
+      window.setTimeout(() => setCopied(null), 1400);
+    } catch {
+      setCopied(null);
+    }
+  }, []);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -50,7 +61,7 @@ export default function WorkspacePage() {
         }
 
         echo = createEchoClient({ accessToken: token });
-        setRoomStatus("conectando room…");
+        setRoomStatus("conectando…");
 
         const channel = echo.join(tenantChannel(tenantId));
         channel
@@ -90,7 +101,10 @@ export default function WorkspacePage() {
   return (
     <div className="nx-shell nx-fade">
       <header className="nx-topbar">
-        <p className="nx-topbar-brand">Nexus One</p>
+        <p className="nx-topbar-brand">
+          <span className="nx-topbar-brand__mark" aria-hidden />
+          Nexus One
+        </p>
         <div className="nx-topbar-actions">
           <span className="nx-pill" data-ok={roomOk}>
             <span className="nx-pill-dot" aria-hidden />
@@ -110,12 +124,12 @@ export default function WorkspacePage() {
       <main className="nx-main nx-rise">
         <h1>Workspace</h1>
         <p className="nx-lede">
-          Contexto autenticado do Core. O front só exibe estado — autorização e
-          tenant vêm da API.
+          Sessão autenticada. Copie IDs se precisar debugar — o produto não pede
+          ULID no login.
         </p>
 
         {error ? (
-          <p className="nx-error" role="alert" style={{ marginTop: "1.5rem" }}>
+          <p className="nx-error" role="alert" style={{ marginTop: "1.25rem" }}>
             {error}
           </p>
         ) : null}
@@ -125,18 +139,34 @@ export default function WorkspacePage() {
             <div className="nx-metric">
               <dt>Tenant</dt>
               <dd>{me.tenant_id}</dd>
+              <button
+                type="button"
+                className="nx-copy"
+                onClick={() => copyValue("tenant", me.tenant_id)}
+              >
+                {copied === "tenant" ? "Copiado" : "Copiar"}
+              </button>
             </div>
             <div className="nx-metric">
               <dt>User</dt>
               <dd>{me.user_id}</dd>
+              <button
+                type="button"
+                className="nx-copy"
+                onClick={() => copyValue("user", String(me.user_id))}
+              >
+                {copied === "user" ? "Copiado" : "Copiar"}
+              </button>
             </div>
             <div className="nx-metric">
               <dt>Service</dt>
               <dd data-plain="true">{me.service}</dd>
+              <span />
             </div>
             <div className="nx-metric">
               <dt>Realtime</dt>
               <dd data-plain="true">{roomStatus}</dd>
+              <span />
             </div>
           </dl>
         ) : !error ? (

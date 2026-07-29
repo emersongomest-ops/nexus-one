@@ -10,11 +10,50 @@ import {
   setTenantId,
 } from "@/lib/session";
 
+function BrandMesh() {
+  return (
+    <svg
+      className="nx-brand-plane__mesh"
+      viewBox="0 0 800 900"
+      fill="none"
+      aria-hidden
+      preserveAspectRatio="xMidYMid slice"
+    >
+      <path
+        d="M80 160C180 120 260 220 340 200C440 176 470 80 560 96C650 112 690 190 760 150"
+        stroke="rgba(13,159,125,0.35)"
+        strokeWidth="1.25"
+        strokeDasharray="6 10"
+        style={{ animation: "nx-dash 8s linear infinite" }}
+      />
+      <path
+        d="M40 420C150 380 210 510 330 490C460 466 500 340 620 360C710 376 760 450 790 430"
+        stroke="rgba(237,243,247,0.12)"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M60 700C170 640 250 760 370 730C490 700 540 600 660 620C730 632 770 690 800 680"
+        stroke="rgba(13,159,125,0.22)"
+        strokeWidth="1.25"
+        strokeDasharray="4 12"
+        style={{ animation: "nx-dash 11s linear infinite reverse" }}
+      />
+      <circle cx="340" cy="200" r="4" fill="#0d9f7d" />
+      <circle cx="560" cy="96" r="3" fill="rgba(237,243,247,0.55)" />
+      <circle cx="330" cy="490" r="3.5" fill="#0d9f7d" />
+      <circle cx="620" cy="360" r="3" fill="rgba(237,243,247,0.4)" />
+      <circle cx="370" cy="730" r="4" fill="#0d9f7d" />
+      <circle cx="180" cy="160" r="2.5" fill="rgba(237,243,247,0.35)" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -47,55 +86,81 @@ export default function LoginPage() {
 
   return (
     <main className="nx-login">
-      <aside className="nx-brand-plane nx-shear" aria-label="Marca Nexus One">
+      <aside className="nx-brand-plane nx-fade" aria-label="Marca Nexus One">
+        <div className="nx-brand-plane__noise" />
+        <div className="nx-brand-plane__glow" />
+        <BrandMesh />
         <div className="nx-brand-inner">
-          <p className="nx-mark">Nexus One</p>
-          <div className="nx-brand-copy nx-rise">
+          <div className="nx-wordmark nx-rise">
+            <p className="nx-wordmark__name">
+              Nexus <span>One</span>
+            </p>
+            <span className="nx-wordmark__rule" aria-hidden />
+          </div>
+          <div className="nx-brand-copy nx-rise" style={{ animationDelay: "60ms" }}>
             <p>
-              Operação de customer success, CRM e rooms em tempo real —
-              guiada por regras de negócio, não por CRUD.
+              Customer success, CRM e rooms ao vivo — com autorização no Core e
+              zero regra de negócio no browser.
             </p>
           </div>
-          <div className="nx-brand-meta nx-fade">
-            <span>Multi-tenant</span>
-            <span>ABAC</span>
-            <span>Realtime rooms</span>
+          <div className="nx-brand-meta nx-fade" style={{ animationDelay: "120ms" }}>
+            <span className="nx-chip">
+              <span className="nx-chip__dot" aria-hidden />
+              Multi-tenant
+            </span>
+            <span className="nx-chip">ABAC</span>
+            <span className="nx-chip">Realtime</span>
           </div>
         </div>
       </aside>
 
       <section className="nx-auth-pane">
         <div className="nx-auth-block nx-rise">
-          <h1>Entrar</h1>
+          <p className="nx-auth-kicker">Acesso seguro</p>
+          <h1>Bem-vindo de volta</h1>
           <p className="nx-lede">
-            Use o email da conta. O workspace do tenant é resolvido pela
-            membership — sem IDs manuais.
+            Entre com o email da equipe. O tenant ativo vem da sua membership —
+            nada para colar.
           </p>
 
           <form className="nx-form" onSubmit={onSubmit} aria-busy={pending}>
             <div className="nx-field">
-              <label htmlFor="email">Email</label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
+              <label htmlFor="email">Email de trabalho</label>
+              <div className="nx-input-wrap">
+                <input
+                  id="email"
+                  name="email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@empresa.com"
+                />
+              </div>
             </div>
             <div className="nx-field">
               <label htmlFor="password">Senha</label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="nx-input-wrap">
+                <input
+                  id="password"
+                  name="password"
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  style={{ paddingRight: "4.2rem" }}
+                />
+                <button
+                  type="button"
+                  className="nx-toggle-pass"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-pressed={showPassword}
+                >
+                  {showPassword ? "Ocultar" : "Mostrar"}
+                </button>
+              </div>
             </div>
 
             {error ? (
@@ -104,9 +169,19 @@ export default function LoginPage() {
               </p>
             ) : null}
 
-            <button className="nx-btn nx-btn-primary" type="submit" disabled={pending}>
-              {pending ? "Autenticando…" : "Continuar ao workspace"}
-            </button>
+            <div className="nx-form-foot">
+              <button className="nx-btn nx-btn-primary" type="submit" disabled={pending}>
+                {pending ? "Entrando…" : "Continuar"}
+                {!pending ? (
+                  <span className="nx-btn-primary__arrow" aria-hidden>
+                    →
+                  </span>
+                ) : null}
+              </button>
+              <p className="nx-kbd">
+                Pressione <kbd>Enter</kbd>
+              </p>
+            </div>
           </form>
         </div>
       </section>

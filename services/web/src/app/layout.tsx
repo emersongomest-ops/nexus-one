@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
-import { Bricolage_Grotesque, Source_Serif_4 } from "next/font/google";
+import { IBM_Plex_Sans, Sora } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({
+const display = Sora({
   variable: "--font-display",
   subsets: ["latin"],
-  axes: ["wdth"],
+  weight: ["500", "600", "700"],
 });
 
-const body = Source_Serif_4({
+const body = IBM_Plex_Sans({
   variable: "--font-body",
   subsets: ["latin"],
-  weight: ["400", "600"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
