@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Api\V1\AnalyticsOverviewController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
@@ -48,8 +47,6 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'service' => config('nexus.service'),
             ]);
         });
-
-        Route::get('/v1/analytics/overview', AnalyticsOverviewController::class);
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])

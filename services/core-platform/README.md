@@ -34,6 +34,6 @@ docker compose exec laravel.test php artisan reverb:start
 
 Health: http://localhost:8001/up · Telescope: /telescope
 
-Analytics: `GET /api/v1/analytics/overview?period=7|30|90` (sanctum + membership). Fonte atual: `DemoAnalyticsCatalog` bound a `AnalyticsOverviewProvider` (`source: demo_catalog`). Money = minor units (RN-BILL-001).
+Identity / membership / ABAC only — analytics lives in `services/analytics` (:8008).
 
 Docs: `docs/BOOTSTRAP.md` · Rooms: `docs/rooms.md`

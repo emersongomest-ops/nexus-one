@@ -32,7 +32,7 @@ Do ponto de vista do **cliente** (humano ou app), existe **um sistema** — não
 | `core-platform` | Laravel 13 | Postgres/MySQL | Identity, Org, Membership, ABAC — **único emissor de sessão** |
 | `ticket-intelligence` | **Node (TypeScript)** | DB próprio (SQLite local → Postgres) | DOM-TI; SLA/eventos; decisão 2026-07-29 |
 | `billing` | Laravel 13 | DB próprio | Money VO / RN-BILL-* já em PHP |
-| `analytics` | Node | DB analítico / warehouse próprio | agregações, leitura |
+| `analytics` | **Node (TypeScript)** | DB analítico / SQLite meta | DOM-AN; decisão 2026-07-29 |
 | `ai-gateway` | Node | Redis + store próprio | LLM I/O, tokens (RN-BILL-002) |
 | `customer-experience` | Node *ou* Laravel | DB próprio | omnichannel |
 | `knowledge-intelligence` | Node | vector DB + docs store | embeddings |

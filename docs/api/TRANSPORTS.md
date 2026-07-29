@@ -9,7 +9,8 @@
 | POST | `/api/v1/auth/forgot-password` | — |
 | POST | `/api/v1/auth/reset-password` | — |
 | GET | `/api/v1/me` | Sanctum + tenant |
-| GET | `/api/v1/analytics/overview` | Sanctum + tenant |
+| GET | `/api/v1/analytics/overview` | **analytics :8008** · SSO Bearer + tenant |
+
 
 JSON + `JsonResource` (`AuthTokenResource`). Tipagem via FormRequest + enums.
 

@@ -18,7 +18,7 @@ Detalhe normativo: [`RNF-NX-004`](../rnf/RNF-NX-004-latency-complexity.md).
 
 ```bash
 docker exec core-platform-laravel.test-1 php -v
-docker exec core-platform-laravel.test-1 php artisan test --filter='RnfNx004LatencyGuardsTest|DatabaseSeederTest|EncryptedNotesInternalTest|TenantPolicyTest|PasswordResetTest|SanctumAuthTest|AnalyticsOverviewTest'
+docker exec core-platform-laravel.test-1 php artisan test --filter='RnfNx004LatencyGuardsTest|DatabaseSeederTest|EncryptedNotesInternalTest|TenantPolicyTest|PasswordResetTest|SanctumAuthTest'
 cd services/web && npm run test:e2e
 ```
 
