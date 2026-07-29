@@ -3,6 +3,7 @@
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   CURRENCIES,
+  CURRENCY_SYMBOLS,
   LOCALES,
   THEMES,
   type CurrencyCode,
@@ -62,7 +63,7 @@ export function PrefsControls({ compact = false }: { compact?: boolean }) {
         >
           {CURRENCIES.map((code) => (
             <option key={code} value={code}>
-              {code}
+              {CURRENCY_SYMBOLS[code]}
             </option>
           ))}
         </select>

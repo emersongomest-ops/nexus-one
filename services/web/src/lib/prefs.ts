@@ -10,6 +10,13 @@ export const LOCALES: Locale[] = ["pt-BR", "en", "es"];
 export const CURRENCIES: CurrencyCode[] = ["BRL", "USD", "EUR"];
 export const THEMES: ThemeMode[] = ["light", "dark"];
 
+/** Símbolos de exibição no seletor (valor interno continua ISO). */
+export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
+  BRL: "R$",
+  USD: "$",
+  EUR: "€",
+};
+
 export function getLocale(): Locale {
   if (typeof window === "undefined") return "pt-BR";
   const raw = window.localStorage.getItem(LOCALE_KEY);
