@@ -34,6 +34,7 @@ export type Messages = {
   resetMissingParams: string;
   resetConfirmLabel: string;
   resetNetworkFail: string;
+  resetInvalidToken: string;
   navDashboard: string;
   navSession: string;
   leave: string;
@@ -132,6 +133,7 @@ const ptBR: Messages = {
   resetMissingParams: "Link incompleto. Solicite um novo reset.",
   resetConfirmLabel: "Confirmar senha",
   resetNetworkFail: "Falha de rede ao redefinir a senha.",
+  resetInvalidToken: "Link de redefinição inválido ou expirado. Solicite outro.",
   navDashboard: "Dashboard",
   navSession: "Sessão",
   leave: "Sair",
@@ -233,6 +235,7 @@ const en: Messages = {
   resetMissingParams: "Incomplete link. Request a new reset.",
   resetConfirmLabel: "Confirm password",
   resetNetworkFail: "Network error while resetting the password.",
+  resetInvalidToken: "This reset link is invalid or expired. Request a new one.",
   navDashboard: "Dashboard",
   navSession: "Session",
   leave: "Sign out",
@@ -334,6 +337,7 @@ const es: Messages = {
   resetMissingParams: "Enlace incompleto. Solicita un nuevo reset.",
   resetConfirmLabel: "Confirmar contraseña",
   resetNetworkFail: "Fallo de red al restablecer la contraseña.",
+  resetInvalidToken: "El enlace de restablecimiento no es válido o expiró. Solicite otro.",
   navDashboard: "Dashboard",
   navSession: "Sesión",
   leave: "Salir",

@@ -46,6 +46,14 @@ function ResetPasswordForm() {
         setDone(true);
       } catch (err) {
         if (err instanceof ApiError) {
+          if (err.status === 429 || err.code === "RESET_THROTTLED") {
+            setError(t.rateLimited);
+            return;
+          }
+          if (err.code === "INVALID_RESET_TOKEN") {
+            setError(t.resetInvalidToken);
+            return;
+          }
           setError(err.code ? `${err.message} (${err.code})` : err.message);
           return;
         }
