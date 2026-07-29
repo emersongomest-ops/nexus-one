@@ -42,4 +42,17 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Deterministic demo operator (local seed / E2E).
+     */
+    public function demoOperator(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Demo Operator',
+            'email' => 'demo@nexus.local',
+            'password' => env('NEXUS_DEMO_PASSWORD', 'demo123456'),
+            'email_verified_at' => now(),
+        ]);
+    }
 }

@@ -41,4 +41,20 @@ class TenantMembershipFactory extends Factory
             'status' => MembershipStatus::Invited,
         ]);
     }
+
+    public function owner(): static
+    {
+        return $this->state(fn (): array => [
+            'role' => MembershipRole::Owner,
+            'status' => MembershipStatus::Active,
+        ]);
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (): array => [
+            'role' => MembershipRole::Admin,
+            'status' => MembershipStatus::Active,
+        ]);
+    }
 }

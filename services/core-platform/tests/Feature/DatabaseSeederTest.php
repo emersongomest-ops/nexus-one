@@ -19,6 +19,9 @@ final class DatabaseSeederTest extends TestCase
         $tenant = Tenant::query()->where('slug', 'nexus-demo')->firstOrFail();
         $partner = Tenant::query()->where('slug', 'nexus-partner')->firstOrFail();
 
+        $this->assertDatabaseCount('tenants', 2);
+        $this->assertDatabaseHas('users', ['email' => 'demo@nexus.local']);
+
         $this->postJson('/api/v1/auth/token', [
             'email' => 'demo@nexus.local',
             'password' => 'demo123456',

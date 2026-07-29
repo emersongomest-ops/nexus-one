@@ -32,3 +32,13 @@ Screenshots locais (gitignored): `e2e/screenshots/*.png`.
 ## Demo seed
 
 `demo@nexus.local` / `NEXUS_DEMO_PASSWORD` ou `demo123456`.
+
+## Throttle (auth)
+
+Named limiters `auth-token` / `auth-password` (`config/nexus.php`):
+- `testing` / `production` → 5/min (PHPUnit espera 429 no 6º)
+- `local` → 60/30 (Playwright)
+
+## Big-O (Actions)
+
+`IssueAuthTokenAction`: O(1) lookup user + O(M) memberships com eager load (sem N+1).

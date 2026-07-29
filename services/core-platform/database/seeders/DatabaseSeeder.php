@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Database\Seeders;
 
 use App\Domain\Shared\MembershipRole;
@@ -10,59 +12,59 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Demo seed via Eloquent factories (Laravel 13 seeding docs).
+ * Idempotent on slug/email — O(1) lookups per entity.
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
 
-    /**
-     * Seed the application's database.
-     */
     public function run(): void
     {
-        $primary = Tenant::query()->updateOrCreate(
-            ['slug' => 'nexus-demo'],
-            [
-                'name' => 'Nexus Demo',
-                'status' => 'active',
-            ],
-        );
+        $primary = $this->upsertTenant(Tenant::factory()->demo()->make()->getAttributes());
+        $secondary = $this->upsertTenant(Tenant::factory()->partner()->make()->getAttributes());
 
-        $secondary = Tenant::query()->updateOrCreate(
-            ['slug' => 'nexus-partner'],
-            [
-                'name' => 'Nexus Partner',
-                'status' => 'active',
-            ],
-        );
-
+        $demoAttrs = User::factory()->demoOperator()->make()->getAttributes();
         $user = User::query()->updateOrCreate(
-            ['email' => 'demo@nexus.local'],
-            [
-                'name' => 'Demo Operator',
-                'password' => env('NEXUS_DEMO_PASSWORD', 'demo123456'),
-            ],
+            ['email' => $demoAttrs['email']],
+            $demoAttrs,
         );
 
-        TenantMembership::query()->updateOrCreate(
-            [
-                'tenant_id' => $primary->id,
-                'user_id' => $user->id,
-            ],
-            [
-                'role' => MembershipRole::Owner,
-                'status' => MembershipStatus::Active,
-            ],
+        $this->upsertMembership($primary->id, (int) $user->id, MembershipRole::Owner);
+        $this->upsertMembership($secondary->id, (int) $user->id, MembershipRole::Admin);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function upsertTenant(array $attributes): Tenant
+    {
+        /** @var Tenant $tenant */
+        $tenant = Tenant::query()->updateOrCreate(
+            ['slug' => $attributes['slug']],
+            $attributes,
         );
 
+        return $tenant;
+    }
+
+    private function upsertMembership(string $tenantId, int $userId, MembershipRole $role): void
+    {
         TenantMembership::query()->updateOrCreate(
             [
-                'tenant_id' => $secondary->id,
-                'user_id' => $user->id,
+                'tenant_id' => $tenantId,
+                'user_id' => $userId,
             ],
-            [
-                'role' => MembershipRole::Admin,
-                'status' => MembershipStatus::Active,
-            ],
+            TenantMembership::factory()
+                ->state([
+                    'tenant_id' => $tenantId,
+                    'user_id' => $userId,
+                    'role' => $role,
+                    'status' => MembershipStatus::Active,
+                ])
+                ->make()
+                ->getAttributes(),
         );
     }
 }

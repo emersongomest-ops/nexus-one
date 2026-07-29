@@ -7,7 +7,7 @@ namespace Tests\Feature;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
-use Illuminate\Auth\Notifications\ResetPassword;
+use App\Notifications\QueuedResetPasswordNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -43,7 +43,7 @@ final class PasswordResetTest extends TestCase
             'email' => $user->email,
         ])->assertOk();
 
-        Notification::assertSentTo($user, ResetPassword::class);
+        Notification::assertSentTo($user, QueuedResetPasswordNotification::class);
         $response->assertJsonStructure(['debug_reset_url']);
         $this->assertStringContainsString('/reset-password?', (string) $response->json('debug_reset_url'));
     }

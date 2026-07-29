@@ -25,4 +25,22 @@ class TenantFactory extends Factory
             'status' => 'active',
         ];
     }
+
+    public function demo(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Nexus Demo',
+            'slug' => 'nexus-demo',
+            'status' => 'active',
+        ]);
+    }
+
+    public function partner(): static
+    {
+        return $this->state(fn (): array => [
+            'name' => 'Nexus Partner',
+            'slug' => 'nexus-partner',
+            'status' => 'active',
+        ]);
+    }
 }

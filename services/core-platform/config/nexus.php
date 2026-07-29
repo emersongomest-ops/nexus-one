@@ -6,4 +6,25 @@ return [
     'tenant_header' => env('NEXUS_TENANT_HEADER', 'X-Tenant-Id'),
     'service' => env('NEXUS_SERVICE', 'core-platform'),
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+
+    /*
+    | Auth throttle (named RateLimiter — Laravel 13 docs).
+    | testing/production: tight; local: looser for Playwright/manual QA.
+    */
+    'throttle' => [
+        'auth_token_per_minute' => (int) env(
+            'NEXUS_THROTTLE_AUTH_TOKEN',
+            match (true) {
+                env('APP_ENV') === 'testing', env('APP_ENV') === 'production' => 5,
+                default => 60,
+            },
+        ),
+        'auth_password_per_minute' => (int) env(
+            'NEXUS_THROTTLE_AUTH_PASSWORD',
+            match (true) {
+                env('APP_ENV') === 'testing', env('APP_ENV') === 'production' => 5,
+                default => 30,
+            },
+        ),
+    ],
 ];
