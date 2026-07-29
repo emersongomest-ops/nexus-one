@@ -26,5 +26,9 @@ Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID e
 | RN-AUTH-001 | ABAC deny-by-default | AUTH |
 | RN-FE-001 | Front sem regra de negócio de domínio | FE |
 | RN-FE-002 | Transições de UI suaves | FE |
+| RN-RT-001 | Channels/rooms sempre prefixados por tenant_id | CORE/RT |
+| RN-RT-002 | Presence em ticket exige membership autenticada | TI/RT |
+| RN-CORE-003 | Telescope só habilitado fora de production sem gate explícito | CORE |
+| RN-CORE-004 | Money VO inteiro compartilhado no Core antes do Billing split | CORE/BILL |
 
 Novas RNs: incrementar ID por domínio; ligar em TRACEABILITY.
