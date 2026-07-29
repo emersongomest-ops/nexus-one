@@ -5,7 +5,7 @@
 | Stack | **Next.js** (App Router) + React |
 | Realtime | `laravel-echo` + `pusher-js` → Reverb |
 | Porta | `3000` |
-| RN no front | **Proibido** |
+| RN no front | **Proibido** (RNF-NX-002 / RN-FE-001) |
 
 ## Env
 
@@ -15,6 +15,16 @@ npm run dev
 ```
 
 Keys públicas (`NEXT_PUBLIC_REVERB_KEY`) só no `.env.local` — exemplo versionado fica **vazio**.
+Copie `REVERB_APP_KEY` do Core → `NEXT_PUBLIC_REVERB_KEY`.
+
+## Fluxo local
+
+1. Core Sail em `:8001` + Reverb `:8080`
+2. `npm run dev` → `http://localhost:3000`
+3. Login: **só email/senha** → API devolve `default_tenant_id` + `tenants[]` via membership
+4. Workspace: `GET /api/v1/me` + `Echo.join(tenant.{id})`
+
+Demo seed (local DB): `demo@nexus.local` / senha do seed local (não versionar).
 
 ## Rooms
 
