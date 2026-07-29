@@ -26,9 +26,9 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-BILL-001 | ADR-NX-001 | TASK-NX-004 | `c1ad0bc` | Money VO + testes |
 | RN-SEC-001 | ADR-NX-003 | TASK-NX-004 | `c1ad0bc` | DataClassification enum |
 | RNF-NX-001 | ADR-NX-004 | TASK-NX-004 | `c1ad0bc` | EnsureTenantContext + /api/v1/context |
-| RN-AUTH-001 / RN-CORE-005 | ADR-NX-002 | solid-actions | — | Factories+seeder; Issue/Revoke Actions; thin controllers |
-| RN-SEC-001 | ADR-NX-003 | encrypted-notes | — | `notes_internal` cast encrypted + TenantPolicy |
-| RN-AUTH-001 | ADR-NX-002 | async-reset | — | QueuedResetPasswordNotification + RecordAuthAuditJob |
-| RN-CORE-001 | ADR-NX-002 | observer-listener | — | UserObserver → UserWasCreated → LogUserWasCreated |
-| RNF-NX-QA | — | playwright-bdd | — | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
+| RN-AUTH-001 / RN-CORE-005 | ADR-NX-002 | solid-actions | `9ec88d0` | Factories+seeder; Issue/Revoke Actions; thin controllers |
+| RN-SEC-001 | ADR-NX-003 | encrypted-notes | `9ec88d0` | `notes_internal` cast encrypted + TenantPolicy |
+| RN-AUTH-001 | ADR-NX-002 | async-reset | `9ec88d0` | QueuedResetPasswordNotification + RecordAuthAuditJob |
+| RN-CORE-001 | ADR-NX-002 | observer-listener | `9ec88d0` | UserObserver → UserWasCreated → LogUserWasCreated |
+| RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
 
