@@ -14,5 +14,8 @@ App Next.js (App Router) com client Echo para rooms; sem RN no front.
 - [x] `services/web` Next + `src/lib/echo.ts`
 - [x] `.env.example` sem keys preenchidas
 - [x] Echo auth via Bearer Sanctum (`/api/broadcasting/auth`)
-- [ ] UI login/session persistindo token + join room E2E no browser
-- [ ] Transições suaves nas telas principais (RNF-NX-003)
+- [x] UI login (email/senha) + tenant resolvido via membership (`default_tenant_id`)
+- [x] Join presence `tenant.{id}` (requer `NEXT_PUBLIC_REVERB_KEY`)
+- [x] Transições suaves (RNF-NX-003)
+- [ ] Seletor de tenant quando user tem múltiplas memberships
+- [ ] Playwright E2E browser (MCP browser indisponível nesta máquina)

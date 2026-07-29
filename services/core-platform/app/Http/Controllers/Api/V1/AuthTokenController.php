@@ -8,11 +8,16 @@ use App\Domain\Shared\ErrorCode;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\IssueTokenRequest;
 use App\Models\User;
+use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
 
 final class AuthTokenController extends Controller
 {
+    public function __construct(
+        private readonly TenantMembershipService $memberships,
+    ) {}
+
     public function store(IssueTokenRequest $request): JsonResponse
     {
         /** @var User|null $user */
@@ -25,9 +30,23 @@ final class AuthTokenController extends Controller
             ], 401);
         }
 
+        $tenants = $this->memberships->activeTenantsForUser((int) $user->id);
+
+        if ($tenants->isEmpty()) {
+            return response()->json([
+                'message' => 'Active tenant membership required.',
+                'error' => ErrorCode::MembershipRequired->value,
+            ], 403);
+        }
+
+        /** @var array{id: string, name: string, slug: string, role: string} $default */
+        $default = $tenants->first();
+
         return response()->json([
             'token' => $user->createToken($request->string('device_name')->toString())->plainTextToken,
             'token_type' => 'Bearer',
+            'default_tenant_id' => $default['id'],
+            'tenants' => $tenants->all(),
         ]);
     }
 }

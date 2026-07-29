@@ -17,9 +17,14 @@ final class SanctumAuthTest extends TestCase
 
     public function test_issue_token_with_valid_credentials(): void
     {
+        $tenant = Tenant::factory()->create();
         $user = User::factory()->create([
             'email' => 'agent@example.com',
             'password' => 'secret-pass-123',
+        ]);
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
         ]);
 
         $this->postJson('/api/v1/auth/token', [
@@ -28,8 +33,26 @@ final class SanctumAuthTest extends TestCase
             'device_name' => 'phpunit',
         ])
             ->assertOk()
-            ->assertJsonStructure(['token', 'token_type'])
-            ->assertJsonPath('token_type', 'Bearer');
+            ->assertJsonStructure(['token', 'token_type', 'default_tenant_id', 'tenants'])
+            ->assertJsonPath('token_type', 'Bearer')
+            ->assertJsonPath('default_tenant_id', $tenant->id)
+            ->assertJsonPath('tenants.0.id', $tenant->id);
+    }
+
+    public function test_issue_token_rejects_user_without_membership(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'orphan@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $user->email,
+            'password' => 'secret-pass-123',
+            'device_name' => 'phpunit',
+        ])
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'MEMBERSHIP_REQUIRED');
     }
 
     public function test_issue_token_rejects_invalid_credentials(): void
