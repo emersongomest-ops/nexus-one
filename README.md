@@ -1,7 +1,7 @@
 # Nexus One Platform
 
 > Enterprise multi-tenant: CS, CRM, Omnichannel, Automação, KB, IA Corporativa — **RN-driven**, não CRUD.
-> Stack: **Laravel 13 · PHP 8.5 · Sail · Telescope · Next.js · Reverb (rooms)**
+> Stack: **Laravel 13 · PHP ^8.5 · Sail 8.5 · Telescope · Next.js · Reverb (rooms)**
 
 ## O que entra no Git (sistema)
 

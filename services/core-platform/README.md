@@ -3,19 +3,27 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-CORE` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope |
+| Stack | Laravel **13** · PHP **^8.5** (obrigatório) · Sail **8.5** · Telescope |
 | Realtime | Reverb (rooms) |
-| Porta API local | `8001` |
-| Env | `.env.example` → copiar para `.env` local |
+| Porta API local | `8001` (ajustar `APP_PORT` no `.env` local) |
+| Env | `.env.example` → `cp` para `.env` (**nunca** commit) |
 
-## Bootstrap
+## PHP 8.5
+
+- `composer.json` → `"php": "^8.5"`
+- Sail → `compose.yaml` usa `vendor/laravel/sail/runtimes/8.5` e image `sail-8.5/app`
+- CLI local (Laragon): PHP 8.5.x
+
+## Bootstrap local
 
 ```bash
 cd services/core-platform
-composer create-project laravel/laravel . "^13.0"
-php artisan install:broadcasting --reverb
-php artisan telescope:install
+cp .env.example .env   # preencher KEY/SECRET/PASSWORD só aqui
+php artisan key:generate
+# Sail já instalado (mysql+redis). Subir:
 ./vendor/bin/sail up -d
+./vendor/bin/sail artisan migrate
+# Pendente: telescope + reverb install
 ```
 
 Docs deste serviço: `docs/`. Domínio: `../../docs/domains/CORE_PLATFORM.md`.

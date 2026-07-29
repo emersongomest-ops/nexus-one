@@ -10,5 +10,5 @@
 | 2026-07-28 | Deploy shape | Core modular + microsserviços por capacidade | ADR-NX-004 |
 | 2026-07-28 | LLM | Só via AI Gateway | ADR-NX-005 |
 | 2026-07-28 | Stack | Laravel 13 + PHP 8.5 + Sail/Telescope + Next + Reverb rooms | ADR-NX-006 |
-| 2026-07-28 | Env | Só `.env.example` no git; `.env` nunca; KEY/SECRET/VITE_* vazios no example | `ENV_POLICY.md` + `.gitignore` |
+| 2026-07-28 | PHP | Exigir **^8.5** no composer + Sail runtime 8.5 (não 8.3) | `core-platform/composer.json` + `compose.yaml` |
 | 2026-07-28 | Layout | `services/*` com docs individuais por microsserviço | monorepo serviços |

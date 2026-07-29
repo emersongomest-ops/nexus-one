@@ -12,7 +12,7 @@ Precisamos de stack Enterprise coerente para Core modular + microsserviços + UI
 
 | Camada | Tecnologia |
 |--------|------------|
-| PHP | **8.5** |
+| PHP | **^8.5** (obrigatório no `composer.json`; Sail runtime `8.5`) |
 | Backend | **Laravel 13** (Sail, Telescope, queues, events) |
 | Realtime | **Laravel Reverb** + broadcasting (Private/Presence channels = **rooms**) |
 | Frontend | **React via Next.js** (App Router) |

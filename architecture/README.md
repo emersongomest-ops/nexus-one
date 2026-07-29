@@ -6,7 +6,7 @@
 
 | Camada | Tecnologia |
 |--------|------------|
-| PHP | 8.5 |
+| PHP | **^8.5** (Sail image `sail-8.5/app`) |
 | Backend | Laravel 13 + Sail + Telescope |
 | Realtime | Laravel Reverb — Private/Presence = **rooms** |
 | Frontend | Next.js (React, App Router) |
