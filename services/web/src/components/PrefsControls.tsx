@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   applyTheme,
@@ -28,6 +28,56 @@ function themeLabel(
   return t.themeMixed;
 }
 
+function FlagIcon({ kind }: { kind: Locale | CurrencyCode }) {
+  if (kind === "pt-BR" || kind === "BRL") {
+    return (
+      <svg className="nx-flag" viewBox="0 0 20 14" aria-hidden>
+        <rect width="20" height="14" fill="#009b3a" />
+        <path d="M10 1.2 18.2 7 10 12.8 1.8 7Z" fill="#ffdf00" />
+        <circle cx="10" cy="7" r="2.4" fill="#002776" />
+      </svg>
+    );
+  }
+  if (kind === "en" || kind === "USD") {
+    return (
+      <svg className="nx-flag" viewBox="0 0 20 14" aria-hidden>
+        <rect width="20" height="14" fill="#b22234" />
+        <rect y="1.55" width="20" height="1.55" fill="#fff" />
+        <rect y="4.65" width="20" height="1.55" fill="#fff" />
+        <rect y="7.75" width="20" height="1.55" fill="#fff" />
+        <rect y="10.85" width="20" height="1.55" fill="#fff" />
+        <rect width="8.2" height="7.5" fill="#3c3b6e" />
+      </svg>
+    );
+  }
+  if (kind === "es") {
+    return (
+      <svg className="nx-flag" viewBox="0 0 20 14" aria-hidden>
+        <rect width="20" height="14" fill="#aa151b" />
+        <rect y="3.5" width="20" height="7" fill="#f1bf00" />
+      </svg>
+    );
+  }
+  // EUR
+  return (
+    <svg className="nx-flag" viewBox="0 0 20 14" aria-hidden>
+      <rect width="20" height="14" fill="#003399" />
+      <g fill="#ffcc00">
+        <circle cx="10" cy="3.2" r="0.55" />
+        <circle cx="12.4" cy="3.9" r="0.55" />
+        <circle cx="13.8" cy="5.8" r="0.55" />
+        <circle cx="13.8" cy="8.2" r="0.55" />
+        <circle cx="12.4" cy="10.1" r="0.55" />
+        <circle cx="10" cy="10.8" r="0.55" />
+        <circle cx="7.6" cy="10.1" r="0.55" />
+        <circle cx="6.2" cy="8.2" r="0.55" />
+        <circle cx="6.2" cy="5.8" r="0.55" />
+        <circle cx="7.6" cy="3.9" r="0.55" />
+      </g>
+    </svg>
+  );
+}
+
 function ThemeSwatch({ mode }: { mode: ThemeMode }) {
   return (
     <span className="nx-theme-swatch" data-preview={mode} aria-hidden>
@@ -41,26 +91,41 @@ function ThemeSwatch({ mode }: { mode: ThemeMode }) {
   );
 }
 
-function ThemePicker() {
-  const { theme, setTheme, t } = usePrefs();
-  const [open, setOpen] = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const listId = useId();
-
+function PrefMenu({
+  label,
+  trigger,
+  open,
+  setOpen,
+  listId,
+  children,
+  rootRef,
+  onClose,
+  wide = false,
+}: {
+  label: string;
+  trigger: ReactNode;
+  open: boolean;
+  setOpen: (v: boolean) => void;
+  listId: string;
+  children: ReactNode;
+  rootRef: React.RefObject<HTMLDivElement | null>;
+  onClose?: () => void;
+  wide?: boolean;
+}) {
   useEffect(() => {
     if (!open) return;
 
     function onPointerDown(event: MouseEvent) {
       if (!rootRef.current?.contains(event.target as Node)) {
         setOpen(false);
-        applyTheme(theme);
+        onClose?.();
       }
     }
 
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setOpen(false);
-        applyTheme(theme);
+        onClose?.();
       }
     }
 
@@ -70,116 +135,185 @@ function ThemePicker() {
       document.removeEventListener("mousedown", onPointerDown);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open, theme]);
-
-  function preview(mode: ThemeMode) {
-    applyTheme(mode);
-  }
-
-  function restore() {
-    applyTheme(theme);
-  }
-
-  function choose(mode: ThemeMode) {
-    setTheme(mode);
-    setOpen(false);
-  }
+  }, [open, setOpen, rootRef, onClose]);
 
   return (
-    <div className="nx-prefs__group nx-theme-picker" ref={rootRef}>
+    <div
+      className={wide ? "nx-prefs__group nx-pref-menu nx-pref-menu--wide" : "nx-prefs__group nx-pref-menu"}
+      ref={rootRef}
+    >
       <span className="nx-prefs__label" id={`${listId}-label`}>
-        {t.themeLabel}
+        {label}
       </span>
       <button
         type="button"
-        className="nx-select nx-theme-trigger"
+        className="nx-pref-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={`${listId}-label`}
         onClick={() => {
-          setOpen((v) => {
-            if (v) applyTheme(theme);
-            return !v;
-          });
+          setOpen(!open);
+          if (open) onClose?.();
         }}
       >
-        <ThemeSwatch mode={theme} />
-        <span>{themeLabel(theme, t)}</span>
+        {trigger}
       </button>
       {open ? (
         <ul
           id={listId}
-          className="nx-theme-menu"
+          className="nx-pref-menu__list"
           role="listbox"
           aria-labelledby={`${listId}-label`}
         >
-          {THEMES.map((mode) => (
-            <li key={mode} role="presentation">
-              <button
-                type="button"
-                role="option"
-                aria-selected={theme === mode}
-                className="nx-theme-option"
-                data-active={theme === mode}
-                onMouseEnter={() => preview(mode)}
-                onFocus={() => preview(mode)}
-                onMouseLeave={restore}
-                onBlur={restore}
-                onClick={() => choose(mode)}
-              >
-                <ThemeSwatch mode={mode} />
-                <span className="nx-theme-option__copy">
-                  <span className="nx-theme-option__name">
-                    {themeLabel(mode, t)}
-                  </span>
-                  <span className="nx-theme-option__hint">{t.themePreviewHint}</span>
-                </span>
-              </button>
-            </li>
-          ))}
+          {children}
         </ul>
       ) : null}
     </div>
   );
 }
 
-export function PrefsControls({ compact = false }: { compact?: boolean }) {
-  const { locale, currency, setLocale, setCurrency, t } = usePrefs();
+function ThemePicker() {
+  const { theme, setTheme, t } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
 
   return (
+    <PrefMenu
+      label={t.themeLabel}
+      open={open}
+      setOpen={setOpen}
+      listId={listId}
+      rootRef={rootRef}
+      wide
+      onClose={() => applyTheme(theme)}
+      trigger={
+        <>
+          <ThemeSwatch mode={theme} />
+          <span>{themeLabel(theme, t)}</span>
+        </>
+      }
+    >
+      {THEMES.map((mode) => (
+        <li key={mode} role="presentation">
+          <button
+            type="button"
+            role="option"
+            aria-selected={theme === mode}
+            className="nx-pref-option"
+            data-active={theme === mode}
+            onMouseEnter={() => applyTheme(mode)}
+            onFocus={() => applyTheme(mode)}
+            onMouseLeave={() => applyTheme(theme)}
+            onBlur={() => applyTheme(theme)}
+            onClick={() => {
+              setTheme(mode);
+              setOpen(false);
+            }}
+          >
+            <ThemeSwatch mode={mode} />
+            <span className="nx-pref-option__copy">
+              <span className="nx-pref-option__name">{themeLabel(mode, t)}</span>
+              <span className="nx-pref-option__hint">{t.themePreviewHint}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </PrefMenu>
+  );
+}
+
+function LocalePicker() {
+  const { locale, setLocale, t } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  return (
+    <PrefMenu
+      label={t.localeLabel}
+      open={open}
+      setOpen={setOpen}
+      listId={listId}
+      rootRef={rootRef}
+      trigger={
+        <>
+          <FlagIcon kind={locale} />
+          <span>{localeLabels[locale]}</span>
+        </>
+      }
+    >
+      {LOCALES.map((code) => (
+        <li key={code} role="presentation">
+          <button
+            type="button"
+            role="option"
+            aria-selected={locale === code}
+            className="nx-pref-option"
+            data-active={locale === code}
+            onClick={() => {
+              setLocale(code);
+              setOpen(false);
+            }}
+          >
+            <FlagIcon kind={code} />
+            <span className="nx-pref-option__name">{localeLabels[code]}</span>
+          </button>
+        </li>
+      ))}
+    </PrefMenu>
+  );
+}
+
+function CurrencyPicker() {
+  const { currency, setCurrency, t } = usePrefs();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  return (
+    <PrefMenu
+      label={t.currencyLabel}
+      open={open}
+      setOpen={setOpen}
+      listId={listId}
+      rootRef={rootRef}
+      trigger={
+        <>
+          <FlagIcon kind={currency} />
+          <span>{CURRENCY_SYMBOLS[currency]}</span>
+        </>
+      }
+    >
+      {CURRENCIES.map((code) => (
+        <li key={code} role="presentation">
+          <button
+            type="button"
+            role="option"
+            aria-selected={currency === code}
+            className="nx-pref-option"
+            data-active={currency === code}
+            onClick={() => {
+              setCurrency(code);
+              setOpen(false);
+            }}
+          >
+            <FlagIcon kind={code} />
+            <span className="nx-pref-option__name">{CURRENCY_SYMBOLS[code]}</span>
+          </button>
+        </li>
+      ))}
+    </PrefMenu>
+  );
+}
+
+export function PrefsControls({ compact = false }: { compact?: boolean }) {
+  return (
     <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
-      <label className="nx-prefs__group">
-        <span className="nx-prefs__label">{t.localeLabel}</span>
-        <select
-          className="nx-select"
-          value={locale}
-          onChange={(e) => setLocale(e.target.value as Locale)}
-          aria-label={t.localeLabel}
-        >
-          {LOCALES.map((code) => (
-            <option key={code} value={code}>
-              {localeLabels[code]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <LocalePicker />
       <ThemePicker />
-      <label className="nx-prefs__group">
-        <span className="nx-prefs__label">{t.currencyLabel}</span>
-        <select
-          className="nx-select"
-          value={currency}
-          onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
-          aria-label={t.currencyLabel}
-        >
-          {CURRENCIES.map((code) => (
-            <option key={code} value={code}>
-              {CURRENCY_SYMBOLS[code]}
-            </option>
-          ))}
-        </select>
-      </label>
+      <CurrencyPicker />
     </div>
   );
 }

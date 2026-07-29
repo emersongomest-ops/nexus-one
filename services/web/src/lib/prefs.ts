@@ -10,11 +10,11 @@ export const LOCALES: Locale[] = ["pt-BR", "en", "es"];
 export const CURRENCIES: CurrencyCode[] = ["BRL", "USD", "EUR"];
 export const THEMES: ThemeMode[] = ["mixed", "light", "dark"];
 
-/** Rótulos de exibição no seletor (valor interno continua ISO). */
+/** Símbolos de exibição (bandeira fica no SVG do picker). */
 export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-  BRL: "🇧🇷 R$",
-  USD: "🇺🇸 US$",
-  EUR: "🇪🇺 €",
+  BRL: "R$",
+  USD: "US$",
+  EUR: "€",
 };
 
 export function getLocale(): Locale {

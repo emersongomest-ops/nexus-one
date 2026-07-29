@@ -713,7 +713,7 @@ a {
 
 .nx-prefs {
   display: inline-flex;
-  align-items: end;
+  align-items: flex-end;
   gap: 0.55rem;
 }
 
@@ -728,20 +728,57 @@ a {
   position: relative;
 }
 
-.nx-theme-picker {
-  min-width: 7.5rem;
+.nx-prefs__label {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nx-mute);
 }
 
-.nx-theme-trigger {
+.nx-pref-trigger,
+.nx-select,
+.nx-input-plain {
+  box-sizing: border-box;
+  height: 2.15rem;
+  border: 1px solid var(--nx-line-strong);
+  border-radius: 8px;
+  background: var(--nx-surface);
+  color: var(--nx-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 0 0.6rem;
+}
+
+.nx-pref-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.4rem;
+  min-width: 5.75rem;
   cursor: pointer;
   text-align: left;
-  min-height: 2.15rem;
+  line-height: 1;
 }
 
-.nx-theme-menu {
+.nx-pref-trigger:focus-visible,
+.nx-select:focus,
+.nx-input-plain:focus {
+  outline: none;
+  border-color: var(--nx-signal);
+  box-shadow: 0 0 0 3px rgba(13, 159, 125, 0.14);
+}
+
+.nx-flag {
+  width: 1.15rem;
+  height: 0.8rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+  border: 1px solid var(--nx-line);
+  display: block;
+}
+
+.nx-pref-menu__list {
   position: absolute;
   top: calc(100% + 0.35rem);
   right: 0;
@@ -749,48 +786,52 @@ a {
   margin: 0;
   padding: 0.35rem;
   list-style: none;
-  min-width: 15.5rem;
+  min-width: 100%;
   border: 1px solid var(--nx-line-strong);
   border-radius: calc(var(--radius) + 2px);
   background: var(--nx-surface);
   box-shadow: 0 16px 40px rgba(7, 11, 16, 0.18);
 }
 
-.nx-theme-option {
+.nx-pref-menu--wide .nx-pref-menu__list {
+  min-width: 15.5rem;
+}
+
+.nx-pref-option {
   display: flex;
   align-items: center;
-  gap: 0.7rem;
+  gap: 0.55rem;
   width: 100%;
   border: 0;
   border-radius: 8px;
   background: transparent;
   color: var(--nx-ink);
-  padding: 0.5rem 0.55rem;
+  padding: 0.45rem 0.5rem;
   cursor: pointer;
   text-align: left;
 }
 
-.nx-theme-option:hover,
-.nx-theme-option:focus-visible,
-.nx-theme-option[data-active="true"] {
+.nx-pref-option:hover,
+.nx-pref-option:focus-visible,
+.nx-pref-option[data-active="true"] {
   background: color-mix(in srgb, var(--nx-signal) 12%, transparent);
   outline: none;
 }
 
-.nx-theme-option__copy {
+.nx-pref-option__copy {
   display: flex;
   flex-direction: column;
   gap: 0.12rem;
   min-width: 0;
 }
 
-.nx-theme-option__name {
+.nx-pref-option__name {
   font-family: var(--font-sora), system-ui, sans-serif;
   font-size: 0.82rem;
   font-weight: 650;
 }
 
-.nx-theme-option__hint {
+.nx-pref-option__hint {
   font-size: 0.68rem;
   color: var(--nx-mute);
   white-space: nowrap;
@@ -803,9 +844,9 @@ a {
   --sw-btn: #121821;
   display: grid;
   grid-template-columns: 1.05fr 1.2fr;
-  width: 2.55rem;
-  height: 1.55rem;
-  border-radius: 4px;
+  width: 1.55rem;
+  height: 1rem;
+  border-radius: 3px;
   overflow: hidden;
   border: 1px solid var(--nx-line-strong);
   flex-shrink: 0;
@@ -840,14 +881,14 @@ a {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 0.18rem;
-  padding: 0.22rem 0.28rem;
+  gap: 0.1rem;
+  padding: 0.12rem 0.14rem;
   background: var(--sw-pane);
 }
 
 .nx-theme-swatch__line {
   display: block;
-  height: 2px;
+  height: 1.5px;
   width: 100%;
   border-radius: 1px;
   background: var(--sw-line);
@@ -859,38 +900,16 @@ a {
 
 .nx-theme-swatch__btn {
   display: block;
-  height: 3px;
+  height: 2px;
   width: 48%;
-  margin-top: 0.08rem;
+  margin-top: 0.04rem;
   border-radius: 1px;
   background: var(--sw-btn);
 }
 
-.nx-prefs__label {
-  font-family: var(--font-sora), system-ui, sans-serif;
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--nx-mute);
-}
-
-.nx-select,
 .nx-input-plain {
-  border: 1px solid var(--nx-line-strong);
-  border-radius: 8px;
-  background: var(--nx-surface);
-  color: var(--nx-ink);
-  font: inherit;
-  font-size: 0.85rem;
+  height: auto;
   padding: 0.45rem 0.6rem;
-}
-
-.nx-select:focus,
-.nx-input-plain:focus {
-  outline: none;
-  border-color: var(--nx-signal);
-  box-shadow: 0 0 0 3px rgba(13, 159, 125, 0.14);
 }
 
 .nx-dash-head {
