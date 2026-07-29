@@ -33,7 +33,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
 | RNF-NX-004 | ADR-NX-007 | laravel-native-ports | `bdf8039` | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
 | ADR-NX-007 | — | transport-ports | `bdf8039` | REST + SOAP adapters; Actions neutras |
-| ADR-NX-008 / RNF-NX-005 | — | polyglot-observability | — | Laravel\|Node; DB/serviço; OTel/TRACE/monitor |
+| ADR-NX-008 / RNF-NX-005 | — | polyglot-observability | `0a95b16` | Laravel\|Node; DB/serviço; OTel/TRACE/monitor |
 | RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | `92bec3b` | list/invite/update/revoke; manageMembers Policy |
 | RN-BILL-001 / RN-BILL-002 | ADR-NX-001 | billing-plans | `8ded98b` | plans + subscription + usage request_id |
 | RN-TI-001 | ADR-NX-006 | ticket-sla-seed | `23f81de` | tickets API + TicketSlaBreached broadcast |
