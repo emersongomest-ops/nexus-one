@@ -36,7 +36,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | ADR-NX-008 / RNF-NX-005 | — | polyglot-observability | `0a95b16` | Laravel\|Node; DB/serviço; OTel/TRACE/monitor |
 | RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | `92bec3b` | list/invite/update/revoke; manageMembers Policy |
 | RN-BILL-001 / RN-BILL-002 | ADR-NX-001 | billing-plans | `8ded98b` | plans + subscription + usage request_id |
-| RN-TI-001 | ADR-NX-008 | ticket-intelligence-node | — | extraiu p/ Node :8003; Core sem tickets |
+| RN-TI-001 | ADR-NX-008 | ticket-intelligence-node | `0e0cbdd` | extraiu p/ Node :8003; Core sem tickets |
 | RN-RT-001 / RN-RT-002 | ADR-NX-006 | ticket-rooms | `23f81de` | channel ticket ownership + ops broadcast |
 
 | DOM-AN | — | analytics-live | `23f81de` | overview.live open_tickets + has_subscription |
