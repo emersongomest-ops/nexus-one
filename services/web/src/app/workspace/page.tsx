@@ -106,10 +106,9 @@ export default function WorkspacePage() {
           Nexus One
         </p>
         <div className="nx-topbar-actions">
-          <span className="nx-pill" data-ok={roomOk}>
-            <span className="nx-pill-dot" aria-hidden />
-            Room · {roomStatus}
-          </span>
+          <p className="nx-room-status" data-ok={roomOk}>
+            Room {roomOk ? "online" : "—"} {roomStatus}
+          </p>
           <button
             type="button"
             className="nx-btn nx-btn-ghost"

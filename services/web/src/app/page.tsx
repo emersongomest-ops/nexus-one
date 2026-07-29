@@ -143,14 +143,9 @@ export default function LoginPage() {
               zero regra de negócio no browser.
             </p>
           </div>
-          <div className="nx-brand-meta">
-            <span className="nx-chip">
-              <span className="nx-chip__dot" aria-hidden />
-              Multi-tenant
-            </span>
-            <span className="nx-chip">ABAC</span>
-            <span className="nx-chip">Realtime</span>
-          </div>
+          <p className="nx-brand-foot nx-fade" style={{ animationDelay: "120ms" }}>
+            Core Platform · membership-aware · rooms
+          </p>
         </div>
       </aside>
 
