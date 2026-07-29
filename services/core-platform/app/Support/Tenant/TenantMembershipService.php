@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Tenant;
 
+use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\TenantMembership;
@@ -47,5 +48,30 @@ final class TenantMembershipService
                 'role' => $m->role->value,
             ])
             ->values();
+    }
+
+    /**
+     * Members of a tenant (management UI). O(M) + eager user — no N+1.
+     *
+     * @return Collection<int, TenantMembership>
+     */
+    public function listForTenant(string $tenantId): Collection
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->with('user:id,name,email')
+            ->where('tenant_id', $tenantId)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    public function countActiveOwners(string $tenantId): int
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->where('tenant_id', $tenantId)
+            ->where('status', MembershipStatus::Active)
+            ->where('role', MembershipRole::Owner)
+            ->count();
     }
 }

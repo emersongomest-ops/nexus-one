@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\V1\AnalyticsOverviewController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
 use App\Support\Tenant\TenantContext;
@@ -44,5 +45,11 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
         });
 
         Route::get('/v1/analytics/overview', AnalyticsOverviewController::class);
+
+        Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
+        Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/memberships/{membership}', [TenantMembershipController::class, 'update']);
+        Route::delete('/v1/memberships/{membership}', [TenantMembershipController::class, 'destroy']);
     });
 });

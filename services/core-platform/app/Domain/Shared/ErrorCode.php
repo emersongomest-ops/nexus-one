@@ -19,4 +19,7 @@ enum ErrorCode: string
     case ResetThrottled = 'RESET_THROTTLED';
     case Forbidden = 'FORBIDDEN';
     case ValidationFailed = 'VALIDATION_FAILED';
+    case LastOwnerRequired = 'LAST_OWNER_REQUIRED';
+    case MembershipExists = 'MEMBERSHIP_EXISTS';
+    case MembershipNotFound = 'MEMBERSHIP_NOT_FOUND';
 }

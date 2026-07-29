@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Events\AuthTokenIssued;
 use App\Events\AuthTokenRevoked;
+use App\Events\MembershipInvited;
+use App\Events\MembershipRevoked;
 use App\Listeners\LogAuthTokenActivity;
+use App\Listeners\LogMembershipActivity;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Observers\UserObserver;
@@ -43,6 +46,8 @@ class AppServiceProvider extends ServiceProvider
 
         Event::listen(AuthTokenIssued::class, LogAuthTokenActivity::class);
         Event::listen(AuthTokenRevoked::class, LogAuthTokenActivity::class);
+        Event::listen(MembershipInvited::class, LogMembershipActivity::class);
+        Event::listen(MembershipRevoked::class, LogMembershipActivity::class);
 
         RateLimiter::for('auth-token', function (Request $request) {
             return Limit::perMinute((int) config('nexus.throttle.auth_token_per_minute', 5))

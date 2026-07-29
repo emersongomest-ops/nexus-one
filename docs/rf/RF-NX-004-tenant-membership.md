@@ -18,5 +18,6 @@ Vínculo autenticado user↔tenant com status/role base; floor para rooms (RN-RT
 - [x] Testes Feature verdes
 - [x] Sanctum token API (`POST /api/v1/auth/token`) + broadcasting auth (`/api/broadcasting/auth`)
 - [x] UI web consumindo token + workspace (`/workspace`)
+- [x] CRUD/invite memberships (`GET|POST|PATCH|DELETE /api/v1/memberships`) — owner/admin
 - [ ] Atributos ABAC por membership (além de role label)
 - [ ] Room presence E2E com Reverb key no browser (Playwright)
