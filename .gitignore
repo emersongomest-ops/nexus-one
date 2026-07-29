@@ -1,25 +1,48 @@
-# Nexus One Platform — local secrets & build
-.env
-.env.*
-!.env.example
-**/.env.docker
-**/cookies.txt
-node_modules/
-vendor/
-dist/
-build/
-.phpunit.result.cache
-.idea/
-.vscode/
-.DS_Store
-
-# Graphify local
-**/graphify-out/cache/
-graphify-out/
-
 # =============================================================================
-# NÃO VERSIONAR — configuração exclusiva de agentes usada para construir o código
+# Nexus One — versionar APENAS o que é o sistema
+# Tudo que for tooling de agente / IDE / build local → ignore
 # =============================================================================
+
+# --- NÃO É O SISTEMA (nunca commit) ---
 /agents/
 /agent-runtime/
 **/.agents/
+/docs/engineering/AGENTS_LOCAL.md
+/summaries/current_iteration.summary.md
+
+# --- Build / deps ---
+**/node_modules/
+**/vendor/
+**/dist/
+**/build/
+**/.next/
+**/public/build/
+**/.phpunit.result.cache
+**/coverage/
+
+# --- IDE / OS ---
+.idea/
+.vscode/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+
+# --- Graphify / caches locais ---
+**/graphify-out/
+graphify-out/
+
+# --- Segredos de produção / backups (NÃO versionar) ---
+**/.env.production
+**/.env.production.local
+**/.env.*.local
+**/.env.backup
+**/cookies.txt
+**/*credentials*.json
+**/secrets/
+
+# Root env acidental
+/.env
+
+# NOTA: services/**/.env e services/**/.env.example SÃO versionados
+# (defaults Sail locais — sem chaves de produção / LLM providers)

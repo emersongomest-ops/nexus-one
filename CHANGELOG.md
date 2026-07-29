@@ -1,9 +1,20 @@
 # Changelog — Nexus One
 
+## [0.2.0] — 2026-07-28
+
+### Added
+
+- `services/*` (8 APIs + web) com docs e `.env.example`
+- ADR-NX-006 (Laravel 13 / PHP 8.5 / Sail / Telescope / Next / Reverb rooms)
+- `WEBSOCKETS_ROOMS.md` + `docker-compose.yml` (MySQL/Redis)
+- `.gitignore` focado: só sistema no git; agents fora
+
+### Changed
+
+- README/architecture alinhados à stack e à árvore `services/`
+
 ## [0.1.0] — 2026-07-28
 
 ### Added
 
-- Scaffold documental da plataforma (visão, domínios, AI pipeline, ADRs seed)
-- Metas 500+ RN / 300+ RF / 150+ RNF / …
-- Política: `agents/` e `agent-runtime/` locais, não versionados
+- Scaffold documental (domínios, ADRs seed, AI pipeline, metas RN)

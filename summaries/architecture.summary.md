@@ -4,9 +4,9 @@
 
 ## Delta
 
-- Scaffold RF-NX-001; ADR-NX-001..005; domínios; AI pipeline
-- agents/agent-runtime locais gitignored
+- Stack ADR-NX-006 + `services/*` + rooms Reverb
+- Gitignore: só sistema; agents locais
 
 ## Shape
 
-Core modular + CX/TI/KI/AIG/Analytics services · Workflow + Billing fronteira clara · Multi-tenant · Money int · ABAC · Data classification · AI Gateway only
+Laravel 13/PHP 8.5/Sail/Telescope · Next.js · Reverb rooms · Core + microservices em `services/`

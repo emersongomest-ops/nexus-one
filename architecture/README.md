@@ -1,56 +1,30 @@
 # Architecture — Nexus One
 
-> Fonte: visão do produto 2026-07-28. Código ainda não gerado.
+> Stack vigente: **ADR-NX-006** (Laravel 13, PHP 8.5, Sail, Telescope, Next.js, Reverb rooms).
 
-## Estilo
+## Stack
 
-- **Core Platform**: monólito modular (bounded contexts extraíveis)
-- **Customer Experience, Ticket Intelligence, Knowledge Intelligence, AI Gateway, Analytics**: microsserviços (ou módulos isolados até split)
-- **Workflow Engine** e **Billing**: módulos com fronteira clara (podem virar produto/serviço)
+| Camada | Tecnologia |
+|--------|------------|
+| PHP | 8.5 |
+| Backend | Laravel 13 + Sail + Telescope |
+| Realtime | Laravel Reverb — Private/Presence = **rooms** |
+| Frontend | Next.js (React, App Router) |
+| Dados locais | MySQL 8.4 + Redis (`docker-compose.yml`) |
 
-## Capacidade → fronteira
+Código por capacidade: `services/<nome>/` (cada um com `docs/` + `.env.example`).
 
-Ver `docs/domains/INDEX.md`.
+## Estilo de deploy
 
-## Multi-tenancy
+- **Core Platform**: monólito modular Laravel
+- **CX, TI, KI, AI Gateway, Analytics, Workflow, Billing**: microsserviços Laravel
+- **web**: Next.js
 
-Todo agregado relevante carrega `tenant_id`. Isolamento em query, cache, índice vetorial e logs.
+## Multi-tenancy / Money / ABAC / Classificação / IA
 
-## Dinheiro (ADR-NX-001)
+Inalterados — ADR-NX-001…005. Pipeline e knowledge: `docs/ai/`.
 
-```
-amount = 125990   # inteiro (menor unidade)
-currency = BRL
-```
+## Rooms (resumo)
 
-UI formata; domínio nunca usa float/decimal binário para money.
-
-## Autorização (ADR-NX-002)
-
-ABAC: sujeito + ação + recurso + contexto (ex.: Premium, tempo de empresa, plantão).
-
-## Classificação de dados (ADR-NX-003)
-
-Nível (Público / Interno / Confidencial / Restrito) governa crypto, audit, export, exposição à IA.
-
-## Pipeline IA (pergunta)
-
-```
-Classificador → Intenção → Sentimento → Permissão
-→ Retriever vetorial → SQL → Histórico → Perfil
-→ Prompt Builder → LLM → Guardrails → Resposta
-→ Feedback → Aprendizado
-```
-
-Detalhe: `docs/ai/PIPELINE.md`, `docs/ai/AI_GATEWAY.md`.
-
-## Knowledge publish
-
-```
-Publicar → Chunking → Embeddings → Versionamento
-→ Índice vetorial → Cache → Disponível para IA
-```
-
-## Observabilidade IA/ticket
-
-Rastrear: custo, tokens, latência, chunks, embedding, modelo, cache hit, provider — por request/ticket.
+`tenant.{id}` · `tenant.{id}.ticket.{ticketId}` · `tenant.{id}.conversation.{id}` · `tenant.{id}.ops`  
+Detalhe: `docs/engineering/WEBSOCKETS_ROOMS.md`.

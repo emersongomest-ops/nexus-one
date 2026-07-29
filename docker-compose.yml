@@ -1,0 +1,28 @@
+# Infra compartilhada local (MySQL + Redis).
+# Cada API Laravel sobe com Sail no próprio services/<nome> após bootstrap.
+# Reverb/WebSocket rooms: instalar via `php artisan install:broadcasting --reverb` no emissor.
+
+services:
+  mysql:
+    image: mysql:8.4
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: password
+      MYSQL_USER: sail
+      MYSQL_PASSWORD: password
+    volumes:
+      - nexus-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-ppassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  nexus-mysql:

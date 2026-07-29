@@ -9,4 +9,6 @@
 | 2026-07-28 | Dados | Classificação 4 níveis | ADR-NX-003 |
 | 2026-07-28 | Deploy shape | Core modular + microsserviços por capacidade | ADR-NX-004 |
 | 2026-07-28 | LLM | Só via AI Gateway | ADR-NX-005 |
-| 2026-07-28 | Eng env da conversa | Tudo limitado ao contexto Nexus One nesta pasta | README |
+| 2026-07-28 | Stack | Laravel 13 + PHP 8.5 + Sail/Telescope + Next + Reverb rooms | ADR-NX-006 |
+| 2026-07-28 | Git | Só artefatos do sistema; agents/runtime ignorados; env = `.env.example` versionado | `.gitignore` |
+| 2026-07-28 | Layout | `services/*` com docs individuais por microsserviço | monorepo serviços |
