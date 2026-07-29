@@ -7,8 +7,10 @@ namespace App\Support\Analytics;
 /**
  * Deterministic demo analytics until CS projections land (DOM-AN).
  * Money values are integer minor units (RN-BILL-001).
+ *
+ * Bound as {@see AnalyticsOverviewProvider} — swap implementation without touching the web.
  */
-final class DemoAnalyticsCatalog
+final class DemoAnalyticsCatalog implements AnalyticsOverviewProvider
 {
     /**
      * @return list<array{id: string, name: string, segment: string, channel: string, mrr_minor: int, health: string, owner: string, touches: int}>

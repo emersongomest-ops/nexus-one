@@ -44,6 +44,8 @@ Logout: botão **Sair** no workspace chama `POST /api/v1/auth/logout` (revoga to
 4. **Esqueci a senha** → resposta com `debug_reset_url` (mailer log) → `/reset-password`
 5. Auth mutável está em `throttle:5,1` — 429 vira mensagem i18n no web
 
+Dashboard: `GET /api/v1/analytics/overview?period=7|30|90` — payload do Core via `AnalyticsOverviewProvider` (hoje `DemoAnalyticsCatalog`, `source: demo_catalog`). Front só consome; filtros/CSV locais. Money = inteiros minor units.
+
 ## Rooms
 
 Ver `docs/rooms.md` e helper `src/lib/echo.ts`.

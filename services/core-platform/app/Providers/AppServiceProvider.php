@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Models\User;
+use App\Support\Analytics\AnalyticsOverviewProvider;
+use App\Support\Analytics\DemoAnalyticsCatalog;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Support\ServiceProvider;
 
@@ -13,7 +15,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->singleton(AnalyticsOverviewProvider::class, DemoAnalyticsCatalog::class);
     }
 
     /**
