@@ -98,7 +98,13 @@ export async function logout(options?: { token?: string }): Promise<void> {
 export async function fetchMe(options?: {
   token?: string;
   tenantId?: string;
-}): Promise<{ tenant_id: string; user_id: number; service: string }> {
+}): Promise<{
+  tenant_id: string;
+  user_id: number;
+  email: string;
+  name: string;
+  service: string;
+}> {
   const token = options?.token ?? getAccessToken();
   const tenantId = options?.tenantId ?? getTenantId();
 
@@ -120,6 +126,8 @@ export async function fetchMe(options?: {
   const body = (await parseJson(res)) as ApiErrorBody & {
     tenant_id?: string;
     user_id?: number;
+    email?: string;
+    name?: string;
     service?: string;
   };
 
@@ -130,6 +138,8 @@ export async function fetchMe(options?: {
   return {
     tenant_id: body.tenant_id,
     user_id: body.user_id,
+    email: body.email ?? '',
+    name: body.name ?? '',
     service: body.service ?? 'core-platform',
   };
 }

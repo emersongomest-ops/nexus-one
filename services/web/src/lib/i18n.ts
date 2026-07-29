@@ -4,6 +4,7 @@ export type Messages = {
   loginKicker: string;
   loginTitle: string;
   loginLede: string;
+  userLabel: string;
   emailLabel: string;
   emailPlaceholder: string;
   passwordLabel: string;
@@ -100,6 +101,7 @@ const ptBR: Messages = {
   loginTitle: "Entrar no workspace",
   loginLede:
     "Use o email da equipe. O tenant ativo vem da membership — sem ULID para preencher.",
+  userLabel: "Usuário",
   emailLabel: "Email de trabalho",
   emailPlaceholder: "voce@empresa.com",
   passwordLabel: "Senha",
@@ -202,6 +204,7 @@ const en: Messages = {
   loginTitle: "Sign in to workspace",
   loginLede:
     "Use your work email. Active tenant comes from membership — no ULID to type.",
+  userLabel: "User",
   emailLabel: "Work email",
   emailPlaceholder: "you@company.com",
   passwordLabel: "Password",
@@ -304,6 +307,7 @@ const es: Messages = {
   loginTitle: "Entrar al workspace",
   loginLede:
     "Usa el email del equipo. El tenant activo viene de la membership — sin ULID que completar.",
+  userLabel: "Usuario",
   emailLabel: "Email de trabajo",
   emailPlaceholder: "tu@empresa.com",
   passwordLabel: "Contraseña",

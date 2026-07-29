@@ -145,7 +145,9 @@ final class SanctumAuthTest extends TestCase
             ->getJson('/api/v1/me')
             ->assertOk()
             ->assertJsonPath('user_id', $user->id)
-            ->assertJsonPath('tenant_id', $tenant->id);
+            ->assertJsonPath('tenant_id', $tenant->id)
+            ->assertJsonPath('email', $user->email)
+            ->assertJsonPath('name', $user->name);
     }
 
     public function test_broadcast_auth_allows_member_on_tenant_presence(): void

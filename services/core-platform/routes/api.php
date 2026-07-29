@@ -37,6 +37,8 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             return response()->json([
                 'tenant_id' => TenantContext::id(),
                 'user_id' => $user->id,
+                'email' => $user->email,
+                'name' => $user->name,
                 'service' => config('nexus.service'),
             ]);
         });

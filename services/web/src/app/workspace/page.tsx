@@ -16,7 +16,13 @@ import {
   setTenantId,
 } from "@/lib/session";
 
-type Me = { tenant_id: string; user_id: number; service: string };
+type Me = {
+  tenant_id: string;
+  user_id: number;
+  email: string;
+  name: string;
+  service: string;
+};
 type Tab = "dashboard" | "session";
 
 export default function WorkspacePage() {
@@ -232,14 +238,27 @@ export default function WorkspacePage() {
                   </button>
                 </div>
                 <div className="nx-metric">
-                  <dt>User</dt>
-                  <dd>{me.user_id}</dd>
+                  <dt>{t.userLabel}</dt>
+                  <dd>
+                    {me.name || "—"} ({me.user_id})
+                  </dd>
                   <button
                     type="button"
                     className="nx-copy"
                     onClick={() => copyValue("user", String(me.user_id))}
                   >
                     {copied === "user" ? t.copied : t.copy}
+                  </button>
+                </div>
+                <div className="nx-metric">
+                  <dt>{t.emailLabel}</dt>
+                  <dd data-plain="true">{me.email || "—"}</dd>
+                  <button
+                    type="button"
+                    className="nx-copy"
+                    onClick={() => copyValue("email", me.email)}
+                  >
+                    {copied === "email" ? t.copied : t.copy}
                   </button>
                 </div>
                 <div className="nx-metric">
