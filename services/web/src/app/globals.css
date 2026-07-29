@@ -465,6 +465,24 @@ a {
   outline: none;
 }
 
+/* Hide Edge/Chrome native password reveal — we ship our own .nx-toggle-pass */
+.nx-input-wrap input[type="password"]::-ms-reveal,
+.nx-input-wrap input[type="password"]::-ms-clear {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.nx-input-wrap input[type="password"]::-webkit-credentials-auto-fill-button,
+.nx-input-wrap input[type="password"]::-webkit-strong-password-auto-fill-button {
+  visibility: hidden;
+  display: none !important;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
+  appearance: none;
+}
+
 .nx-toggle-pass {
   position: absolute;
   top: 50%;
@@ -479,6 +497,7 @@ a {
   background: transparent;
   color: var(--nx-mute);
   cursor: pointer;
+  z-index: 1;
 }
 
 .nx-toggle-pass svg {
