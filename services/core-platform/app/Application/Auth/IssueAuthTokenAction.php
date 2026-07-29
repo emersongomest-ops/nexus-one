@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Application\Auth;
 
 use App\Domain\Auth\InvalidCredentialsException;
-use App\Domain\Auth\IssuedAuthToken;
 use App\Domain\Auth\MembershipRequiredException;
+use App\Events\AuthTokenIssued;
 use App\Models\User;
 use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Support\Facades\Hash;
@@ -14,6 +14,15 @@ use Illuminate\Support\Facades\Hash;
 /**
  * Issue Sanctum token after credential + membership checks (RN-AUTH-001 / RN-CORE-005).
  * Time: O(1) user lookup + O(M) memberships with eager-loaded tenants (no N+1).
+ *
+ * @phpstan-type TenantRow array{id: string, name: string, slug: string, role: string}
+ * @phpstan-type IssuedTokenPayload array{
+ *     token: string,
+ *     token_type: string,
+ *     default_tenant_id: string,
+ *     tenants: list<TenantRow>,
+ *     user_id: int
+ * }
  */
 final class IssueAuthTokenAction
 {
@@ -21,8 +30,15 @@ final class IssueAuthTokenAction
         private readonly TenantMembershipService $memberships,
     ) {}
 
-    public function execute(string $email, string $password, string $deviceName): IssuedAuthToken
-    {
+    /**
+     * @return IssuedTokenPayload
+     */
+    public function execute(
+        string $email,
+        string $password,
+        string $deviceName,
+        string $ip = '0.0.0.0',
+    ): array {
         /** @var User|null $user */
         $user = User::query()->where('email', $email)->first();
 
@@ -36,14 +52,23 @@ final class IssueAuthTokenAction
             throw new MembershipRequiredException('Active tenant membership required.');
         }
 
-        /** @var array{id: string, name: string, slug: string, role: string} $default */
+        /** @var TenantRow $default */
         $default = $tenants->first();
 
-        return new IssuedAuthToken(
-            plainTextToken: $user->createToken($deviceName)->plainTextToken,
-            defaultTenantId: $default['id'],
-            tenants: $tenants->all(),
-            userId: (int) $user->id,
+        $payload = [
+            'token' => $user->createToken($deviceName)->plainTextToken,
+            'token_type' => 'Bearer',
+            'default_tenant_id' => $default['id'],
+            'tenants' => $tenants->all(),
+            'user_id' => (int) $user->id,
+        ];
+
+        AuthTokenIssued::dispatch(
+            userId: $payload['user_id'],
+            ip: $ip,
+            deviceName: $deviceName,
         );
+
+        return $payload;
     }
 }

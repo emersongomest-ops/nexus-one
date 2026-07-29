@@ -52,9 +52,11 @@ final class RequestPasswordResetAction
 
     private function frontendResetUrl(User $user, string $token): string
     {
-        return nexus_frontend_url('/reset-password?'.http_build_query([
+        $base = rtrim((string) config('nexus.frontend_url'), '/');
+
+        return $base.'/reset-password?'.http_build_query([
             'token' => $token,
             'email' => $user->getEmailForPasswordReset(),
-        ]));
+        ]);
     }
 }

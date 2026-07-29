@@ -30,14 +30,15 @@
 ### G2 — Latência do request (I/O fora do caminho crítico)
 
 1. Trabalho **não essencial à resposta** (audit log, mail, telemetria) **não** roda no driver `sync` no request de produção.
-2. Preferência Laravel 13: `->onConnection('deferred')` ou `background` / fila Redis (`QUEUE_CONNECTION=redis` no `.env.example`) — ver [Queues](https://laravel.com/docs/13.x/queues).
+2. Preferência Laravel 13: Event Listener `ShouldQueue` com `$connection = deferred` (ou Redis) — ver [Events](https://laravel.com/docs/13.x/events) + [Queues](https://laravel.com/docs/13.x/queues).
 3. Mail de reset: `ShouldQueue` (já) + worker real em non-testing.
-4. **Budget (Core local/Sail, p95):**  
+4. **Proibido:** tabela/job custom de audit reinven­tando o Event system.
+5. **Budget (Core local/Sail, p95):**  
    - `POST /auth/token` (credenciais inválidas): ≤ 300 ms excl. bcrypt cost de teste  
    - `POST /auth/token` (ok + ≤5 tenants): ≤ 500 ms p95 em SQLite/MySQL local  
    - `GET /analytics/overview`: ≤ 150 ms p95 (provider in-memory)
 
-**Verificação:** PHPUnit não mede p95 em CI leve; gate manual Telescope/log `duration_ms` **ou** teste Feature que falha se job audit for `dispatchSync` / connection `sync` em `APP_ENV=production` simulado. Em `testing`, sync é OK se o job for O(1) trivial.
+**Verificação:** `Event::assertDispatched(AuthTokenIssued::class)` + Listener `LogAuthTokenActivity::$connection` = `deferred` fora de testing.
 
 ### G3 — Anti N+1 estrutural
 
@@ -67,10 +68,11 @@ Usar quando reduz custo ou clareza; não obrigar pipe em todo arquivo.
 
 | Recurso | Quando |
 |---------|--------|
-| `readonly` class / props | DTOs (`IssuedAuthToken`) |
-| Constructor property promotion | Actions, Jobs |
-| Named arguments | dispatch / Action::execute |
+| `readonly` class / props | Events, Resources payload docs |
+| Constructor property promotion | Actions, Listeners |
+| Named arguments | Event::dispatch / Action::execute |
 | Enums backed | ErrorCode, Membership* |
+| JsonResource tipado | borda REST (`AuthTokenResource`) |
 | Pipe `\|>` (8.5) | transforms curtas em Support (opcional) |
 | Lazy objects | só se deferir I/O caro (não cosmética) |
 

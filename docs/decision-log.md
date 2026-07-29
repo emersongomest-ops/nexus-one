@@ -12,3 +12,5 @@
 | 2026-07-28 | Stack | Laravel 13 + PHP 8.5 + Sail/Telescope + Next + Reverb rooms | ADR-NX-006 |
 | 2026-07-28 | PHP | Exigir **^8.5** no composer + Sail runtime 8.5 (não 8.3) | `core-platform/composer.json` + `compose.yaml` |
 | 2026-07-28 | Layout | `services/*` com docs individuais por microsserviço | monorepo serviços |
+| 2026-07-29 | Transporte | REST + SOAP via ports; Actions neutras (ADR-NX-007) | ADR-NX-007 |
+| 2026-07-29 | Laravel-nativo | Events/Listeners audit; JsonResource; sem helper/job tabela | remodel SOLID |

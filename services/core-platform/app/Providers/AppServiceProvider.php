@@ -2,8 +2,9 @@
 
 namespace App\Providers;
 
-use App\Events\UserWasCreated;
-use App\Listeners\LogUserWasCreated;
+use App\Events\AuthTokenIssued;
+use App\Events\AuthTokenRevoked;
+use App\Listeners\LogAuthTokenActivity;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Observers\UserObserver;
@@ -39,7 +40,9 @@ class AppServiceProvider extends ServiceProvider
 
         Gate::policy(Tenant::class, TenantPolicy::class);
         User::observe(UserObserver::class);
-        Event::listen(UserWasCreated::class, LogUserWasCreated::class);
+
+        Event::listen(AuthTokenIssued::class, LogAuthTokenActivity::class);
+        Event::listen(AuthTokenRevoked::class, LogAuthTokenActivity::class);
 
         RateLimiter::for('auth-token', function (Request $request) {
             return Limit::perMinute((int) config('nexus.throttle.auth_token_per_minute', 5))
@@ -52,10 +55,12 @@ class AppServiceProvider extends ServiceProvider
         });
 
         ResetPassword::createUrlUsing(function (User $user, string $token): string {
-            return nexus_frontend_url('/reset-password?'.http_build_query([
+            $base = rtrim((string) config('nexus.frontend_url'), '/');
+
+            return $base.'/reset-password?'.http_build_query([
                 'token' => $token,
                 'email' => $user->getEmailForPasswordReset(),
-            ]));
+            ]);
         });
     }
 }

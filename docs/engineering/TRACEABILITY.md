@@ -28,8 +28,9 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RNF-NX-001 | ADR-NX-004 | TASK-NX-004 | `c1ad0bc` | EnsureTenantContext + /api/v1/context |
 | RN-AUTH-001 / RN-CORE-005 | ADR-NX-002 | solid-actions | `9ec88d0` | Factories+seeder; Issue/Revoke Actions; thin controllers |
 | RN-SEC-001 | ADR-NX-003 | encrypted-notes | `9ec88d0` | `notes_internal` cast encrypted + TenantPolicy |
-| RN-AUTH-001 | ADR-NX-002 | async-reset | `9ec88d0` | QueuedResetPasswordNotification + RecordAuthAuditJob |
-| RN-CORE-001 | ADR-NX-002 | observer-listener | `9ec88d0` | UserObserver → UserWasCreated → LogUserWasCreated |
+| RN-AUTH-001 | ADR-NX-002 | async-reset | `9ec88d0` | QueuedResetPasswordNotification (ShouldQueue) |
+| RN-CORE-001 | ADR-NX-002 | observer | — | UserObserver only (Laravel Eloquent) |
 | RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
-| RNF-NX-004 | — | latency-guards | `279749a` | preventLazyLoading; deferred audit; SQL whereHas; ACCEPTANCE_CORE_AUTH |
+| RNF-NX-004 | ADR-NX-007 | laravel-native-ports | — | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
+| ADR-NX-007 | — | transport-ports | — | REST + SOAP adapters; Actions neutras |
 

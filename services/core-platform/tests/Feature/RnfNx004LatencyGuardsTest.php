@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Jobs\RecordAuthAuditJob;
+use App\Events\AuthTokenIssued;
+use App\Listeners\LogAuthTokenActivity;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\LazyLoadingViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 final class RnfNx004LatencyGuardsTest extends TestCase
@@ -34,8 +35,6 @@ final class RnfNx004LatencyGuardsTest extends TestCase
             'tenant_id' => $tenantB->id,
         ]);
 
-        // Laravel copies preventsLazyLoading onto models only when hydrate count > 1
-        // (N+1 guard — see Eloquent Builder::hydrate).
         $memberships = TenantMembership::query()
             ->withoutGlobalScopes()
             ->where('user_id', $user->id)
@@ -50,8 +49,10 @@ final class RnfNx004LatencyGuardsTest extends TestCase
         $membership->tenant;
     }
 
-    public function test_token_issue_persists_auth_audit_event(): void
+    public function test_token_issue_dispatches_auth_token_issued_event(): void
     {
+        Event::fake([AuthTokenIssued::class]);
+
         $user = User::factory()->create([
             'email' => 'audit@example.com',
             'password' => 'secret-pass-123',
@@ -68,33 +69,25 @@ final class RnfNx004LatencyGuardsTest extends TestCase
             'device_name' => 'phpunit',
         ])->assertOk();
 
-        $this->assertDatabaseHas('auth_audit_events', [
-            'action' => 'token.issued',
-            'user_id' => $user->id,
-        ]);
-    }
-
-    public function test_connection_for_environment_sync_in_testing(): void
-    {
-        $this->assertSame('sync', RecordAuthAuditJob::connectionForEnvironment());
-    }
-
-    public function test_connection_for_environment_deferred_outside_testing(): void
-    {
-        $this->app->instance('env', 'local');
-
-        $this->assertSame('deferred', RecordAuthAuditJob::connectionForEnvironment());
-    }
-
-    public function test_dispatch_deferred_pushes_with_deferred_connection(): void
-    {
-        Queue::fake();
-        $this->app->instance('env', 'local');
-
-        RecordAuthAuditJob::dispatchDeferred('token.issued', 1, '127.0.0.1');
-
-        Queue::assertPushed(RecordAuthAuditJob::class, function (RecordAuthAuditJob $job): bool {
-            return $job->connection === 'deferred';
+        Event::assertDispatched(AuthTokenIssued::class, function (AuthTokenIssued $event) use ($user): bool {
+            return $event->userId === (int) $user->id
+                && $event->deviceName === 'phpunit';
         });
+    }
+
+    public function test_log_auth_token_activity_uses_sync_in_testing(): void
+    {
+        $listener = $this->app->make(LogAuthTokenActivity::class);
+
+        $this->assertSame('sync', $listener->connection);
+    }
+
+    public function test_log_auth_token_activity_uses_deferred_outside_testing(): void
+    {
+        $this->app->instance('env', 'local');
+
+        $listener = $this->app->make(LogAuthTokenActivity::class);
+
+        $this->assertSame('deferred', $listener->connection);
     }
 }
