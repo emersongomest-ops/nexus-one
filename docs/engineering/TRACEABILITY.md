@@ -38,7 +38,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-BILL-001 / RN-BILL-002 | ADR-NX-001 | billing-plans | `8ded98b` | plans + subscription + usage request_id |
 | RN-TI-001 | ADR-NX-008 | ticket-intelligence-node | `0e0cbdd` | extraiu p/ Node :8003; Core sem tickets |
 | RN-BILL-001 / RN-BILL-002 / RN-AUTH-001 | ADR-NX-008 | billing-sso-extract | `ddfa7ea` | billing :8007 Laravel; SSO Bearer; Core `/me`+role |
-| RN-AN-001 / RN-AN-002 / RN-AUTH-001 | ADR-NX-008 | analytics-node-extract | — | analytics :8008 Node; Core sem overview |
+| RN-AN-001 / RN-AN-002 / RN-AUTH-001 | ADR-NX-008 | analytics-node-extract | `2a34030` | analytics :8008 Node; Core sem overview |
 | RN-RT-001 / RN-RT-002 | ADR-NX-006 | ticket-rooms | `23f81de` | channel ticket ownership + ops broadcast |
 
 
