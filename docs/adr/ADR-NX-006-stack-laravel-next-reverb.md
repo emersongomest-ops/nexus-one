@@ -33,6 +33,7 @@ Autorização de channel sempre ABAC + `tenant_id`.
 - Next em `services/web/`
 - LLM só via AI Gateway (ADR-NX-005); Reverb não substitui Gateway
 - Fontes: Laravel 13.x docs (Sail, Telescope, Broadcasting/Reverb)
+- **Backend polyglot:** ver **ADR-NX-008** (Laravel *ou* Node por capacidade; DB por serviço). Esta ADR cobre Core + Reverb + convenção de rooms + Next — não obriga todos os serviços a serem Laravel.
 
 ## Referências
 

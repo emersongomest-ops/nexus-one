@@ -14,4 +14,5 @@ Core Platform = monólito modular. CX, Ticket Intelligence, Knowledge, AI Gatewa
 
 ## Consequências
 
-Contratos em `docs/api/`; sem DB compartilhado escondido entre serviços; correlation_id cross-service.
+Contratos em `docs/api/`; **sem DB compartilhado escondido** entre serviços; `correlation_id` cross-service.  
+Runtime e persistência por serviço: **ADR-NX-008**. Observabilidade: **RNF-NX-005**.
