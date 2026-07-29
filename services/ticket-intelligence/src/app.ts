@@ -3,8 +3,8 @@ import type { Logger } from 'pino';
 import { CreateTicketAction } from './application/createTicket.js';
 import { MarkTicketSlaBreachedAction } from './application/markSlaBreached.js';
 import type { AppConfig } from './config.js';
-import { openDatabase, type SqliteDb } from './db/client.js';
-import { TicketRepository } from './db/ticketRepository.js';
+import { openTicketStore } from './db/openStore.js';
+import type { TicketStore } from './db/ticketStore.js';
 import { DomainEvents } from './observability/events.js';
 import { MetricsRegistry } from './observability/metrics.js';
 import { registerAuth } from './http/auth.js';
@@ -15,7 +15,7 @@ declare module 'fastify' {
   interface FastifyInstance {
     config: AppConfig;
     metrics: MetricsRegistry;
-    db: SqliteDb;
+    tickets: TicketStore;
   }
 }
 
@@ -23,14 +23,17 @@ export type BuildAppOptions = {
   config: AppConfig;
   logger: Logger;
   databasePath?: string;
+  databaseUrl?: string | null;
 };
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
   const config = options.config;
-  const db = openDatabase(options.databasePath ?? config.databasePath);
+  const tickets = await openTicketStore({
+    databaseUrl: options.databaseUrl ?? config.databaseUrl,
+    databasePath: options.databasePath ?? config.databasePath,
+  });
   const metrics = new MetricsRegistry();
   const events = new DomainEvents(options.logger, metrics);
-  const tickets = new TicketRepository(db);
   const createTicket = new CreateTicketAction(tickets, metrics);
   const markSlaBreached = new MarkTicketSlaBreachedAction(tickets, events);
 
@@ -44,7 +47,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
 
   app.decorate('config', config);
   app.decorate('metrics', metrics);
-  app.decorate('db', db);
+  app.decorate('tickets', tickets);
 
   app.addHook('onRequest', async () => {
     metrics.incHttpRequest();
@@ -100,7 +103,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   app.addHook('onClose', async () => {
-    db.close();
+    await tickets.close();
   });
 
   return app;

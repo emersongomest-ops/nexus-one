@@ -1,0 +1,252 @@
+# Nexus One — plataforma (satélites + DBs + obs)
+# Uso:
+#   cp .env.platform.example .env.platform
+#   docker compose -f compose.platform.yaml --env-file .env.platform up -d --build
+# Obs:
+#   docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d
+# Core continua em services/core-platform/compose.yaml (:8001)
+
+name: nexus-platform
+
+networks:
+  nexus:
+    driver: bridge
+  # Core Sail (services/core-platform) — SSO introspect DNS: laravel.test:80
+  core_sail:
+    external: true
+    name: core-platform_sail
+
+volumes:
+  pg_ti:
+  pg_billing:
+  pg_analytics:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+
+services:
+  postgres-ti:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ticket_intelligence
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+    ports:
+      - "${FORWARD_PG_TI:-5433}:5432"
+    volumes:
+      - pg_ti:/var/lib/postgresql/data
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d ticket_intelligence"]
+      interval: 5s
+      retries: 10
+
+  postgres-billing:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: billing
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+    ports:
+      - "${FORWARD_PG_BILLING:-5434}:5432"
+    volumes:
+      - pg_billing:/var/lib/postgresql/data
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d billing"]
+      interval: 5s
+      retries: 10
+
+  postgres-analytics:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: analytics
+      POSTGRES_USER: nexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+    ports:
+      - "${FORWARD_PG_ANALYTICS:-5435}:5432"
+    volumes:
+      - pg_analytics:/var/lib/postgresql/data
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nexus -d analytics"]
+      interval: 5s
+      retries: 10
+
+  ticket-intelligence:
+    build:
+      context: ./services/ticket-intelligence
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8003
+      SERVICE_NAME: ticket-intelligence
+      DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-ti:5432/ticket_intelligence
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      LOG_LEVEL: info
+    ports:
+      - "8003:8003"
+    depends_on:
+      postgres-ti:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [nexus, core_sail]
+
+  billing:
+    build:
+      context: ./services/billing
+      dockerfile: Dockerfile
+    environment:
+      APP_NAME: NexusBilling
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${BILLING_APP_KEY:-base64:dGVtcG9yYXJ5LWJpbGxpbmcta2V5LTMyYnl0ZXMh}
+      APP_URL: http://localhost:8007
+      DB_CONNECTION: pgsql
+      DB_HOST: postgres-billing
+      DB_PORT: 5432
+      DB_DATABASE: billing
+      DB_USERNAME: nexus
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
+      NEXUS_SERVICE: billing
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+    ports:
+      - "8007:8007"
+    depends_on:
+      postgres-billing:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [nexus, core_sail]
+
+  analytics:
+    build:
+      context: ./services/analytics
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8008
+      SERVICE_NAME: analytics
+      DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-analytics:5432/analytics
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      TICKET_INTELLIGENCE_URL: http://ticket-intelligence:8003
+      BILLING_URL: http://billing:8007
+      LOG_LEVEL: info
+    ports:
+      - "8008:8008"
+    depends_on:
+      postgres-analytics:
+        condition: service_healthy
+      ticket-intelligence:
+        condition: service_started
+      billing:
+        condition: service_started
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks: [nexus, core_sail]
+
+  web:
+    build:
+      context: ./services/web
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_APP_NAME: Nexus One
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://localhost:8001}
+      NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE: ${NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE:-http://localhost:8003}
+      NEXT_PUBLIC_BILLING_BASE: ${NEXT_PUBLIC_BILLING_BASE:-http://localhost:8007}
+      NEXT_PUBLIC_ANALYTICS_BASE: ${NEXT_PUBLIC_ANALYTICS_BASE:-http://localhost:8008}
+      NEXT_PUBLIC_REVERB_HOST: ${NEXT_PUBLIC_REVERB_HOST:-localhost}
+      NEXT_PUBLIC_REVERB_PORT: ${NEXT_PUBLIC_REVERB_PORT:-8080}
+      NEXT_PUBLIC_REVERB_SCHEME: http
+    ports:
+      - "${FORWARD_WEB:-3002}:3000"
+    depends_on:
+      - analytics
+    networks: [nexus]
+
+  notification:
+    build:
+      context: ./services/notification
+      dockerfile: Dockerfile
+    environment:
+      PORT: 8010
+      SERVICE_NAME: notification
+      RABBITMQ_URL: amqp://nexus:${RABBITMQ_PASSWORD:-nexus}@rabbitmq:5672
+      LOG_LEVEL: info
+    ports:
+      - "8010:8010"
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+    networks: [nexus]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    hostname: rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: nexus
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-nexus}
+      RABBITMQ_ERLANG_COOKIE: ${RABBITMQ_ERLANG_COOKIE:-nexusplatformcookie}
+    ports:
+      - "${FORWARD_RABBITMQ:-5672}:5672"
+      - "${FORWARD_RABBITMQ_UI:-15672}:15672"
+    # Named volume on Windows often breaks .erlang.cookie (eacces) — anonymous volume.
+    volumes:
+      - /var/lib/rabbitmq
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 15
+      start_period: 40s
+
+  # --- profile: obs ---
+  prometheus:
+    profiles: [obs]
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./infra/observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "${FORWARD_PROMETHEUS:-9090}:9090"
+    networks: [nexus]
+
+  loki:
+    profiles: [obs]
+    image: grafana/loki:3.2.1
+    command: -config.file=/etc/loki/local-config.yaml
+    volumes:
+      - loki_data:/loki
+    ports:
+      - "${FORWARD_LOKI:-3100}:3100"
+    networks: [nexus]
+
+  grafana:
+    profiles: [obs]
+    image: grafana/grafana:11.3.1
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./infra/observability/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "${FORWARD_GRAFANA:-3001}:3000"
+    depends_on: [prometheus, loki]
+    networks: [nexus]
+
+  jaeger:
+    profiles: [obs]
+    image: jaegertracing/all-in-one:1.76.0
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${FORWARD_JAEGER_UI:-16686}:16686"
+      - "${FORWARD_OTLP_HTTP:-4318}:4318"
+      - "${FORWARD_OTLP_GRPC:-4317}:4317"
+    networks: [nexus]

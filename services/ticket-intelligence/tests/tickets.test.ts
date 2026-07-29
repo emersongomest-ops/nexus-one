@@ -8,11 +8,16 @@ const logger = createLogger('ticket-intelligence-test', 'silent');
 
 async function makeApp(): Promise<FastifyInstance> {
   const config = {
-    ...loadConfig({ NEXUS_AUTH_MODE: 'dev', SERVICE_NAME: 'ticket-intelligence' }),
+    ...loadConfig({
+      NEXUS_AUTH_MODE: 'dev',
+      SERVICE_NAME: 'ticket-intelligence',
+      DATABASE_URL: '',
+    }),
     databasePath: ':memory:',
+    databaseUrl: null,
     authMode: 'dev' as const,
   };
-  return buildApp({ config, logger, databasePath: ':memory:' });
+  return buildApp({ config, logger, databasePath: ':memory:', databaseUrl: null });
 }
 
 function authHeaders(extra: Record<string, string> = {}) {
@@ -123,9 +128,7 @@ describe('ticket-intelligence API', () => {
     });
     const id = created.json().id as string;
 
-    app.db
-      .prepare(`UPDATE tickets SET status = 'closed' WHERE id = ?`)
-      .run(id);
+    await app.tickets.updateStatus(id, 'closed', null);
 
     const res = await app.inject({
       method: 'POST',

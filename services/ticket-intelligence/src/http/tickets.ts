@@ -2,7 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { CreateTicketAction } from '../application/createTicket.js';
 import type { MarkTicketSlaBreachedAction } from '../application/markSlaBreached.js';
-import type { TicketRepository } from '../db/ticketRepository.js';
+import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketRow } from '../db/types.js';
 import { DomainError } from '../domain/errors.js';
 
@@ -23,7 +23,7 @@ const createBodySchema = z.object({
 });
 
 export type TicketRoutesDeps = {
-  tickets: TicketRepository;
+  tickets: TicketStore;
   createTicket: CreateTicketAction;
   markSlaBreached: MarkTicketSlaBreachedAction;
 };
@@ -31,7 +31,7 @@ export type TicketRoutesDeps = {
 export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDeps): void {
   app.get('/api/v1/tickets', async (request, reply) => {
     const principal = request.principal!;
-    const rows = deps.tickets.listByTenant(principal.tenantId, 100);
+    const rows = await deps.tickets.listByTenant(principal.tenantId, 100);
     return reply.send({ data: rows.map(serializeTicket) });
   });
 
@@ -46,7 +46,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       });
     }
 
-    const ticket = deps.createTicket.execute(
+    const ticket = await deps.createTicket.execute(
       principal.tenantId,
       principal.userId,
       parsed.data.subject,
@@ -60,7 +60,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     const { ticketId } = request.params as { ticketId: string };
 
     try {
-      const ticket = deps.markSlaBreached.execute(
+      const ticket = await deps.markSlaBreached.execute(
         principal.tenantId,
         ticketId,
         request.correlationId,

@@ -6,5 +6,5 @@ return [
     'service' => env('NEXUS_SERVICE', 'billing'),
     /** introspect (default/prod) | dev (tests only) */
     'auth_mode' => env('NEXUS_AUTH_MODE', 'introspect'),
-    'core_introspect_url' => env('CORE_INTROSPECT_URL', 'http://host.docker.internal:8001/api/v1/me'),
+    'core_introspect_url' => env('CORE_INTROSPECT_URL', 'http://laravel.test/api/v1/me'),
 ];

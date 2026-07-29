@@ -61,14 +61,26 @@ async function resolveIntrospectPrincipal(request: FastifyRequest): Promise<Auth
     throw badRequest('X-Tenant-Id header required.', 'TENANT_REQUIRED');
   }
 
-  const response = await fetch(url, {
-    method: 'GET',
-    headers: {
-      Authorization: auth,
-      'X-Tenant-Id': tenantId,
-      'X-Correlation-Id': request.correlationId,
-    },
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: 'GET',
+      headers: {
+        Authorization: auth,
+        'X-Tenant-Id': tenantId,
+        'X-Correlation-Id': request.correlationId,
+      },
+      signal: AbortSignal.timeout(5_000),
+    });
+  } catch {
+    const err = new Error('Core introspect unreachable.') as Error & {
+      statusCode: number;
+      code: string;
+    };
+    err.statusCode = 502;
+    err.code = 'INTROSPECT_UNREACHABLE';
+    throw err;
+  }
 
   if (response.status === 401 || response.status === 403) {
     throw unauthorized('Token rejected by Core introspect.', 'UNAUTHENTICATED');
