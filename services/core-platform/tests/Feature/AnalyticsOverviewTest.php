@@ -56,6 +56,7 @@ final class AnalyticsOverviewTest extends TestCase
                 'kpis' => ['revenue_minor', 'accounts', 'nps', 'churn_risk', 'touches'],
                 'weeks',
                 'accounts',
+                'live' => ['open_tickets', 'has_subscription'],
             ]);
 
         $this->assertCount(4, $response->json('weeks'));
@@ -63,6 +64,8 @@ final class AnalyticsOverviewTest extends TestCase
         $this->assertSame(52, $response->json('kpis.nps'));
         $this->assertIsInt($response->json('kpis.revenue_minor'));
         $this->assertIsInt($response->json('accounts.0.mrr_minor'));
+        $this->assertSame(0, $response->json('live.open_tickets'));
+        $this->assertFalse($response->json('live.has_subscription'));
     }
 
     public function test_overview_period_seven_days(): void

@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\Tenant;
+use App\Models\TenantSubscription;
+use App\Models\Ticket;
 use App\Support\Analytics\AnalyticsOverviewProvider;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -30,6 +33,20 @@ final class AnalyticsOverviewController extends Controller
             $period = 30;
         }
 
-        return response()->json($this->catalog->overview($period));
+        $payload = $this->catalog->overview($period);
+        $payload['live'] = [
+            'open_tickets' => Ticket::query()
+                ->withoutGlobalScope(BelongsToTenantScope::class)
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'open')
+                ->count(),
+            'has_subscription' => TenantSubscription::query()
+                ->withoutGlobalScope(BelongsToTenantScope::class)
+                ->where('tenant_id', $tenantId)
+                ->where('status', 'active')
+                ->exists(),
+        ];
+
+        return response()->json($payload);
     }
 }

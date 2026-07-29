@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
+use App\Http\Controllers\Api\V1\TicketController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
 use App\Support\Tenant\TenantContext;
@@ -53,6 +54,12 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ->middleware('throttle:30,1');
         Route::post('/v1/billing/usage', [BillingController::class, 'storeUsage'])
             ->middleware('throttle:60,1');
+
+        Route::get('/v1/tickets', [TicketController::class, 'index']);
+        Route::post('/v1/tickets', [TicketController::class, 'store'])
+            ->middleware('throttle:60,1');
+        Route::post('/v1/tickets/{ticket}/sla-breach', [TicketController::class, 'slaBreach'])
+            ->middleware('throttle:30,1');
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])

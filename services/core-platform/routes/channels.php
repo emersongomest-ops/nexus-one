@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\Concerns\BelongsToTenantScope;
+use App\Models\Ticket;
 use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Support\Facades\Broadcast;
 
@@ -20,11 +22,20 @@ Broadcast::channel('tenant.{tenantId}', function ($user, string $tenantId) {
 });
 
 Broadcast::channel('tenant.{tenantId}.ticket.{ticketId}', function ($user, string $tenantId, string $ticketId) {
-    // Ticket-level ABAC still pending; membership is the floor (RN-RT-002).
     $ok = app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
 
-    return $ok ? ['id' => $user->id, 'name' => $user->name] : false;
+    if (! $ok) {
+        return false;
+    }
+
+    $exists = Ticket::query()
+        ->withoutGlobalScope(BelongsToTenantScope::class)
+        ->where('tenant_id', $tenantId)
+        ->whereKey($ticketId)
+        ->exists();
+
+    return $exists ? ['id' => $user->id, 'name' => $user->name] : false;
 });
 
 Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function ($user, string $tenantId, string $conversationId) {
@@ -33,7 +44,6 @@ Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function (
 });
 
 Broadcast::channel('tenant.{tenantId}.ops', function ($user, string $tenantId) {
-    // Ops role attributes → ABAC later; membership floor for now.
     return app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
 });
