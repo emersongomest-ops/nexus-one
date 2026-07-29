@@ -6,6 +6,7 @@ use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
+/** Billing DB próprio — tenant_id é referência lógica ao Core (sem FK cross-service). */
 return new class extends Migration
 {
     public function up(): void
@@ -23,7 +24,7 @@ return new class extends Migration
 
         Schema::create('tenant_subscriptions', function (Blueprint $table): void {
             $table->ulid('id')->primary();
-            $table->foreignUlid('tenant_id')->constrained('tenants')->cascadeOnDelete();
+            $table->ulid('tenant_id');
             $table->foreignUlid('billing_plan_id')->constrained('billing_plans')->restrictOnDelete();
             $table->string('status', 32)->default('active');
             $table->timestamp('starts_at')->nullable();
@@ -36,7 +37,7 @@ return new class extends Migration
 
         Schema::create('usage_events', function (Blueprint $table): void {
             $table->ulid('id')->primary();
-            $table->foreignUlid('tenant_id')->constrained('tenants')->cascadeOnDelete();
+            $table->ulid('tenant_id');
             $table->string('request_id', 64);
             $table->string('meter', 64);
             $table->unsignedInteger('units');

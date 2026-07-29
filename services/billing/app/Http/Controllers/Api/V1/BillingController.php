@@ -11,14 +11,11 @@ use App\Http\Controllers\Controller;
 use App\Http\Resources\V1\BillingPlanResource;
 use App\Http\Resources\V1\TenantSubscriptionResource;
 use App\Models\BillingPlan;
-use App\Models\Concerns\BelongsToTenantScope;
-use App\Models\Tenant;
 use App\Models\TenantSubscription;
-use App\Support\Tenant\TenantContext;
+use App\Support\Auth\AuthPrincipal;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -29,29 +26,28 @@ final class BillingController extends Controller
         private readonly RecordUsageEventAction $recordUsage,
     ) {}
 
-    public function plans(): AnonymousResourceCollection
+    public function plans(Request $request): AnonymousResourceCollection
     {
-        $this->requireTenantMembership();
+        $this->principal($request);
 
         return BillingPlanResource::collection(
             BillingPlan::query()->where('active', true)->orderBy('price_minor')->get(),
         );
     }
 
-    public function showSubscription(): TenantSubscriptionResource|JsonResponse
+    public function showSubscription(Request $request): TenantSubscriptionResource|JsonResponse
     {
-        $tenant = $this->requireTenantMembership();
+        $principal = $this->principal($request);
 
         $subscription = TenantSubscription::query()
-            ->withoutGlobalScope(BelongsToTenantScope::class)
             ->with('plan')
-            ->where('tenant_id', $tenant->id)
+            ->where('tenant_id', $principal->tenantId)
             ->first();
 
         if ($subscription === null) {
             return response()->json([
                 'message' => 'No subscription for tenant.',
-                'error' => 'SUBSCRIPTION_NOT_FOUND',
+                'error' => ErrorCode::SubscriptionNotFound->value,
             ], 404);
         }
 
@@ -60,14 +56,14 @@ final class BillingController extends Controller
 
     public function storeSubscription(Request $request): JsonResponse
     {
-        $tenant = $this->requireManageBilling();
+        $principal = $this->requireManageBilling($request);
 
         $validated = $request->validate([
             'plan_id' => ['required', 'string', 'ulid'],
         ]);
 
         try {
-            $subscription = $this->subscribe->execute($tenant->id, $validated['plan_id']);
+            $subscription = $this->subscribe->execute($principal->tenantId, $validated['plan_id']);
         } catch (InvalidArgumentException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
@@ -82,7 +78,7 @@ final class BillingController extends Controller
 
     public function storeUsage(Request $request): JsonResponse
     {
-        $tenant = $this->requireManageBilling();
+        $principal = $this->requireManageBilling($request);
 
         $validated = $request->validate([
             'request_id' => ['required', 'string', 'max:64'],
@@ -93,7 +89,7 @@ final class BillingController extends Controller
 
         try {
             $event = $this->recordUsage->execute(
-                tenantId: $tenant->id,
+                tenantId: $principal->tenantId,
                 requestId: $validated['request_id'],
                 meter: $validated['meter'],
                 units: (int) $validated['units'],
@@ -112,23 +108,25 @@ final class BillingController extends Controller
         ], 201);
     }
 
-    private function requireTenantMembership(): Tenant
+    private function principal(Request $request): AuthPrincipal
     {
-        $tenantId = TenantContext::id();
-        abort_if($tenantId === null, 400);
-        $tenant = Tenant::query()->findOrFail($tenantId);
-        Gate::authorize('view', $tenant);
+        $principal = AuthPrincipal::fromRequest($request);
+        abort_if($principal === null, 401);
 
-        return $tenant;
+        return $principal;
     }
 
-    private function requireManageBilling(): Tenant
+    private function requireManageBilling(Request $request): AuthPrincipal
     {
-        $tenantId = TenantContext::id();
-        abort_if($tenantId === null, 400);
-        $tenant = Tenant::query()->findOrFail($tenantId);
-        Gate::authorize('manageMembers', $tenant);
+        $principal = $this->principal($request);
 
-        return $tenant;
+        if (! $principal->canManageBilling()) {
+            abort(response()->json([
+                'message' => 'Forbidden.',
+                'error' => ErrorCode::Forbidden->value,
+            ], 403));
+        }
+
+        return $principal;
     }
 }

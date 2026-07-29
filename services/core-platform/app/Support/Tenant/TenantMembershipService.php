@@ -25,6 +25,19 @@ final class TenantMembershipService
             ->exists();
     }
 
+    /** Role claim for SSO introspect (/api/v1/me) — ADR-NX-008. */
+    public function activeRoleForUser(int $userId, string $tenantId): ?string
+    {
+        $membership = TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->where('tenant_id', $tenantId)
+            ->where('user_id', $userId)
+            ->where('status', MembershipStatus::Active)
+            ->first();
+
+        return $membership?->role->value;
+    }
+
     /**
      * Active tenants for a user (login resolution — RN-CORE-005).
      * Time: O(M) memberships, 1 query + eager tenant (no N+1; status filter in SQL).

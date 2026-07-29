@@ -5,11 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Models\BillingPlan;
-use App\Models\Tenant;
-use App\Models\TenantMembership;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 final class BillingApiTest extends TestCase
@@ -19,11 +15,8 @@ final class BillingApiTest extends TestCase
     public function test_member_lists_plans_with_integer_money(): void
     {
         $plan = BillingPlan::factory()->starter()->create();
-        [$tenant, $user] = $this->seedMember('member');
 
-        Sanctum::actingAs($user);
-
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('member'))
             ->getJson('/api/v1/billing/plans')
             ->assertOk()
             ->assertJsonFragment([
@@ -39,11 +32,8 @@ final class BillingApiTest extends TestCase
     public function test_owner_subscribes_and_records_usage_with_request_id(): void
     {
         $plan = BillingPlan::factory()->pro()->create();
-        [$tenant, $owner] = $this->seedMember('owner');
 
-        Sanctum::actingAs($owner);
-
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('owner'))
             ->postJson('/api/v1/billing/subscription', [
                 'plan_id' => $plan->id,
             ])
@@ -52,12 +42,12 @@ final class BillingApiTest extends TestCase
             ->assertJsonPath('plan.code', 'pro')
             ->assertJsonPath('plan.price_minor', 29900);
 
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('owner'))
             ->getJson('/api/v1/billing/subscription')
             ->assertOk()
             ->assertJsonPath('plan.code', 'pro');
 
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('owner'))
             ->postJson('/api/v1/billing/usage', [
                 'request_id' => 'req_abc_001',
                 'meter' => 'ai.tokens',
@@ -68,14 +58,13 @@ final class BillingApiTest extends TestCase
             ->assertJsonPath('units', 42);
 
         $this->assertDatabaseHas('usage_events', [
-            'tenant_id' => $tenant->id,
+            'tenant_id' => '01TENANTBILLING00000000001',
             'request_id' => 'req_abc_001',
             'meter' => 'ai.tokens',
             'units' => 42,
         ]);
 
-        // Idempotent on same request_id + meter
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('owner'))
             ->postJson('/api/v1/billing/usage', [
                 'request_id' => 'req_abc_001',
                 'meter' => 'ai.tokens',
@@ -88,36 +77,43 @@ final class BillingApiTest extends TestCase
     public function test_member_cannot_subscribe(): void
     {
         $plan = BillingPlan::factory()->create();
-        [$tenant, $member] = $this->seedMember('member');
 
-        Sanctum::actingAs($member);
-
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        $this->withHeaders($this->ssoHeaders('member'))
             ->postJson('/api/v1/billing/subscription', [
                 'plan_id' => $plan->id,
             ])
             ->assertForbidden();
     }
 
-    /**
-     * @return array{0: Tenant, 1: User}
-     */
-    private function seedMember(string $tenantRole = 'member'): array
+    public function test_same_bearer_required_no_service_login(): void
     {
-        $tenant = Tenant::factory()->create();
-        $user = User::factory()->create();
+        $this->getJson('/api/v1/billing/plans')
+            ->assertUnauthorized()
+            ->assertJsonPath('error', 'UNAUTHENTICATED');
+    }
 
-        $factory = TenantMembership::factory()->state([
-            'tenant_id' => $tenant->id,
-            'user_id' => $user->id,
-        ]);
+    public function test_propagates_correlation_id(): void
+    {
+        BillingPlan::factory()->starter()->create();
 
-        match ($tenantRole) {
-            'owner' => $factory->owner()->create(),
-            'admin' => $factory->admin()->create(),
-            default => $factory->create(),
-        };
+        $this->withHeaders($this->ssoHeaders('member', 'corr-bill-1'))
+            ->getJson('/api/v1/billing/plans')
+            ->assertOk()
+            ->assertHeader('X-Correlation-Id', 'corr-bill-1')
+            ->assertHeader('X-Service', 'billing');
+    }
 
-        return [$tenant, $user];
+    /**
+     * @return array<string, string>
+     */
+    private function ssoHeaders(string $role, string $correlationId = 'corr-test'): array
+    {
+        return [
+            'Authorization' => 'Bearer core-issued-token',
+            'X-Tenant-Id' => '01TENANTBILLING00000000001',
+            'X-User-Id' => '7',
+            'X-Tenant-Role' => $role,
+            'X-Correlation-Id' => $correlationId,
+        ];
     }
 }

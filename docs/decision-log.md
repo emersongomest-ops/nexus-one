@@ -17,3 +17,5 @@
 | 2026-07-29 | Fronteira serviços | Ticket/Billing/Analytics **não** ficam no Core; extrair p/ serviços donos (ADR-NX-004) | debt pós-seed |
 | 2026-07-29 | Polyglot | Serviços independentes Laravel **ou** Node; Next front; DB por serviço; OTel/logs/TRACE (ADR-NX-008, RNF-NX-005) | definição de sistema |
 | 2026-07-29 | DOM-TI stack | `ticket-intelligence` = **Node (TS)** Fastify + DB próprio; tickets removidos do Core | ADR-NX-008 + escolha usuário |
+| 2026-07-29 | SSO produto | Um login (Core); satélites só introspect do mesmo Bearer — sem login por serviço | ADR-NX-008 §5 / UX |
+| 2026-07-29 | DOM-BILL stack | `billing` = Laravel 13 + DB próprio; SSO via Core `/api/v1/me` (+ role) | ADR-NX-008 |

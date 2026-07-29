@@ -5,7 +5,7 @@
 | Domínio | `DOM-TI` |
 | Stack | **Node (TypeScript)** · Fastify · SQLite (local) / Postgres depois |
 | Porta | `8003` |
-| Auth | `NEXUS_AUTH_MODE=dev` (headers) ou `introspect` → Core |
+| Auth | **SSO** — mesmo Bearer do Core; `introspect` em prod; `dev` só teste |
 
 ## API
 

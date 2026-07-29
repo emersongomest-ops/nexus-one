@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
-use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\Tenant;
-use App\Models\TenantSubscription;
 use App\Support\Analytics\AnalyticsOverviewProvider;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Http\JsonResponse;
@@ -33,14 +31,10 @@ final class AnalyticsOverviewController extends Controller
         }
 
         $payload = $this->catalog->overview($period);
-        // open_tickets: owned by ticket-intelligence / analytics (ADR-NX-008) — not Core SQL.
+        // live.* owned by ticket-intelligence / billing / analytics (ADR-NX-008) — not Core SQL.
         $payload['live'] = [
             'open_tickets' => null,
-            'has_subscription' => TenantSubscription::query()
-                ->withoutGlobalScope(BelongsToTenantScope::class)
-                ->where('tenant_id', $tenantId)
-                ->where('status', 'active')
-                ->exists(),
+            'has_subscription' => null,
         ];
 
         return response()->json($payload);

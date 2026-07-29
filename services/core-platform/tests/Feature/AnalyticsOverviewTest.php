@@ -65,7 +65,7 @@ final class AnalyticsOverviewTest extends TestCase
         $this->assertIsInt($response->json('kpis.revenue_minor'));
         $this->assertIsInt($response->json('accounts.0.mrr_minor'));
         $this->assertNull($response->json('live.open_tickets'));
-        $this->assertFalse($response->json('live.has_subscription'));
+        $this->assertNull($response->json('live.has_subscription'));
     }
 
     public function test_overview_period_seven_days(): void

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AnalyticsOverviewController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
-use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
@@ -35,24 +34,22 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
     Route::middleware(['auth:sanctum', EnsureTenantMembership::class])->group(function (): void {
         Route::get('/v1/me', function () {
             $user = request()->user();
+            $tenantId = TenantContext::id();
+            $role = app(\App\Support\Tenant\TenantMembershipService::class)
+                ->activeRoleForUser((int) $user->id, (string) $tenantId);
 
             return response()->json([
-                'tenant_id' => TenantContext::id(),
+                'tenant_id' => $tenantId,
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'name' => $user->name,
+                'role' => $role,
+                'membership_role' => $role,
                 'service' => config('nexus.service'),
             ]);
         });
 
         Route::get('/v1/analytics/overview', AnalyticsOverviewController::class);
-
-        Route::get('/v1/billing/plans', [BillingController::class, 'plans']);
-        Route::get('/v1/billing/subscription', [BillingController::class, 'showSubscription']);
-        Route::post('/v1/billing/subscription', [BillingController::class, 'storeSubscription'])
-            ->middleware('throttle:30,1');
-        Route::post('/v1/billing/usage', [BillingController::class, 'storeUsage'])
-            ->middleware('throttle:60,1');
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])

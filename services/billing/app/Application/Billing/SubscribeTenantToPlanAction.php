@@ -6,7 +6,6 @@ namespace App\Application\Billing;
 
 use App\Domain\Billing\SubscriptionStatus;
 use App\Models\BillingPlan;
-use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\TenantSubscription;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
@@ -26,7 +25,6 @@ final class SubscribeTenantToPlanAction
         }
 
         $subscription = TenantSubscription::query()
-            ->withoutGlobalScope(BelongsToTenantScope::class)
             ->where('tenant_id', $tenantId)
             ->first();
 
