@@ -35,7 +35,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | ADR-NX-007 | — | transport-ports | `bdf8039` | REST + SOAP adapters; Actions neutras |
 | RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | `92bec3b` | list/invite/update/revoke; manageMembers Policy |
 | RN-BILL-001 / RN-BILL-002 | ADR-NX-001 | billing-plans | `8ded98b` | plans + subscription + usage request_id |
-| RN-TI-001 | ADR-NX-006 | ticket-sla-seed | — | tickets API + TicketSlaBreached broadcast |
-| RN-RT-001 / RN-RT-002 | ADR-NX-006 | ticket-rooms | — | channel ticket ownership + ops broadcast |
-| DOM-AN | — | analytics-live | — | overview.live open_tickets + has_subscription |
+| RN-TI-001 | ADR-NX-006 | ticket-sla-seed | `23f81de` | tickets API + TicketSlaBreached broadcast |
+| RN-RT-001 / RN-RT-002 | ADR-NX-006 | ticket-rooms | `23f81de` | channel ticket ownership + ops broadcast |
+| DOM-AN | — | analytics-live | `23f81de` | overview.live open_tickets + has_subscription |
 
