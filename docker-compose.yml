@@ -1,10 +1,10 @@
 # Infra compartilhada local (MySQL + Redis).
-# Cada API Laravel sobe com Sail no próprio services/<nome> após bootstrap.
-# Reverb/WebSocket rooms: instalar via `php artisan install:broadcasting --reverb` no emissor.
+# Digests pinned 2026-07-28. Refresh: docker buildx imagetools inspect <image>
+# Cada API Laravel sobe com Sail em services/<nome>.
 
 services:
   mysql:
-    image: mysql:8.4
+    image: mysql:8.4@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb
     ports:
       - "3306:3306"
     environment:
@@ -18,11 +18,17 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+      start_period: 20s
 
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:e7723ff73d963f5cc6d9c4643ea3d989527a402a319239054e9472a7fb9219a2
     ports:
       - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   nexus-mysql:

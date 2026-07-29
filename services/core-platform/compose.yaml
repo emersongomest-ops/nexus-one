@@ -1,10 +1,14 @@
+# Pin digests refreshed 2026-07-28 (manifest index — multi-arch).
+# Refresh: docker buildx imagetools inspect <image>:<tag>
+
 services:
     laravel.test:
         build:
-            context: './vendor/laravel/sail/runtimes/8.5'
+            context: './docker/8.5'
             dockerfile: Dockerfile
             args:
                 WWWGROUP: '${WWWGROUP}'
+                INSTALL_XDEBUG: '${SAIL_XDEBUG:-false}'
         image: 'sail-8.5/app'
         extra_hosts:
             - 'host.docker.internal:host-gateway'
@@ -23,10 +27,12 @@ services:
         networks:
             - sail
         depends_on:
-            - mysql
-            - redis
+            mysql:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
     mysql:
-        image: 'mysql:8.4'
+        image: 'mysql:8.4@sha256:b3b90af2a6552ae30c266fdb7d5dd55f3afb72404bb78d37fe8a23eb857fd3fb'
         ports:
             - '${FORWARD_DB_PORT:-3306}:3306'
         environment:
@@ -39,7 +45,7 @@ services:
             MYSQL_EXTRA_OPTIONS: '${MYSQL_EXTRA_OPTIONS:-}'
         volumes:
             - 'sail-mysql:/var/lib/mysql'
-            - './vendor/laravel/sail/database/mysql/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
+            - './docker/mysql/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh'
         networks:
             - sail
         healthcheck:
@@ -48,10 +54,12 @@ services:
                 - mysqladmin
                 - ping
                 - '-p${DB_PASSWORD}'
-            retries: 3
+            interval: 5s
+            retries: 10
             timeout: 5s
+            start_period: 20s
     redis:
-        image: 'redis:alpine'
+        image: 'redis:alpine@sha256:8096655e437712b07503796fb64d81359256cfcff0ab29d95a7da72863786efb'
         ports:
             - '${FORWARD_REDIS_PORT:-6379}:6379'
         volumes:
@@ -63,8 +71,10 @@ services:
                 - CMD
                 - redis-cli
                 - ping
-            retries: 3
+            interval: 5s
+            retries: 10
             timeout: 5s
+            start_period: 5s
 networks:
     sail:
         driver: bridge
