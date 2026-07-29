@@ -1,7 +1,14 @@
 "use client";
 
 import { usePrefs } from "@/components/PrefsProvider";
-import { CURRENCIES, LOCALES, type CurrencyCode, type Locale } from "@/lib/prefs";
+import {
+  CURRENCIES,
+  LOCALES,
+  THEMES,
+  type CurrencyCode,
+  type Locale,
+  type ThemeMode,
+} from "@/lib/prefs";
 
 const localeLabels: Record<Locale, string> = {
   "pt-BR": "PT",
@@ -10,7 +17,8 @@ const localeLabels: Record<Locale, string> = {
 };
 
 export function PrefsControls({ compact = false }: { compact?: boolean }) {
-  const { locale, currency, setLocale, setCurrency, t } = usePrefs();
+  const { locale, currency, theme, setLocale, setCurrency, setTheme, t } =
+    usePrefs();
 
   return (
     <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
@@ -25,6 +33,21 @@ export function PrefsControls({ compact = false }: { compact?: boolean }) {
           {LOCALES.map((code) => (
             <option key={code} value={code}>
               {localeLabels[code]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <label className="nx-prefs__group">
+        <span className="nx-prefs__label">{t.themeLabel}</span>
+        <select
+          className="nx-select"
+          value={theme}
+          onChange={(e) => setTheme(e.target.value as ThemeMode)}
+          aria-label={t.themeLabel}
+        >
+          {THEMES.map((mode) => (
+            <option key={mode} value={mode}>
+              {mode === "light" ? t.themeLight : t.themeDark}
             </option>
           ))}
         </select>

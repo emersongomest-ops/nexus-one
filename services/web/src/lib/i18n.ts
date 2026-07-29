@@ -70,6 +70,9 @@ export type Messages = {
   demoBadge: string;
   localeLabel: string;
   currencyLabel: string;
+  themeLabel: string;
+  themeLight: string;
+  themeDark: string;
   healthHealthy: string;
   healthWatch: string;
   healthRisk: string;
@@ -152,6 +155,9 @@ const ptBR: Messages = {
   demoBadge: "Dados demo",
   localeLabel: "Idioma",
   currencyLabel: "Moeda",
+  themeLabel: "Tema",
+  themeLight: "Claro",
+  themeDark: "Escuro",
   healthHealthy: "Saudável",
   healthWatch: "Atenção",
   healthRisk: "Risco",
@@ -234,6 +240,9 @@ const en: Messages = {
   demoBadge: "Demo data",
   localeLabel: "Language",
   currencyLabel: "Currency",
+  themeLabel: "Theme",
+  themeLight: "Light",
+  themeDark: "Dark",
   healthHealthy: "Healthy",
   healthWatch: "Watch",
   healthRisk: "Risk",
@@ -316,6 +325,9 @@ const es: Messages = {
   demoBadge: "Datos demo",
   localeLabel: "Idioma",
   currencyLabel: "Moneda",
+  themeLabel: "Tema",
+  themeLight: "Claro",
+  themeDark: "Oscuro",
   healthHealthy: "Saludable",
   healthWatch: "Atención",
   healthRisk: "Riesgo",

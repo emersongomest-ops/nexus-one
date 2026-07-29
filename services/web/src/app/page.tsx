@@ -155,10 +155,6 @@ export default function LoginPage() {
           <div className="nx-auth-toolbar">
             <PrefsControls compact />
           </div>
-          <p className="nx-auth-brand">
-            <span className="nx-auth-brand__mark" aria-hidden />
-            Nexus One
-          </p>
           <p className="nx-auth-kicker">{t.loginKicker}</p>
           <h1>{t.loginTitle}</h1>
           <p className="nx-lede">{t.loginLede}</p>

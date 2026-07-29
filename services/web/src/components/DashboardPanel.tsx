@@ -41,7 +41,7 @@ function BarChart({
               y={y}
               width={barW}
               height={bh}
-              fill={i === values.length - 1 ? "#0d9f7d" : "#121821"}
+              fill={i === values.length - 1 ? "var(--nx-signal)" : "var(--nx-chart-bar)"}
               opacity={i === values.length - 1 ? 1 : 0.72}
             />
             <text
@@ -75,7 +75,7 @@ function LineChart({ labels, values }: { labels: string[]; values: number[] }) {
     <svg viewBox={`0 0 ${w} ${h}`} className="nx-chart" role="img">
       <polyline
         fill="none"
-        stroke="#0d9f7d"
+        stroke="var(--nx-signal)"
         strokeWidth="2.5"
         points={points.join(" ")}
       />
@@ -85,7 +85,7 @@ function LineChart({ labels, values }: { labels: string[]; values: number[] }) {
         const y = h - pad - ((h - pad * 1.6) * v) / max;
         return (
           <g key={labels[i]}>
-            <circle cx={x} cy={y} r="3.2" fill="#121821" />
+            <circle cx={x} cy={y} r="3.2" fill="var(--nx-ink)" />
             <text
               x={x}
               y={h - 8}
