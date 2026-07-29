@@ -36,6 +36,14 @@ Reset de senha: `POST /api/v1/auth/forgot-password` → email (mailer `log` loca
 
 Logout: botão **Sair** no workspace chama `POST /api/v1/auth/logout` (revoga token Sanctum) e limpa `sessionStorage`.
 
+### Demo feliz (local)
+
+1. Seed no Core (`db:seed`) → `demo@nexus.local` / `demo123456`
+2. Login em `:3000` → workspace com seletor **Nexus Demo** / **Nexus Partner**
+3. **Sair** → token revogado; `/` sem sessão
+4. **Esqueci a senha** → resposta com `debug_reset_url` (mailer log) → `/reset-password`
+5. Auth mutável está em `throttle:5,1` — 429 vira mensagem i18n no web
+
 ## Rooms
 
 Ver `docs/rooms.md` e helper `src/lib/echo.ts`.
