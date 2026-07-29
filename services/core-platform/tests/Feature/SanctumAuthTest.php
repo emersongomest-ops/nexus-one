@@ -1,0 +1,107 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Models\Tenant;
+use App\Models\TenantMembership;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Laravel\Sanctum\Sanctum;
+use Tests\TestCase;
+
+final class SanctumAuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_issue_token_with_valid_credentials(): void
+    {
+        $user = User::factory()->create([
+            'email' => 'agent@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => $user->email,
+            'password' => 'secret-pass-123',
+            'device_name' => 'phpunit',
+        ])
+            ->assertOk()
+            ->assertJsonStructure(['token', 'token_type'])
+            ->assertJsonPath('token_type', 'Bearer');
+    }
+
+    public function test_issue_token_rejects_invalid_credentials(): void
+    {
+        User::factory()->create([
+            'email' => 'agent@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+
+        $this->postJson('/api/v1/auth/token', [
+            'email' => 'agent@example.com',
+            'password' => 'wrong-password',
+            'device_name' => 'phpunit',
+        ])
+            ->assertStatus(401)
+            ->assertJsonPath('error', 'INVALID_CREDENTIALS');
+    }
+
+    public function test_me_requires_sanctum_token(): void
+    {
+        $tenant = Tenant::factory()->create();
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/me')
+            ->assertStatus(401);
+    }
+
+    public function test_me_with_token_and_membership(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create();
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/me')
+            ->assertOk()
+            ->assertJsonPath('user_id', $user->id)
+            ->assertJsonPath('tenant_id', $tenant->id);
+    }
+
+    public function test_broadcast_auth_allows_member_on_tenant_presence(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create();
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-tenant.'.$tenant->id,
+            'socket_id' => '1234.5678',
+        ])->assertOk();
+    }
+
+    public function test_broadcast_auth_denies_non_member(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create();
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-tenant.'.$tenant->id,
+            'socket_id' => '1234.5678',
+        ])->assertForbidden();
+    }
+}

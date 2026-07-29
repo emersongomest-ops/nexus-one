@@ -3,7 +3,7 @@
 | Campo | Valor |
 |-------|-------|
 | ID | RF-NX-002 |
-| Status | parcial |
+| Status | aceito |
 
 ## Objetivo
 
@@ -13,5 +13,5 @@ Expor health (`/up`), Telescope em local e broadcasting Reverb com rooms multi-t
 
 - [x] Laravel 13 + PHP ^8.5 + Telescope + Reverb instalados
 - [x] Channels stub: tenant / ticket / conversation / ops
-- [ ] `docker compose up` + migrate (requer Docker Desktop)
-- [ ] Reverb process listening :8080
+- [x] `docker compose up` + migrate (Docker Desktop)
+- [x] Reverb process listening :8080 (`artisan reverb:start` — validado 2026-07-28)

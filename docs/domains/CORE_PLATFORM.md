@@ -20,3 +20,4 @@ Monólito modular. Contextos preparados para extração futura.
 
 - RN-CORE-001: Toda operação mutável emite evento de domínio + audit entry
 - RN-CORE-002: Feature flag default deny para capacidades premium
+- RN-CORE-005: Room/API tenant-scoped (além de health/context público) exige membership ativa no tenant

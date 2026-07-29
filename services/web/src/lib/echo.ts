@@ -8,11 +8,16 @@ declare global {
   }
 }
 
+export type EchoClientOptions = {
+  /** Sanctum plain-text token (Bearer). Never hardcode. */
+  accessToken: string;
+};
+
 /**
  * Echo/Reverb client for Nexus rooms.
  * Subscribe only after auth; never put secrets here.
  */
-export function createEchoClient(): Echo<'reverb'> {
+export function createEchoClient(options: EchoClientOptions): Echo<'reverb'> {
   if (typeof window === 'undefined') {
     throw new Error('Echo is browser-only');
   }
@@ -24,6 +29,12 @@ export function createEchoClient(): Echo<'reverb'> {
     throw new Error('NEXT_PUBLIC_REVERB_KEY missing in .env.local');
   }
 
+  const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:8001';
+  const { accessToken } = options;
+  if (!accessToken) {
+    throw new Error('accessToken required for Echo auth');
+  }
+
   return new Echo({
     broadcaster: 'reverb',
     key,
@@ -32,7 +43,13 @@ export function createEchoClient(): Echo<'reverb'> {
     wssPort: Number(process.env.NEXT_PUBLIC_REVERB_PORT ?? 8080),
     forceTLS: (process.env.NEXT_PUBLIC_REVERB_SCHEME ?? 'http') === 'https',
     enabledTransports: ['ws', 'wss'],
-    authEndpoint: `${process.env.NEXT_PUBLIC_API_BASE}/broadcasting/auth`,
+    authEndpoint: `${apiBase}/api/broadcasting/auth`,
+    auth: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: 'application/json',
+      },
+    },
   });
 }
 

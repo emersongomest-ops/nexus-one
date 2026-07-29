@@ -30,5 +30,6 @@ Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID e
 | RN-RT-002 | Presence em ticket exige membership autenticada | TI/RT |
 | RN-CORE-003 | Telescope só habilitado fora de production sem gate explícito | CORE |
 | RN-CORE-004 | Money VO inteiro compartilhado no Core antes do Billing split | CORE/BILL |
+| RN-CORE-005 | Mutação/room tenant-scoped exige membership ativa no tenant | CORE/AUTH |
 
 Novas RNs: incrementar ID por domínio; ligar em TRACEABILITY.

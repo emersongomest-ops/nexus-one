@@ -12,6 +12,9 @@ enum ErrorCode: string
     case TenantRequired = 'TENANT_REQUIRED';
     case TenantNotFound = 'TENANT_NOT_FOUND';
     case TenantInactive = 'TENANT_INACTIVE';
+    case MembershipRequired = 'MEMBERSHIP_REQUIRED';
+    case Unauthenticated = 'UNAUTHENTICATED';
+    case InvalidCredentials = 'INVALID_CREDENTIALS';
     case Forbidden = 'FORBIDDEN';
     case ValidationFailed = 'VALIDATION_FAILED';
 }

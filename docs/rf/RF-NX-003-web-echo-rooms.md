@@ -13,5 +13,6 @@ App Next.js (App Router) com client Echo para rooms; sem RN no front.
 
 - [x] `services/web` Next + `src/lib/echo.ts`
 - [x] `.env.example` sem keys preenchidas
-- [ ] Login/session + auth broadcasting end-to-end
+- [x] Echo auth via Bearer Sanctum (`/api/broadcasting/auth`)
+- [ ] UI login/session persistindo token + join room E2E no browser
 - [ ] Transições suaves nas telas principais (RNF-NX-003)
