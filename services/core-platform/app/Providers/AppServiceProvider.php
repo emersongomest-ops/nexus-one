@@ -12,6 +12,7 @@ use App\Support\Analytics\AnalyticsOverviewProvider;
 use App\Support\Analytics\DemoAnalyticsCatalog;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -33,6 +34,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // RNF-NX-004 G3 — https://laravel.com/docs/13.x/eloquent-relationships#preventing-lazy-loading
+        Model::preventLazyLoading(! $this->app->isProduction());
+
         Gate::policy(Tenant::class, TenantPolicy::class);
         User::observe(UserObserver::class);
         Event::listen(UserWasCreated::class, LogUserWasCreated::class);

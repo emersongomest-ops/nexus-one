@@ -43,7 +43,7 @@ final class AuthTokenController extends Controller
             ], 403);
         }
 
-        RecordAuthAuditJob::dispatch(
+        RecordAuthAuditJob::dispatchDeferred(
             action: 'token.issued',
             userId: $issued->userId,
             ip: $request->ip() ?? '0.0.0.0',
@@ -63,7 +63,7 @@ final class AuthTokenController extends Controller
         $user = $request->user();
         $this->revokeToken->execute($user);
 
-        RecordAuthAuditJob::dispatch(
+        RecordAuthAuditJob::dispatchDeferred(
             action: 'token.revoked',
             userId: $user?->id,
             ip: $request->ip() ?? '0.0.0.0',

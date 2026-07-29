@@ -26,6 +26,7 @@ final class TenantMembershipService
 
     /**
      * Active tenants for a user (login resolution — RN-CORE-005).
+     * Time: O(M) memberships, 1 query + eager tenant (no N+1; status filter in SQL).
      *
      * @return Collection<int, array{id: string, name: string, slug: string, role: string}>
      */
@@ -36,9 +37,9 @@ final class TenantMembershipService
             ->with('tenant:id,name,slug,status')
             ->where('user_id', $userId)
             ->where('status', MembershipStatus::Active)
+            ->whereHas('tenant', static fn ($q) => $q->where('status', 'active'))
             ->orderBy('created_at')
             ->get()
-            ->filter(fn (TenantMembership $m): bool => $m->tenant !== null && $m->tenant->status === 'active')
             ->map(fn (TenantMembership $m): array => [
                 'id' => $m->tenant->id,
                 'name' => $m->tenant->name,

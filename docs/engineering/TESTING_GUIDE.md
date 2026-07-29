@@ -42,3 +42,10 @@ Named limiters `auth-token` / `auth-password` (`config/nexus.php`):
 ## Big-O (Actions)
 
 `IssueAuthTokenAction`: O(1) lookup user + O(M) memberships com eager load (sem N+1).
+
+## Gates de aprovação
+
+Norma: `docs/rnf/RNF-NX-004-latency-complexity.md`  
+Checklist vivo: `docs/engineering/ACCEPTANCE_CORE_AUTH.md`
+
+Não fechar fatia Core com Placeholder, N+1, ou job de audit no caminho síncrono de produção.
