@@ -101,28 +101,27 @@ export default function WorkspacePage() {
         setMe(profile);
 
         if (!process.env.NEXT_PUBLIC_REVERB_KEY) {
-          setRoomStatus("API ok · Reverb key ausente");
+          setRoomStatus(t.roomReverbMissing);
           setRoomOk(false);
           return;
         }
 
         echo = createEchoClient({ accessToken: token });
-        setRoomStatus("conectando…");
+        setRoomStatus(t.roomConnecting);
 
         const channel = echo.join(tenantChannel(activeTenant));
         channel
           .here(() => {
             if (!cancelled) {
-              setRoomStatus("presente");
+              setRoomStatus(t.roomPresent);
               setRoomOk(true);
             }
           })
           .error((err: unknown) => {
             if (!cancelled) {
               setRoomOk(false);
-              setRoomStatus(
-                `falha: ${err instanceof Error ? err.message : "auth/ws"}`,
-              );
+              const detail = err instanceof Error ? err.message : "auth/ws";
+              setRoomStatus(t.roomFail.replace("{detail}", detail));
             }
           });
       } catch (err) {
@@ -134,7 +133,7 @@ export default function WorkspacePage() {
           }
           return;
         }
-        setError("Falha ao carregar workspace.");
+        setError(t.workspaceLoadFail);
       }
     })();
 
@@ -142,7 +141,7 @@ export default function WorkspacePage() {
       cancelled = true;
       echo?.disconnect();
     };
-  }, [router, tenantId, reloadKey]);
+  }, [router, tenantId, reloadKey, t]);
 
   const activeTenant = tenants.find((row) => row.id === tenantId) ?? null;
 

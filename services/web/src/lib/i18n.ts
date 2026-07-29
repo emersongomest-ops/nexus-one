@@ -43,6 +43,11 @@ export type Messages = {
   tenantSwitchHint: string;
   roomOnline: string;
   roomIdle: string;
+  roomReverbMissing: string;
+  roomConnecting: string;
+  roomPresent: string;
+  roomFail: string;
+  workspaceLoadFail: string;
   workspaceTitle: string;
   workspaceLede: string;
   loadingContext: string;
@@ -144,6 +149,11 @@ const ptBR: Messages = {
   tenantSwitchHint: "Trocar organização",
   roomOnline: "Room online",
   roomIdle: "Room —",
+  roomReverbMissing: "API ok · chave Reverb ausente",
+  roomConnecting: "conectando…",
+  roomPresent: "presente",
+  roomFail: "falha: {detail}",
+  workspaceLoadFail: "Falha ao carregar workspace.",
   workspaceTitle: "Sessão",
   workspaceLede:
     "Contexto autenticado. IDs para debug — o produto não pede ULID no login.",
@@ -248,6 +258,11 @@ const en: Messages = {
   tenantSwitchHint: "Switch organization",
   roomOnline: "Room online",
   roomIdle: "Room —",
+  roomReverbMissing: "API ok · Reverb key missing",
+  roomConnecting: "connecting…",
+  roomPresent: "present",
+  roomFail: "fail: {detail}",
+  workspaceLoadFail: "Failed to load workspace.",
   workspaceTitle: "Session",
   workspaceLede:
     "Authenticated context. IDs for debug — product never asks for ULID at login.",
@@ -352,6 +367,11 @@ const es: Messages = {
   tenantSwitchHint: "Cambiar organización",
   roomOnline: "Room online",
   roomIdle: "Room —",
+  roomReverbMissing: "API ok · clave Reverb ausente",
+  roomConnecting: "conectando…",
+  roomPresent: "presente",
+  roomFail: "fallo: {detail}",
+  workspaceLoadFail: "Error al cargar el workspace.",
   workspaceTitle: "Sesión",
   workspaceLede:
     "Contexto autenticado. IDs para depurar — el producto no pide ULID en el login.",
