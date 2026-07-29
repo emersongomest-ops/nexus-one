@@ -3,27 +3,35 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-CORE` |
-| Stack | Laravel **13** · PHP **^8.5** (obrigatório) · Sail **8.5** · Telescope |
-| Realtime | Reverb (rooms) |
-| Porta API local | `8001` (ajustar `APP_PORT` no `.env` local) |
-| Env | `.env.example` → `cp` para `.env` (**nunca** commit) |
+| Stack | Laravel **13** · PHP **^8.5** · Sail **8.5** · Telescope · Reverb |
+| Porta | `APP_PORT=8001` |
+| Env | só `.env.example` no git |
 
 ## PHP 8.5
 
-- `composer.json` → `"php": "^8.5"`
-- Sail → `compose.yaml` usa `vendor/laravel/sail/runtimes/8.5` e image `sail-8.5/app`
-- CLI local (Laragon): PHP 8.5.x
+- `composer.json`: `"php": "^8.5"`
+- `compose.yaml`: `runtimes/8.5` + `sail-8.5/app`
 
-## Bootstrap local
+## Pacotes
+
+- `laravel/telescope`
+- `laravel/reverb` + channels (rooms)
+- `predis/predis` (artisan no host Windows sem ext redis)
+
+## Subir (Windows)
+
+Git Bash `./vendor/bin/sail` **não** roda fora do WSL2. Use:
 
 ```bash
 cd services/core-platform
-cp .env.example .env   # preencher KEY/SECRET/PASSWORD só aqui
-php artisan key:generate
-# Sail já instalado (mysql+redis). Subir:
-./vendor/bin/sail up -d
-./vendor/bin/sail artisan migrate
-# Pendente: telescope + reverb install
+cp .env.example .env   # preencher local; nunca commit
+# Docker Desktop PRECISA estar rodando
+export WWWUSER=1000 WWWGROUP=1000
+docker compose --env-file .env up -d --build
+docker compose exec laravel.test php artisan migrate
+docker compose exec laravel.test php artisan reverb:start
 ```
 
-Docs deste serviço: `docs/`. Domínio: `../../docs/domains/CORE_PLATFORM.md`.
+Health: http://localhost:8001/up · Telescope: /telescope
+
+Docs: `docs/BOOTSTRAP.md` · Rooms: `docs/rooms.md`

@@ -2,19 +2,20 @@
 
 | Campo | Valor |
 |-------|-------|
-| Stack | **Next.js** (React, App Router) |
-| Realtime | Laravel Echo → Reverb (WebSocket **rooms**) |
+| Stack | **Next.js** (App Router) + React |
+| Realtime | `laravel-echo` + `pusher-js` → Reverb |
 | Porta | `3000` |
-| RN no front | **Proibido** (RNF-NX-002) |
-| Transições | Suaves (RNF-NX-003) |
+| RN no front | **Proibido** |
 
-## Bootstrap
+## Env
 
 ```bash
-cd services/web
-npx create-next-app@latest . --typescript --eslint --app --src-dir
-npm install laravel-echo pusher-js
-cp .env.example .env.local
+cp .env.example .env.local   # nunca commit
+npm run dev
 ```
 
-Docs: `docs/` · Rooms: `docs/rooms.md` · ADR-NX-006
+Keys públicas (`NEXT_PUBLIC_REVERB_KEY`) só no `.env.local` — exemplo versionado fica **vazio**.
+
+## Rooms
+
+Ver `docs/rooms.md` e helper `src/lib/echo.ts`.
