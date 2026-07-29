@@ -3,13 +3,13 @@ import { IBM_Plex_Sans, Sora } from "next/font/google";
 import "./globals.css";
 
 const display = Sora({
-  variable: "--font-display",
+  variable: "--font-sora",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
 });
 
 const body = IBM_Plex_Sans({
-  variable: "--font-body",
+  variable: "--font-plex",
   subsets: ["latin"],
   weight: ["400", "500", "600"],
 });

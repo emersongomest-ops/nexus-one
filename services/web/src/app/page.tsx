@@ -48,6 +48,46 @@ function BrandMesh() {
   );
 }
 
+function EyeIcon({ open }: { open: boolean }) {
+  if (open) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+        <path
+          d="M3 3l18 18"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M10.6 10.7a2.2 2.2 0 0 0 3 3"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+        />
+        <path
+          d="M9.9 5.5A10.8 10.8 0 0 1 12 5.2c5.2 0 8.9 4.4 9.8 6-.4.7-1.2 1.8-2.5 2.9M6.1 6.2C4.4 7.5 3.3 9.1 2.2 11.2c.9 1.6 4.6 6 9.8 6 1.1 0 2.1-.2 3-.5"
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path
+        d="M2.2 12.2C3.1 10.6 6.8 6.2 12 6.2s8.9 4.4 9.8 6c-.9 1.6-4.6 6-9.8 6s-8.9-4.4-9.8-6Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <circle cx="12" cy="12.2" r="2.6" stroke="currentColor" strokeWidth="1.8" />
+    </svg>
+  );
+}
+
 export default function LoginPage() {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -103,7 +143,7 @@ export default function LoginPage() {
               zero regra de negócio no browser.
             </p>
           </div>
-          <div className="nx-brand-meta nx-fade" style={{ animationDelay: "120ms" }}>
+          <div className="nx-brand-meta">
             <span className="nx-chip">
               <span className="nx-chip__dot" aria-hidden />
               Multi-tenant
@@ -116,11 +156,15 @@ export default function LoginPage() {
 
       <section className="nx-auth-pane">
         <div className="nx-auth-block nx-rise">
-          <p className="nx-auth-kicker">Acesso seguro</p>
-          <h1>Bem-vindo de volta</h1>
+          <p className="nx-auth-brand">
+            <span className="nx-auth-brand__mark" aria-hidden />
+            Nexus One
+          </p>
+          <p className="nx-auth-kicker">Acesso à plataforma</p>
+          <h1>Entrar no workspace</h1>
           <p className="nx-lede">
-            Entre com o email da equipe. O tenant ativo vem da sua membership —
-            nada para colar.
+            Use o email da equipe. O tenant ativo vem da membership — sem ULID
+            para preencher.
           </p>
 
           <form className="nx-form" onSubmit={onSubmit} aria-busy={pending}>
@@ -150,15 +194,16 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  style={{ paddingRight: "4.2rem" }}
+                  style={{ paddingRight: "3rem" }}
                 />
                 <button
                   type="button"
                   className="nx-toggle-pass"
                   onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
                   aria-pressed={showPassword}
                 >
-                  {showPassword ? "Ocultar" : "Mostrar"}
+                  <EyeIcon open={showPassword} />
                 </button>
               </div>
             </div>
@@ -179,7 +224,7 @@ export default function LoginPage() {
                 ) : null}
               </button>
               <p className="nx-kbd">
-                Pressione <kbd>Enter</kbd>
+                <kbd>Enter</kbd>
               </p>
             </div>
           </form>
