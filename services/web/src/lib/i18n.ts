@@ -139,7 +139,7 @@ const ptBR: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Visão de contas e receita do tenant. Dados de demonstração até as APIs de CS estarem no Core.",
+    "Visão de contas e receita do tenant via Core (`/analytics/overview`). Catálogo demo até as projeções CS.",
   filterPeriod: "Período",
   filterSegment: "Segmento",
   filterChannel: "Canal",
@@ -236,7 +236,7 @@ const en: Messages = {
   copied: "Copied",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Accounts and revenue for the tenant. Demo data until CS APIs land in Core.",
+    "Accounts and revenue for the tenant via Core (`/analytics/overview`). Demo catalog until CS projections land.",
   filterPeriod: "Period",
   filterSegment: "Segment",
   filterChannel: "Channel",
@@ -333,7 +333,7 @@ const es: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Cuentas e ingresos del tenant. Datos demo hasta que las APIs de CS estén en Core.",
+    "Cuentas e ingresos del tenant vía Core (`/analytics/overview`). Catálogo demo hasta las proyecciones CS.",
   filterPeriod: "Periodo",
   filterSegment: "Segmento",
   filterChannel: "Canal",

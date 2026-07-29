@@ -155,3 +155,82 @@ export async function resetPassword(input: {
     throw new ApiError(res.status, body);
   }
 }
+
+export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
+  source: string;
+  period_days: number;
+  kpis: {
+    revenue_minor: number;
+    accounts: number;
+    nps: number;
+    churn_risk: number;
+    touches: number;
+  };
+  weeks: Array<{ label: string; revenue_minor: number; touches: number }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    segment: 'enterprise' | 'smb';
+    channel: 'direct' | 'partner';
+    mrr_minor: number;
+    health: 'healthy' | 'watch' | 'risk';
+    owner: string;
+    touches: number;
+  }>;
+}> {
+  const token = getAccessToken();
+  const tenantId = getTenantId();
+
+  if (!token) {
+    throw new ApiError(401, { message: 'Missing access token.', error: 'UNAUTHENTICATED' });
+  }
+  if (!tenantId) {
+    throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
+  }
+
+  const res = await fetch(
+    `${apiBase()}/api/v1/analytics/overview?period=${period}`,
+    {
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+        'X-Tenant-Id': tenantId,
+      },
+    },
+  );
+
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    source?: string;
+    period_days?: number;
+    kpis?: {
+      revenue_minor: number;
+      accounts: number;
+      nps: number;
+      churn_risk: number;
+      touches: number;
+    };
+    weeks?: Array<{ label: string; revenue_minor: number; touches: number }>;
+    accounts?: Array<{
+      id: string;
+      name: string;
+      segment: 'enterprise' | 'smb';
+      channel: 'direct' | 'partner';
+      mrr_minor: number;
+      health: 'healthy' | 'watch' | 'risk';
+      owner: string;
+      touches: number;
+    }>;
+  };
+
+  if (!res.ok || !body.source || !body.kpis || !body.weeks || !body.accounts) {
+    throw new ApiError(res.status, body);
+  }
+
+  return {
+    source: body.source,
+    period_days: body.period_days ?? period,
+    kpis: body.kpis,
+    weeks: body.weeks,
+    accounts: body.accounts,
+  };
+}

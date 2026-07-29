@@ -20,108 +20,68 @@ export type WeekPoint = {
   touches: number;
 };
 
-const BASE_ACCOUNTS: AccountRow[] = [
-  {
-    id: "ac_01",
-    name: "Aurora Retail",
-    segment: "enterprise",
-    channel: "direct",
-    mrrMinor: 4280000,
-    health: "healthy",
-    owner: "Ana R.",
-    touches: 14,
-  },
-  {
-    id: "ac_02",
-    name: "Campo Verde Coop",
-    segment: "smb",
-    channel: "partner",
-    mrrMinor: 890000,
-    health: "watch",
-    owner: "Luis M.",
-    touches: 6,
-  },
-  {
-    id: "ac_03",
-    name: "NorteLog",
-    segment: "enterprise",
-    channel: "partner",
-    mrrMinor: 6120000,
-    health: "healthy",
-    owner: "Ana R.",
-    touches: 11,
-  },
-  {
-    id: "ac_04",
-    name: "Studio Pixel",
-    segment: "smb",
-    channel: "direct",
-    mrrMinor: 420000,
-    health: "risk",
-    owner: "Carla P.",
-    touches: 3,
-  },
-  {
-    id: "ac_05",
-    name: "Helix Saúde",
-    segment: "enterprise",
-    channel: "direct",
-    mrrMinor: 9750000,
-    health: "healthy",
-    owner: "Diego S.",
-    touches: 19,
-  },
-  {
-    id: "ac_06",
-    name: "Mercado Livreiro",
-    segment: "smb",
-    channel: "direct",
-    mrrMinor: 610000,
-    health: "watch",
-    owner: "Carla P.",
-    touches: 8,
-  },
-  {
-    id: "ac_07",
-    name: "Atlas Energy",
-    segment: "enterprise",
-    channel: "partner",
-    mrrMinor: 13400000,
-    health: "watch",
-    owner: "Diego S.",
-    touches: 9,
-  },
-  {
-    id: "ac_08",
-    name: "Oficina 9",
-    segment: "smb",
-    channel: "partner",
-    mrrMinor: 310000,
-    health: "risk",
-    owner: "Luis M.",
-    touches: 2,
-  },
-];
+export type DashboardSnapshot = {
+  source: string;
+  accounts: AccountRow[];
+  weeks: WeekPoint[];
+  kpis: {
+    revenueMinor: number;
+    accounts: number;
+    nps: number;
+    churnRisk: number;
+    touches: number;
+  };
+};
 
-const WEEKS: WeekPoint[] = [
-  { label: "W1", revenueMinor: 2100000, touches: 42 },
-  { label: "W2", revenueMinor: 2450000, touches: 51 },
-  { label: "W3", revenueMinor: 1980000, touches: 38 },
-  { label: "W4", revenueMinor: 2780000, touches: 57 },
-  { label: "W5", revenueMinor: 3010000, touches: 61 },
-  { label: "W6", revenueMinor: 2660000, touches: 49 },
-  { label: "W7", revenueMinor: 3240000, touches: 68 },
-  { label: "W8", revenueMinor: 2890000, touches: 55 },
-  { label: "W9", revenueMinor: 3410000, touches: 72 },
-  { label: "W10", revenueMinor: 3120000, touches: 64 },
-  { label: "W11", revenueMinor: 3560000, touches: 70 },
-  { label: "W12", revenueMinor: 3720000, touches: 76 },
-];
+export type AnalyticsOverviewApi = {
+  source: string;
+  period_days: number;
+  kpis: {
+    revenue_minor: number;
+    accounts: number;
+    nps: number;
+    churn_risk: number;
+    touches: number;
+  };
+  weeks: Array<{ label: string; revenue_minor: number; touches: number }>;
+  accounts: Array<{
+    id: string;
+    name: string;
+    segment: Segment;
+    channel: Channel;
+    mrr_minor: number;
+    health: Health;
+    owner: string;
+    touches: number;
+  }>;
+};
 
-function periodSlice(period: Period): number {
-  if (period === "7") return 1;
-  if (period === "30") return 4;
-  return 12;
+export function mapAnalyticsOverview(api: AnalyticsOverviewApi): DashboardSnapshot {
+  return {
+    source: api.source,
+    accounts: api.accounts.map((row) => ({
+      id: row.id,
+      name: row.name,
+      segment: row.segment,
+      channel: row.channel,
+      mrrMinor: row.mrr_minor,
+      health: row.health,
+      owner: row.owner,
+      touches: row.touches,
+    })),
+    weeks: api.weeks.map((w) => ({
+      label: w.label,
+      revenueMinor: w.revenue_minor,
+      touches: w.touches,
+    })),
+    kpis: {
+      revenueMinor: api.kpis.revenue_minor,
+      accounts: api.kpis.accounts,
+      nps: api.kpis.nps,
+      churnRisk: api.kpis.churn_risk,
+      touches: api.kpis.touches,
+    },
+  };
 }
 
 export function filterAccounts(
@@ -142,27 +102,6 @@ export function filterAccounts(
       row.owner.toLowerCase().includes(q)
     );
   });
-}
-
-export function dashboardSnapshot(period: Period) {
-  const weeks = WEEKS.slice(-periodSlice(period));
-  const accounts = BASE_ACCOUNTS;
-  const revenueMinor = weeks.reduce((sum, w) => sum + w.revenueMinor, 0);
-  const touches = weeks.reduce((sum, w) => sum + w.touches, 0);
-  const nps = period === "7" ? 48 : period === "30" ? 52 : 55;
-  const churnRisk = accounts.filter((a) => a.health === "risk").length;
-
-  return {
-    accounts,
-    weeks,
-    kpis: {
-      revenueMinor,
-      accounts: accounts.length,
-      nps,
-      churnRisk,
-      touches,
-    },
-  };
 }
 
 export function accountsToCsv(

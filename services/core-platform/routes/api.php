@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\AnalyticsOverviewController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Middleware\EnsureTenantContext;
@@ -36,5 +37,7 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'service' => config('nexus.service'),
             ]);
         });
+
+        Route::get('/v1/analytics/overview', AnalyticsOverviewController::class);
     });
 });

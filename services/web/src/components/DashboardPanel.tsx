@@ -1,12 +1,14 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
+import { ApiError, fetchAnalyticsOverview } from "@/lib/api";
 import {
   accountsToCsv,
-  dashboardSnapshot,
   filterAccounts,
+  mapAnalyticsOverview,
   type Channel,
+  type DashboardSnapshot,
   type Period,
   type Segment,
 } from "@/lib/demo-dashboard";
@@ -110,14 +112,46 @@ export function DashboardPanel() {
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailTo, setEmailTo] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
+  const [snap, setSnap] = useState<DashboardSnapshot | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const snap = useMemo(() => dashboardSnapshot(period), [period]);
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setLoadError(null);
+
+    (async () => {
+      try {
+        const api = await fetchAnalyticsOverview(Number(period) as 7 | 30 | 90);
+        if (cancelled) return;
+        setSnap(mapAnalyticsOverview(api));
+      } catch (err) {
+        if (cancelled) return;
+        if (err instanceof ApiError) {
+          setLoadError(err.code ? `${err.message} (${err.code})` : err.message);
+        } else {
+          setLoadError("Falha ao carregar analytics.");
+        }
+        setSnap(null);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [period]);
+
   const rows = useMemo(
-    () => filterAccounts(snap.accounts, { segment, channel, query }),
-    [snap.accounts, segment, channel, query],
+    () =>
+      snap ? filterAccounts(snap.accounts, { segment, channel, query }) : [],
+    [snap, segment, channel, query],
   );
 
   function downloadCsv() {
+    if (!snap) return;
     const csv = accountsToCsv(rows, money);
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
@@ -130,6 +164,7 @@ export function DashboardPanel() {
 
   function sendEmail(event: FormEvent) {
     event.preventDefault();
+    if (!snap) return;
     const csv = accountsToCsv(rows, money);
     const subject = encodeURIComponent(`Nexus One · ${t.dashboardTitle}`);
     const body = encodeURIComponent(
@@ -163,139 +198,157 @@ export function DashboardPanel() {
           <p className="nx-lede">{t.dashboardLede}</p>
         </div>
         <div className="nx-dash-actions">
-          <button type="button" className="nx-btn nx-btn-ghost" onClick={downloadCsv}>
+          <button
+            type="button"
+            className="nx-btn nx-btn-ghost"
+            onClick={downloadCsv}
+            disabled={!snap}
+          >
             {t.downloadCsv}
           </button>
           <button
             type="button"
             className="nx-btn nx-btn-primary"
             onClick={() => setEmailOpen(true)}
+            disabled={!snap}
           >
             {t.emailReport}
           </button>
         </div>
       </div>
 
-      <div className="nx-filters">
-        <label>
-          <span>{t.filterPeriod}</span>
-          <select
-            className="nx-select"
-            value={period}
-            onChange={(e) => setPeriod(e.target.value as Period)}
-          >
-            <option value="7">{t.period7}</option>
-            <option value="30">{t.period30}</option>
-            <option value="90">{t.period90}</option>
-          </select>
-        </label>
-        <label>
-          <span>{t.filterSegment}</span>
-          <select
-            className="nx-select"
-            value={segment}
-            onChange={(e) => setSegment(e.target.value as Segment | "all")}
-          >
-            <option value="all">{t.segmentAll}</option>
-            <option value="enterprise">{t.segmentEnterprise}</option>
-            <option value="smb">{t.segmentSmb}</option>
-          </select>
-        </label>
-        <label>
-          <span>{t.filterChannel}</span>
-          <select
-            className="nx-select"
-            value={channel}
-            onChange={(e) => setChannel(e.target.value as Channel | "all")}
-          >
-            <option value="all">{t.channelAll}</option>
-            <option value="direct">{t.channelDirect}</option>
-            <option value="partner">{t.channelPartner}</option>
-          </select>
-        </label>
-        <label className="nx-filters__search">
-          <span>{t.tableTitle}</span>
-          <input
-            className="nx-input-plain"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={t.searchPlaceholder}
-          />
-        </label>
-      </div>
+      {loadError ? (
+        <p className="nx-error" role="alert" style={{ marginTop: "1rem" }}>
+          {loadError}
+        </p>
+      ) : null}
 
-      <dl className="nx-kpi-strip">
-        <div>
-          <dt>{t.kpiRevenue}</dt>
-          <dd>{money(snap.kpis.revenueMinor)}</dd>
-        </div>
-        <div>
-          <dt>{t.kpiAccounts}</dt>
-          <dd>{rows.length}</dd>
-        </div>
-        <div>
-          <dt>{t.kpiNps}</dt>
-          <dd>{snap.kpis.nps}</dd>
-        </div>
-        <div>
-          <dt>{t.kpiChurn}</dt>
-          <dd>{snap.kpis.churnRisk}</dd>
-        </div>
-      </dl>
+      {loading && !snap ? <p className="nx-loading">{t.loadingContext}</p> : null}
 
-      <div className="nx-chart-grid">
-        <figure>
-          <figcaption>{t.chartRevenue}</figcaption>
-          <BarChart
-            labels={snap.weeks.map((w) => w.label)}
-            values={snap.weeks.map((w) => w.revenueMinor)}
-            format={money}
-          />
-        </figure>
-        <figure>
-          <figcaption>{t.chartActivity}</figcaption>
-          <LineChart
-            labels={snap.weeks.map((w) => w.label)}
-            values={snap.weeks.map((w) => w.touches)}
-          />
-        </figure>
-      </div>
+      {snap ? (
+        <>
+          <div className="nx-filters">
+            <label>
+              <span>{t.filterPeriod}</span>
+              <select
+                className="nx-select"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value as Period)}
+              >
+                <option value="7">{t.period7}</option>
+                <option value="30">{t.period30}</option>
+                <option value="90">{t.period90}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t.filterSegment}</span>
+              <select
+                className="nx-select"
+                value={segment}
+                onChange={(e) => setSegment(e.target.value as Segment | "all")}
+              >
+                <option value="all">{t.segmentAll}</option>
+                <option value="enterprise">{t.segmentEnterprise}</option>
+                <option value="smb">{t.segmentSmb}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t.filterChannel}</span>
+              <select
+                className="nx-select"
+                value={channel}
+                onChange={(e) => setChannel(e.target.value as Channel | "all")}
+              >
+                <option value="all">{t.channelAll}</option>
+                <option value="direct">{t.channelDirect}</option>
+                <option value="partner">{t.channelPartner}</option>
+              </select>
+            </label>
+            <label className="nx-filters__search">
+              <span>{t.tableTitle}</span>
+              <input
+                className="nx-input-plain"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t.searchPlaceholder}
+              />
+            </label>
+          </div>
 
-      <div className="nx-table-wrap">
-        <table className="nx-table">
-          <caption>{t.tableTitle}</caption>
-          <thead>
-            <tr>
-              <th>{t.colAccount}</th>
-              <th>{t.colSegment}</th>
-              <th>{t.colChannel}</th>
-              <th>{t.colMrr}</th>
-              <th>{t.colHealth}</th>
-              <th>{t.colOwner}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                <td>{row.name}</td>
-                <td>
-                  {row.segment === "enterprise"
-                    ? t.segmentEnterprise
-                    : t.segmentSmb}
-                </td>
-                <td>
-                  {row.channel === "direct"
-                    ? t.channelDirect
-                    : t.channelPartner}
-                </td>
-                <td>{money(row.mrrMinor)}</td>
-                <td data-health={row.health}>{healthLabel[row.health]}</td>
-                <td>{row.owner}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+          <dl className="nx-kpi-strip">
+            <div>
+              <dt>{t.kpiRevenue}</dt>
+              <dd>{money(snap.kpis.revenueMinor)}</dd>
+            </div>
+            <div>
+              <dt>{t.kpiAccounts}</dt>
+              <dd>{rows.length}</dd>
+            </div>
+            <div>
+              <dt>{t.kpiNps}</dt>
+              <dd>{snap.kpis.nps}</dd>
+            </div>
+            <div>
+              <dt>{t.kpiChurn}</dt>
+              <dd>{snap.kpis.churnRisk}</dd>
+            </div>
+          </dl>
+
+          <div className="nx-chart-grid">
+            <figure>
+              <figcaption>{t.chartRevenue}</figcaption>
+              <BarChart
+                labels={snap.weeks.map((w) => w.label)}
+                values={snap.weeks.map((w) => w.revenueMinor)}
+                format={money}
+              />
+            </figure>
+            <figure>
+              <figcaption>{t.chartActivity}</figcaption>
+              <LineChart
+                labels={snap.weeks.map((w) => w.label)}
+                values={snap.weeks.map((w) => w.touches)}
+              />
+            </figure>
+          </div>
+
+          <div className="nx-table-wrap">
+            <table className="nx-table">
+              <caption>{t.tableTitle}</caption>
+              <thead>
+                <tr>
+                  <th>{t.colAccount}</th>
+                  <th>{t.colSegment}</th>
+                  <th>{t.colChannel}</th>
+                  <th>{t.colMrr}</th>
+                  <th>{t.colHealth}</th>
+                  <th>{t.colOwner}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <td>{row.name}</td>
+                    <td>
+                      {row.segment === "enterprise"
+                        ? t.segmentEnterprise
+                        : t.segmentSmb}
+                    </td>
+                    <td>
+                      {row.channel === "direct"
+                        ? t.channelDirect
+                        : t.channelPartner}
+                    </td>
+                    <td>{money(row.mrrMinor)}</td>
+                    <td data-health={row.health}>{healthLabel[row.health]}</td>
+                    <td>{row.owner}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
 
       {notice ? (
         <p className="nx-notice" role="status">
