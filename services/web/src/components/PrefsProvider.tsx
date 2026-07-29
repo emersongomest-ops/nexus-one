@@ -40,7 +40,7 @@ const PrefsContext = createContext<PrefsContextValue | null>(null);
 export function PrefsProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("pt-BR");
   const [currency, setCurrencyState] = useState<CurrencyCode>("BRL");
-  const [theme, setThemeState] = useState<ThemeMode>("light");
+  const [theme, setThemeState] = useState<ThemeMode>("mixed");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

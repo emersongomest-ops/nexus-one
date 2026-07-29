@@ -24,29 +24,31 @@ function BrandMesh() {
     >
       <path
         d="M80 160C180 120 260 220 340 200C440 176 470 80 560 96C650 112 690 190 760 150"
-        stroke="rgba(13,159,125,0.35)"
+        stroke="var(--nx-signal)"
+        strokeOpacity="0.35"
         strokeWidth="1.25"
         strokeDasharray="6 10"
         style={{ animation: "nx-dash 7.6s linear infinite" }}
       />
       <path
         d="M40 420C150 380 210 510 330 490C460 466 500 340 620 360C710 376 760 450 790 430"
-        stroke="rgba(237,243,247,0.12)"
+        stroke="var(--nx-brand-mesh)"
         strokeWidth="1.25"
       />
       <path
         d="M60 700C170 640 250 760 370 730C490 700 540 600 660 620C730 632 770 690 800 680"
-        stroke="rgba(13,159,125,0.22)"
+        stroke="var(--nx-signal)"
+        strokeOpacity="0.22"
         strokeWidth="1.25"
         strokeDasharray="4 12"
         style={{ animation: "nx-dash 10.45s linear infinite reverse" }}
       />
-      <circle cx="340" cy="200" r="4" fill="#0d9f7d" />
-      <circle cx="560" cy="96" r="3" fill="rgba(237,243,247,0.55)" />
-      <circle cx="330" cy="490" r="3.5" fill="#0d9f7d" />
-      <circle cx="620" cy="360" r="3" fill="rgba(237,243,247,0.4)" />
-      <circle cx="370" cy="730" r="4" fill="#0d9f7d" />
-      <circle cx="180" cy="160" r="2.5" fill="rgba(237,243,247,0.35)" />
+      <circle cx="340" cy="200" r="4" fill="var(--nx-signal)" />
+      <circle cx="560" cy="96" r="3" fill="var(--nx-brand-ink)" fillOpacity="0.55" />
+      <circle cx="330" cy="490" r="3.5" fill="var(--nx-signal)" />
+      <circle cx="620" cy="360" r="3" fill="var(--nx-brand-ink)" fillOpacity="0.4" />
+      <circle cx="370" cy="730" r="4" fill="var(--nx-signal)" />
+      <circle cx="180" cy="160" r="2.5" fill="var(--nx-brand-ink)" fillOpacity="0.35" />
     </svg>
   );
 }

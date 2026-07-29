@@ -1,6 +1,6 @@
 export type Locale = "pt-BR" | "en" | "es";
 export type CurrencyCode = "BRL" | "USD" | "EUR";
-export type ThemeMode = "light" | "dark";
+export type ThemeMode = "light" | "dark" | "mixed";
 
 const LOCALE_KEY = "nx_locale";
 const CURRENCY_KEY = "nx_currency";
@@ -8,13 +8,13 @@ const THEME_KEY = "nx_theme";
 
 export const LOCALES: Locale[] = ["pt-BR", "en", "es"];
 export const CURRENCIES: CurrencyCode[] = ["BRL", "USD", "EUR"];
-export const THEMES: ThemeMode[] = ["light", "dark"];
+export const THEMES: ThemeMode[] = ["mixed", "light", "dark"];
 
-/** Símbolos de exibição no seletor (valor interno continua ISO). */
+/** Rótulos de exibição no seletor (valor interno continua ISO). */
 export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
-  BRL: "R$",
-  USD: "$",
-  EUR: "€",
+  BRL: "🇧🇷 R$",
+  USD: "🇺🇸 US$",
+  EUR: "🇪🇺 €",
 };
 
 export function getLocale(): Locale {
@@ -40,9 +40,9 @@ export function setCurrency(code: CurrencyCode): void {
 }
 
 export function getTheme(): ThemeMode {
-  if (typeof window === "undefined") return "light";
+  if (typeof window === "undefined") return "mixed";
   const raw = window.localStorage.getItem(THEME_KEY);
-  return THEMES.includes(raw as ThemeMode) ? (raw as ThemeMode) : "light";
+  return THEMES.includes(raw as ThemeMode) ? (raw as ThemeMode) : "mixed";
 }
 
 export function setTheme(theme: ThemeMode): void {

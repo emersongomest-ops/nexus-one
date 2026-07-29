@@ -73,6 +73,8 @@ export type Messages = {
   themeLabel: string;
   themeLight: string;
   themeDark: string;
+  themeMixed: string;
+  themePreviewHint: string;
   healthHealthy: string;
   healthWatch: string;
   healthRisk: string;
@@ -158,6 +160,8 @@ const ptBR: Messages = {
   themeLabel: "Tema",
   themeLight: "Claro",
   themeDark: "Escuro",
+  themeMixed: "Misto",
+  themePreviewHint: "Passe o mouse para pré-visualizar",
   healthHealthy: "Saudável",
   healthWatch: "Atenção",
   healthRisk: "Risco",
@@ -243,6 +247,8 @@ const en: Messages = {
   themeLabel: "Theme",
   themeLight: "Light",
   themeDark: "Dark",
+  themeMixed: "Mixed",
+  themePreviewHint: "Hover to preview",
   healthHealthy: "Healthy",
   healthWatch: "Watch",
   healthRisk: "Risk",
@@ -328,6 +334,8 @@ const es: Messages = {
   themeLabel: "Tema",
   themeLight: "Claro",
   themeDark: "Oscuro",
+  themeMixed: "Mixto",
+  themePreviewHint: "Pasa el ratón para previsualizar",
   healthHealthy: "Saludable",
   healthWatch: "Atención",
   healthRisk: "Riesgo",
