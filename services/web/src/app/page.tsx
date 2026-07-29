@@ -11,6 +11,7 @@ import {
   getTenantId,
   setAccessToken,
   setTenantId,
+  setTenants,
 } from "@/lib/session";
 
 function BrandMesh() {
@@ -116,9 +117,13 @@ export default function LoginPage() {
 
     startTransition(async () => {
       try {
-        const { token, default_tenant_id } = await issueToken({ email, password });
+        const { token, default_tenant_id, tenants } = await issueToken({
+          email,
+          password,
+        });
         setAccessToken(token);
         setTenantId(default_tenant_id);
+        setTenants(tenants);
         router.push("/workspace");
       } catch (err) {
         if (err instanceof ApiError) {

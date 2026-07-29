@@ -35,6 +35,8 @@ export type Messages = {
   navDashboard: string;
   navSession: string;
   leave: string;
+  tenantLabel: string;
+  tenantSwitchHint: string;
   roomOnline: string;
   roomIdle: string;
   workspaceTitle: string;
@@ -129,6 +131,8 @@ const ptBR: Messages = {
   navDashboard: "Dashboard",
   navSession: "Sessão",
   leave: "Sair",
+  tenantLabel: "Tenant",
+  tenantSwitchHint: "Trocar organização",
   roomOnline: "Room online",
   roomIdle: "Room —",
   workspaceTitle: "Sessão",
@@ -226,6 +230,8 @@ const en: Messages = {
   navDashboard: "Dashboard",
   navSession: "Session",
   leave: "Sign out",
+  tenantLabel: "Tenant",
+  tenantSwitchHint: "Switch organization",
   roomOnline: "Room online",
   roomIdle: "Room —",
   workspaceTitle: "Session",
@@ -323,6 +329,8 @@ const es: Messages = {
   navDashboard: "Dashboard",
   navSession: "Sesión",
   leave: "Salir",
+  tenantLabel: "Tenant",
+  tenantSwitchHint: "Cambiar organización",
   roomOnline: "Room online",
   roomIdle: "Room —",
   workspaceTitle: "Sesión",

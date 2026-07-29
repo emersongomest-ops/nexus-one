@@ -19,10 +19,18 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $tenant = Tenant::query()->updateOrCreate(
+        $primary = Tenant::query()->updateOrCreate(
             ['slug' => 'nexus-demo'],
             [
                 'name' => 'Nexus Demo',
+                'status' => 'active',
+            ],
+        );
+
+        $secondary = Tenant::query()->updateOrCreate(
+            ['slug' => 'nexus-partner'],
+            [
+                'name' => 'Nexus Partner',
                 'status' => 'active',
             ],
         );
@@ -37,11 +45,22 @@ class DatabaseSeeder extends Seeder
 
         TenantMembership::query()->updateOrCreate(
             [
-                'tenant_id' => $tenant->id,
+                'tenant_id' => $primary->id,
                 'user_id' => $user->id,
             ],
             [
                 'role' => MembershipRole::Owner,
+                'status' => MembershipStatus::Active,
+            ],
+        );
+
+        TenantMembership::query()->updateOrCreate(
+            [
+                'tenant_id' => $secondary->id,
+                'user_id' => $user->id,
+            ],
+            [
+                'role' => MembershipRole::Admin,
                 'status' => MembershipStatus::Active,
             ],
         );

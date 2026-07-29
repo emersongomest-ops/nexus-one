@@ -6,12 +6,14 @@ import type Echo from "laravel-echo";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
-import { ApiError, fetchMe } from "@/lib/api";
+import { ApiError, fetchMe, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
   clearSession,
   getAccessToken,
   getTenantId,
+  getTenants,
+  setTenantId,
 } from "@/lib/session";
 
 type Me = { tenant_id: string; user_id: number; service: string };
@@ -22,11 +24,14 @@ export default function WorkspacePage() {
   const { t } = usePrefs();
   const [pending, startTransition] = useTransition();
   const [tab, setTab] = useState<Tab>("dashboard");
+  const [tenantId, setTenantIdState] = useState<string | null>(null);
+  const [tenants, setTenantsState] = useState<TenantSummary[]>([]);
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
   const [copied, setCopied] = useState<string | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const leave = useCallback(() => {
     clearSession();
@@ -43,11 +48,33 @@ export default function WorkspacePage() {
     }
   }, []);
 
+  const switchTenant = useCallback((nextId: string) => {
+    if (!nextId || nextId === getTenantId()) return;
+    setTenantId(nextId);
+    setTenantIdState(nextId);
+    setMe(null);
+    setError(null);
+    setRoomStatus("idle");
+    setRoomOk(false);
+    setReloadKey((k) => k + 1);
+  }, []);
+
   useEffect(() => {
     const token = getAccessToken();
-    const tenantId = getTenantId();
-    if (!token || !tenantId) {
+    const activeTenant = getTenantId();
+    const knownTenants = getTenants();
+    if (!token || !activeTenant) {
       router.replace("/");
+      return;
+    }
+    setTenantIdState(activeTenant);
+    setTenantsState(knownTenants);
+  }, [router]);
+
+  useEffect(() => {
+    const token = getAccessToken();
+    const activeTenant = tenantId ?? getTenantId();
+    if (!token || !activeTenant) {
       return;
     }
 
@@ -56,7 +83,7 @@ export default function WorkspacePage() {
 
     (async () => {
       try {
-        const profile = await fetchMe({ token, tenantId });
+        const profile = await fetchMe({ token, tenantId: activeTenant });
         if (cancelled) return;
         setMe(profile);
 
@@ -69,7 +96,7 @@ export default function WorkspacePage() {
         echo = createEchoClient({ accessToken: token });
         setRoomStatus("conectando…");
 
-        const channel = echo.join(tenantChannel(tenantId));
+        const channel = echo.join(tenantChannel(activeTenant));
         channel
           .here(() => {
             if (!cancelled) {
@@ -102,7 +129,9 @@ export default function WorkspacePage() {
       cancelled = true;
       echo?.disconnect();
     };
-  }, [router]);
+  }, [router, tenantId, reloadKey]);
+
+  const activeTenant = tenants.find((row) => row.id === tenantId) ?? null;
 
   return (
     <div className="nx-shell nx-fade">
@@ -133,6 +162,23 @@ export default function WorkspacePage() {
         </div>
         <div className="nx-topbar-actions">
           <PrefsControls compact />
+          {tenants.length > 0 ? (
+            <label className="nx-tenant-switch">
+              <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
+              <select
+                className="nx-select"
+                value={tenantId ?? ""}
+                aria-label={t.tenantSwitchHint}
+                onChange={(e) => switchTenant(e.target.value)}
+              >
+                {tenants.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <p className="nx-room-status" data-ok={roomOk}>
             {roomOk ? t.roomOnline : t.roomIdle} {roomStatus}
           </p>
@@ -147,7 +193,7 @@ export default function WorkspacePage() {
         </div>
       </header>
 
-      <main className="nx-main nx-main--wide nx-rise">
+      <main className="nx-main nx-main--wide nx-rise" key={tenantId ?? reloadKey}>
         {tab === "dashboard" ? <DashboardPanel /> : null}
 
         {tab === "session" ? (
@@ -164,8 +210,12 @@ export default function WorkspacePage() {
             {me ? (
               <dl className="nx-metrics">
                 <div className="nx-metric">
-                  <dt>Tenant</dt>
-                  <dd>{me.tenant_id}</dd>
+                  <dt>{t.tenantLabel}</dt>
+                  <dd>
+                    {activeTenant
+                      ? `${activeTenant.name} (${me.tenant_id})`
+                      : me.tenant_id}
+                  </dd>
                   <button
                     type="button"
                     className="nx-copy"
@@ -195,6 +245,13 @@ export default function WorkspacePage() {
                   <dd data-plain="true">{roomStatus}</dd>
                   <span />
                 </div>
+                {activeTenant ? (
+                  <div className="nx-metric">
+                    <dt>Role</dt>
+                    <dd data-plain="true">{activeTenant.role}</dd>
+                    <span />
+                  </div>
+                ) : null}
               </dl>
             ) : !error ? (
               <p className="nx-loading">{t.loadingContext}</p>

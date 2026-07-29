@@ -712,10 +712,31 @@ a {
   box-shadow: 0 0 0 3px rgba(13, 159, 125, 0.16);
 }
 
-.nx-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
+.nx-tenant-switch {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 8.5rem;
+}
+
+.nx-tenant-switch__label {
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--nx-mute);
+}
+
+@media (max-width: 719px) {
+  .nx-tenant-switch {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .nx-tenant-switch .nx-select {
+    width: 100%;
+  }
 }
 
 .nx-room-status {
