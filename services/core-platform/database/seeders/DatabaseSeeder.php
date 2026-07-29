@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
+use App\Models\BillingPlan;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
@@ -33,6 +34,9 @@ class DatabaseSeeder extends Seeder
 
         $this->upsertMembership($primary->id, (int) $user->id, MembershipRole::Owner);
         $this->upsertMembership($secondary->id, (int) $user->id, MembershipRole::Admin);
+
+        $this->upsertPlan(BillingPlan::factory()->starter()->make()->getAttributes());
+        $this->upsertPlan(BillingPlan::factory()->pro()->make()->getAttributes());
     }
 
     /**
@@ -65,6 +69,17 @@ class DatabaseSeeder extends Seeder
                 ])
                 ->make()
                 ->getAttributes(),
+        );
+    }
+
+    /**
+     * @param  array<string, mixed>  $attributes
+     */
+    private function upsertPlan(array $attributes): void
+    {
+        BillingPlan::query()->updateOrCreate(
+            ['code' => $attributes['code']],
+            $attributes,
         );
     }
 }

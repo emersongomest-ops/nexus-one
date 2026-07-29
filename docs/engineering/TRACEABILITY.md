@@ -34,4 +34,5 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RNF-NX-004 | ADR-NX-007 | laravel-native-ports | `bdf8039` | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
 | ADR-NX-007 | — | transport-ports | `bdf8039` | REST + SOAP adapters; Actions neutras |
 | RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | `92bec3b` | list/invite/update/revoke; manageMembers Policy |
+| RN-BILL-001 / RN-BILL-002 | ADR-NX-001 | billing-plans | — | plans + subscription + usage request_id |
 

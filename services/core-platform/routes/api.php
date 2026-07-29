@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AnalyticsOverviewController;
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\BillingController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
@@ -45,6 +46,13 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
         });
 
         Route::get('/v1/analytics/overview', AnalyticsOverviewController::class);
+
+        Route::get('/v1/billing/plans', [BillingController::class, 'plans']);
+        Route::get('/v1/billing/subscription', [BillingController::class, 'showSubscription']);
+        Route::post('/v1/billing/subscription', [BillingController::class, 'storeSubscription'])
+            ->middleware('throttle:30,1');
+        Route::post('/v1/billing/usage', [BillingController::class, 'storeUsage'])
+            ->middleware('throttle:60,1');
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])
