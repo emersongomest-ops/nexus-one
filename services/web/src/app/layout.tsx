@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, Sora } from "next/font/google";
 import { PrefsProvider } from "@/components/PrefsProvider";
+import { PrivacyConsentBanner } from "@/components/PrivacyConsentBanner";
 import "./globals.css";
 
 const display = Sora({
@@ -39,7 +40,10 @@ export default function RootLayout({
         />
       </head>
       <body className="antialiased">
-        <PrefsProvider>{children}</PrefsProvider>
+        <PrefsProvider>
+          <PrivacyConsentBanner />
+          {children}
+        </PrefsProvider>
       </body>
     </html>
   );

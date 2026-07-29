@@ -100,6 +100,15 @@ export type Messages = {
   healthHealthy: string;
   healthWatch: string;
   healthRisk: string;
+  privacyRegion: string;
+  privacyBannerBody: string;
+  privacyLink: string;
+  termsLink: string;
+  privacyAccept: string;
+  privacyTitle: string;
+  privacyBody: string;
+  termsTitle: string;
+  termsBody: string;
 };
 
 const ptBR: Messages = {
@@ -209,6 +218,18 @@ const ptBR: Messages = {
   healthHealthy: "Saudável",
   healthWatch: "Atenção",
   healthRisk: "Risco",
+  privacyRegion: "Aviso de captura de dados e privacidade",
+  privacyBannerBody:
+    "Usamos dados técnicos de sessão (token, preferências) para autenticar e operar o workspace. Sem marketing third-party.",
+  privacyLink: "Política de privacidade",
+  termsLink: "Termos de uso",
+  privacyAccept: "Aceito",
+  privacyTitle: "Política de privacidade",
+  privacyBody:
+    "O Nexus One processa email, membership e preferências de UI para prestar o serviço. Dados sensíveis no Core seguem classificação (RN-SEC-001) e criptografia quando aplicável. Contato do controlador: privacidade@nexus.local (demo).",
+  termsTitle: "Termos de uso",
+  termsBody:
+    "Ambiente demo do Portfólio. Uso sujeito a membership ativa no tenant, ABAC deny-by-default (RN-AUTH-001) e ausência de regra de negócio no browser (RN-FE-001).",
 };
 
 const en: Messages = {
@@ -318,6 +339,18 @@ const en: Messages = {
   healthHealthy: "Healthy",
   healthWatch: "Watch",
   healthRisk: "Risk",
+  privacyRegion: "Data capture and privacy notice",
+  privacyBannerBody:
+    "We use technical session data (token, preferences) to authenticate and run the workspace. No third-party marketing.",
+  privacyLink: "Privacy policy",
+  termsLink: "Terms of use",
+  privacyAccept: "Accept",
+  privacyTitle: "Privacy policy",
+  privacyBody:
+    "Nexus One processes email, membership and UI preferences to provide the service. Sensitive Core data follows classification (RN-SEC-001) and encryption where applicable. Controller contact: privacy@nexus.local (demo).",
+  termsTitle: "Terms of use",
+  termsBody:
+    "Portfolio demo environment. Use requires active tenant membership, ABAC deny-by-default (RN-AUTH-001) and no domain business rules in the browser (RN-FE-001).",
 };
 
 const es: Messages = {
@@ -427,6 +460,18 @@ const es: Messages = {
   healthHealthy: "Saludable",
   healthWatch: "Atención",
   healthRisk: "Riesgo",
+  privacyRegion: "Aviso de captura de datos y privacidad",
+  privacyBannerBody:
+    "Usamos datos técnicos de sesión (token, preferencias) para autenticar y operar el workspace. Sin marketing de terceros.",
+  privacyLink: "Política de privacidad",
+  termsLink: "Términos de uso",
+  privacyAccept: "Acepto",
+  privacyTitle: "Política de privacidad",
+  privacyBody:
+    "Nexus One procesa email, membership y preferencias de UI para prestar el servicio. Datos sensibles en Core siguen clasificación (RN-SEC-001) y cifrado cuando aplica. Contacto: privacy@nexus.local (demo).",
+  termsTitle: "Términos de uso",
+  termsBody:
+    "Entorno demo del Portafolio. El uso exige membership activa, ABAC deny-by-default (RN-AUTH-001) y cero reglas de negocio en el browser (RN-FE-001).",
 };
 
 export const dictionaries: Record<Locale, Messages> = {
