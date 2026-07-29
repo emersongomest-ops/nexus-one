@@ -33,5 +33,5 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RNF-NX-QA | — | playwright-bdd | `0ecf3ae` `eed43e9` `9ec88d0` | e2e auth+privacy; docs/bdd + TESTING_GUIDE |
 | RNF-NX-004 | ADR-NX-007 | laravel-native-ports | `bdf8039` | Events/Listeners audit; AuthTokenResource; SOAP skeleton |
 | ADR-NX-007 | — | transport-ports | `bdf8039` | REST + SOAP adapters; Actions neutras |
-| RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | — | list/invite/update/revoke; manageMembers Policy |
+| RN-CORE-005 / RF-NX-004 | ADR-NX-002 | membership-crud | `92bec3b` | list/invite/update/revoke; manageMembers Policy |
 
