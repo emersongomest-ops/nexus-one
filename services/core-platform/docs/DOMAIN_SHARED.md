@@ -7,4 +7,12 @@
 | TenantContext | `app/Support/Tenant/TenantContext.php` | RNF-NX-001 |
 | Middleware | `app/Http/Middleware/EnsureTenantContext.php` | RNF-NX-001 |
 
-API smoke: `GET /api/v1/context` + header `X-Tenant-Id`.
+## Models
+
+| Model | Path | Notas |
+|-------|------|-------|
+| Tenant | `app/Models/Tenant.php` | ULID, status active/suspended |
+| FeatureFlag | `app/Models/FeatureFlag.php` | `BelongsToTenant` scope |
+| BelongsToTenant | `app/Models/Concerns/BelongsToTenant.php` | global scope + auto tenant_id |
+
+Error codes: `app/Domain/Shared/ErrorCode.php`

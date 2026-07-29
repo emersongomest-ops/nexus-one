@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Domain\Shared\ErrorCode;
+use App\Models\Tenant;
 use App\Support\Tenant\TenantContext;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Resolves tenant from NEXUS_TENANT_HEADER (default X-Tenant-Id).
- * Full ABAC membership checks come later (ADR-NX-002).
+ * Resolves tenant from header, validates existence/status, sets TenantContext.
  */
 final class EnsureTenantContext
 {
@@ -23,11 +24,28 @@ final class EnsureTenantContext
         if ($tenantId === null || trim($tenantId) === '') {
             return response()->json([
                 'message' => 'Tenant header is required.',
-                'error' => 'TENANT_REQUIRED',
+                'error' => ErrorCode::TenantRequired->value,
             ], 400);
         }
 
-        TenantContext::set(trim($tenantId));
+        $tenantId = trim($tenantId);
+        $tenant = Tenant::query()->find($tenantId);
+
+        if ($tenant === null) {
+            return response()->json([
+                'message' => 'Tenant not found.',
+                'error' => ErrorCode::TenantNotFound->value,
+            ], 404);
+        }
+
+        if ($tenant->status !== 'active') {
+            return response()->json([
+                'message' => 'Tenant is inactive.',
+                'error' => ErrorCode::TenantInactive->value,
+            ], 403);
+        }
+
+        TenantContext::set($tenant->id);
 
         try {
             return $next($request);

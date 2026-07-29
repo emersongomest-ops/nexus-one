@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Domain\Shared;
+
+/**
+ * Stable API / domain error codes (expand per bounded context).
+ */
+enum ErrorCode: string
+{
+    case TenantRequired = 'TENANT_REQUIRED';
+    case TenantNotFound = 'TENANT_NOT_FOUND';
+    case TenantInactive = 'TENANT_INACTIVE';
+    case Forbidden = 'FORBIDDEN';
+    case ValidationFailed = 'VALIDATION_FAILED';
+}
