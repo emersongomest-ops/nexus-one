@@ -17,7 +17,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RN-AUTH-001 | ADR-NX-002 | logout | `1b08a0c` | `POST /api/v1/auth/logout` revoga token Sanctum |
 | RN-AUTH-001 | ADR-NX-002 | auth-throttle-ui | `6301eee` | Feature 429 no token + i18n login/forgot |
 | RN-AUTH-001 | ADR-NX-002 | reset-error-i18n | `b537154` | reset-password: 429 + INVALID_RESET_TOKEN |
-| RN-BILL-001 | ADR-NX-001 | analytics-provider | — | `AnalyticsOverviewProvider` + demo catalog; money minor units |
+| RN-BILL-001 | ADR-NX-001 | analytics-provider | `a7c4b16` | `AnalyticsOverviewProvider` + demo catalog; money minor units |
 | RN-SEC-001 | ADR-NX-003 | — | — | vigente |
 | RN-AI-002 | ADR-NX-005 | — | — | vigente |
 | RN-RT-001 | ADR-NX-006 | — | `46cce9d` | vigente (channels stub) |
