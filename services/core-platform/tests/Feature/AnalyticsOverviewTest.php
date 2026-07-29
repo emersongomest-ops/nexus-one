@@ -24,6 +24,15 @@ final class AnalyticsOverviewTest extends TestCase
             ->assertStatus(401);
     }
 
+    public function test_overview_requires_tenant_header(): void
+    {
+        Sanctum::actingAs(User::factory()->create());
+
+        $this->getJson('/api/v1/analytics/overview')
+            ->assertStatus(400)
+            ->assertJsonPath('error', 'TENANT_REQUIRED');
+    }
+
     public function test_overview_requires_membership(): void
     {
         $tenant = Tenant::factory()->create();
