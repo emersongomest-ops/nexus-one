@@ -1,0 +1,328 @@
+import type { Locale } from "@/lib/prefs";
+
+export type Messages = {
+  loginKicker: string;
+  loginTitle: string;
+  loginLede: string;
+  emailLabel: string;
+  emailPlaceholder: string;
+  passwordLabel: string;
+  showPassword: string;
+  hidePassword: string;
+  continue: string;
+  signingIn: string;
+  forgotPassword: string;
+  networkAuthFail: string;
+  brandCopy: string;
+  brandFoot: string;
+  forgotTitle: string;
+  forgotLede: string;
+  forgotSubmit: string;
+  forgotSending: string;
+  forgotBack: string;
+  forgotDoneTitle: string;
+  forgotDoneBody: string;
+  navDashboard: string;
+  navSession: string;
+  leave: string;
+  roomOnline: string;
+  roomIdle: string;
+  workspaceTitle: string;
+  workspaceLede: string;
+  loadingContext: string;
+  copy: string;
+  copied: string;
+  dashboardTitle: string;
+  dashboardLede: string;
+  filterPeriod: string;
+  filterSegment: string;
+  filterChannel: string;
+  period7: string;
+  period30: string;
+  period90: string;
+  segmentAll: string;
+  segmentEnterprise: string;
+  segmentSmb: string;
+  channelAll: string;
+  channelDirect: string;
+  channelPartner: string;
+  kpiRevenue: string;
+  kpiAccounts: string;
+  kpiNps: string;
+  kpiChurn: string;
+  chartRevenue: string;
+  chartActivity: string;
+  tableTitle: string;
+  colAccount: string;
+  colSegment: string;
+  colChannel: string;
+  colMrr: string;
+  colHealth: string;
+  colOwner: string;
+  searchPlaceholder: string;
+  downloadCsv: string;
+  emailReport: string;
+  emailModalTitle: string;
+  emailModalLede: string;
+  emailSend: string;
+  emailCancel: string;
+  emailOpened: string;
+  demoBadge: string;
+  localeLabel: string;
+  currencyLabel: string;
+  healthHealthy: string;
+  healthWatch: string;
+  healthRisk: string;
+};
+
+const ptBR: Messages = {
+  loginKicker: "Acesso à plataforma",
+  loginTitle: "Entrar no workspace",
+  loginLede:
+    "Use o email da equipe. O tenant ativo vem da membership — sem ULID para preencher.",
+  emailLabel: "Email de trabalho",
+  emailPlaceholder: "voce@empresa.com",
+  passwordLabel: "Senha",
+  showPassword: "Mostrar senha",
+  hidePassword: "Ocultar senha",
+  continue: "Continuar",
+  signingIn: "Entrando…",
+  forgotPassword: "Esqueci a senha",
+  networkAuthFail: "Falha de rede ao autenticar.",
+  brandCopy:
+    "Customer success, CRM e rooms ao vivo — com autorização no Core e zero regra de negócio no browser.",
+  brandFoot: "Core Platform · membership-aware · rooms",
+  forgotTitle: "Redefinir senha",
+  forgotLede:
+    "Informe o email da conta. Se existir membership ativa, enviaremos o link de redefinição.",
+  forgotSubmit: "Enviar link",
+  forgotSending: "Enviando…",
+  forgotBack: "Voltar ao login",
+  forgotDoneTitle: "Verifique seu email",
+  forgotDoneBody:
+    "Se a conta existir, o link chega em instantes. Endpoint de reset no Core ainda será ligado — por ora o fluxo de UI está pronto.",
+  navDashboard: "Dashboard",
+  navSession: "Sessão",
+  leave: "Sair",
+  roomOnline: "Room online",
+  roomIdle: "Room —",
+  workspaceTitle: "Sessão",
+  workspaceLede:
+    "Contexto autenticado. IDs para debug — o produto não pede ULID no login.",
+  loadingContext: "Carregando contexto…",
+  copy: "Copiar",
+  copied: "Copiado",
+  dashboardTitle: "Dashboard",
+  dashboardLede:
+    "Visão de contas e receita do tenant. Dados de demonstração até as APIs de CS estarem no Core.",
+  filterPeriod: "Período",
+  filterSegment: "Segmento",
+  filterChannel: "Canal",
+  period7: "7 dias",
+  period30: "30 dias",
+  period90: "90 dias",
+  segmentAll: "Todos",
+  segmentEnterprise: "Enterprise",
+  segmentSmb: "SMB",
+  channelAll: "Todos",
+  channelDirect: "Direto",
+  channelPartner: "Parceiro",
+  kpiRevenue: "Receita no período",
+  kpiAccounts: "Contas ativas",
+  kpiNps: "NPS médio",
+  kpiChurn: "Risco de churn",
+  chartRevenue: "Receita por semana",
+  chartActivity: "Atividade (touches)",
+  tableTitle: "Contas",
+  colAccount: "Conta",
+  colSegment: "Segmento",
+  colChannel: "Canal",
+  colMrr: "MRR",
+  colHealth: "Saúde",
+  colOwner: "Owner",
+  searchPlaceholder: "Filtrar por conta ou owner…",
+  downloadCsv: "Baixar CSV",
+  emailReport: "Enviar por email",
+  emailModalTitle: "Enviar relatório",
+  emailModalLede:
+    "Abre o cliente de email com resumo e CSV em anexo textual. Sem servidor de mail no Core ainda.",
+  emailSend: "Abrir email",
+  emailCancel: "Cancelar",
+  emailOpened: "Cliente de email aberto.",
+  demoBadge: "Dados demo",
+  localeLabel: "Idioma",
+  currencyLabel: "Moeda",
+  healthHealthy: "Saudável",
+  healthWatch: "Atenção",
+  healthRisk: "Risco",
+};
+
+const en: Messages = {
+  loginKicker: "Platform access",
+  loginTitle: "Sign in to workspace",
+  loginLede:
+    "Use your work email. Active tenant comes from membership — no ULID to type.",
+  emailLabel: "Work email",
+  emailPlaceholder: "you@company.com",
+  passwordLabel: "Password",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  continue: "Continue",
+  signingIn: "Signing in…",
+  forgotPassword: "Forgot password",
+  networkAuthFail: "Network error while signing in.",
+  brandCopy:
+    "Customer success, CRM and live rooms — authorization in Core, zero business rules in the browser.",
+  brandFoot: "Core Platform · membership-aware · rooms",
+  forgotTitle: "Reset password",
+  forgotLede:
+    "Enter the account email. If an active membership exists, we will send a reset link.",
+  forgotSubmit: "Send link",
+  forgotSending: "Sending…",
+  forgotBack: "Back to sign in",
+  forgotDoneTitle: "Check your email",
+  forgotDoneBody:
+    "If the account exists, the link arrives shortly. Core reset endpoint is not wired yet — UI flow is ready.",
+  navDashboard: "Dashboard",
+  navSession: "Session",
+  leave: "Sign out",
+  roomOnline: "Room online",
+  roomIdle: "Room —",
+  workspaceTitle: "Session",
+  workspaceLede:
+    "Authenticated context. IDs for debug — product never asks for ULID at login.",
+  loadingContext: "Loading context…",
+  copy: "Copy",
+  copied: "Copied",
+  dashboardTitle: "Dashboard",
+  dashboardLede:
+    "Accounts and revenue for the tenant. Demo data until CS APIs land in Core.",
+  filterPeriod: "Period",
+  filterSegment: "Segment",
+  filterChannel: "Channel",
+  period7: "7 days",
+  period30: "30 days",
+  period90: "90 days",
+  segmentAll: "All",
+  segmentEnterprise: "Enterprise",
+  segmentSmb: "SMB",
+  channelAll: "All",
+  channelDirect: "Direct",
+  channelPartner: "Partner",
+  kpiRevenue: "Period revenue",
+  kpiAccounts: "Active accounts",
+  kpiNps: "Avg NPS",
+  kpiChurn: "Churn risk",
+  chartRevenue: "Revenue by week",
+  chartActivity: "Activity (touches)",
+  tableTitle: "Accounts",
+  colAccount: "Account",
+  colSegment: "Segment",
+  colChannel: "Channel",
+  colMrr: "MRR",
+  colHealth: "Health",
+  colOwner: "Owner",
+  searchPlaceholder: "Filter by account or owner…",
+  downloadCsv: "Download CSV",
+  emailReport: "Send by email",
+  emailModalTitle: "Send report",
+  emailModalLede:
+    "Opens your mail client with a summary and CSV body. No Core mail server yet.",
+  emailSend: "Open email",
+  emailCancel: "Cancel",
+  emailOpened: "Mail client opened.",
+  demoBadge: "Demo data",
+  localeLabel: "Language",
+  currencyLabel: "Currency",
+  healthHealthy: "Healthy",
+  healthWatch: "Watch",
+  healthRisk: "Risk",
+};
+
+const es: Messages = {
+  loginKicker: "Acceso a la plataforma",
+  loginTitle: "Entrar al workspace",
+  loginLede:
+    "Usa el email del equipo. El tenant activo viene de la membership — sin ULID que completar.",
+  emailLabel: "Email de trabajo",
+  emailPlaceholder: "tu@empresa.com",
+  passwordLabel: "Contraseña",
+  showPassword: "Mostrar contraseña",
+  hidePassword: "Ocultar contraseña",
+  continue: "Continuar",
+  signingIn: "Entrando…",
+  forgotPassword: "Olvidé la contraseña",
+  networkAuthFail: "Fallo de red al autenticar.",
+  brandCopy:
+    "Customer success, CRM y rooms en vivo — autorización en Core y cero reglas de negocio en el browser.",
+  brandFoot: "Core Platform · membership-aware · rooms",
+  forgotTitle: "Restablecer contraseña",
+  forgotLede:
+    "Indica el email de la cuenta. Si hay membership activa, enviaremos el enlace.",
+  forgotSubmit: "Enviar enlace",
+  forgotSending: "Enviando…",
+  forgotBack: "Volver al login",
+  forgotDoneTitle: "Revisa tu email",
+  forgotDoneBody:
+    "Si la cuenta existe, el enlace llega en breve. El endpoint de reset en Core aún no está conectado — el flujo de UI está listo.",
+  navDashboard: "Dashboard",
+  navSession: "Sesión",
+  leave: "Salir",
+  roomOnline: "Room online",
+  roomIdle: "Room —",
+  workspaceTitle: "Sesión",
+  workspaceLede:
+    "Contexto autenticado. IDs para depurar — el producto no pide ULID en el login.",
+  loadingContext: "Cargando contexto…",
+  copy: "Copiar",
+  copied: "Copiado",
+  dashboardTitle: "Dashboard",
+  dashboardLede:
+    "Cuentas e ingresos del tenant. Datos demo hasta que las APIs de CS estén en Core.",
+  filterPeriod: "Periodo",
+  filterSegment: "Segmento",
+  filterChannel: "Canal",
+  period7: "7 días",
+  period30: "30 días",
+  period90: "90 días",
+  segmentAll: "Todos",
+  segmentEnterprise: "Enterprise",
+  segmentSmb: "SMB",
+  channelAll: "Todos",
+  channelDirect: "Directo",
+  channelPartner: "Partner",
+  kpiRevenue: "Ingresos del periodo",
+  kpiAccounts: "Cuentas activas",
+  kpiNps: "NPS medio",
+  kpiChurn: "Riesgo de churn",
+  chartRevenue: "Ingresos por semana",
+  chartActivity: "Actividad (touches)",
+  tableTitle: "Cuentas",
+  colAccount: "Cuenta",
+  colSegment: "Segmento",
+  colChannel: "Canal",
+  colMrr: "MRR",
+  colHealth: "Salud",
+  colOwner: "Owner",
+  searchPlaceholder: "Filtrar por cuenta u owner…",
+  downloadCsv: "Descargar CSV",
+  emailReport: "Enviar por email",
+  emailModalTitle: "Enviar informe",
+  emailModalLede:
+    "Abre el cliente de email con resumen y CSV en el cuerpo. Sin servidor de mail en Core aún.",
+  emailSend: "Abrir email",
+  emailCancel: "Cancelar",
+  emailOpened: "Cliente de email abierto.",
+  demoBadge: "Datos demo",
+  localeLabel: "Idioma",
+  currencyLabel: "Moneda",
+  healthHealthy: "Saludable",
+  healthWatch: "Atención",
+  healthRisk: "Riesgo",
+};
+
+export const dictionaries: Record<Locale, Messages> = {
+  "pt-BR": ptBR,
+  en,
+  es,
+};

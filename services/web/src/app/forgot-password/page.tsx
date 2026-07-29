@@ -1,0 +1,79 @@
+"use client";
+
+import { FormEvent, useState, useTransition } from "react";
+import Link from "next/link";
+import { PrefsControls } from "@/components/PrefsControls";
+import { usePrefs } from "@/components/PrefsProvider";
+
+export default function ForgotPasswordPage() {
+  const { t } = usePrefs();
+  const [pending, startTransition] = useTransition();
+  const [email, setEmail] = useState("");
+  const [done, setDone] = useState(false);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    startTransition(async () => {
+      // Core ainda não expõe POST /password/forgot — UI pronta para ligar.
+      await new Promise((r) => window.setTimeout(r, 450));
+      setDone(true);
+    });
+  }
+
+  return (
+    <main className="nx-login nx-login--solo">
+      <section className="nx-auth-pane">
+        <div className="nx-auth-block nx-rise">
+          <div className="nx-auth-toolbar">
+            <PrefsControls compact />
+          </div>
+          <p className="nx-auth-kicker">{t.loginKicker}</p>
+          {done ? (
+            <>
+              <h1>{t.forgotDoneTitle}</h1>
+              <p className="nx-lede">{t.forgotDoneBody}</p>
+              <p style={{ marginTop: "1.4rem" }}>
+                <Link className="nx-text-link" href="/">
+                  {t.forgotBack}
+                </Link>
+              </p>
+            </>
+          ) : (
+            <>
+              <h1>{t.forgotTitle}</h1>
+              <p className="nx-lede">{t.forgotLede}</p>
+              <form className="nx-form" onSubmit={onSubmit} aria-busy={pending}>
+                <div className="nx-field">
+                  <label htmlFor="forgot-email">{t.emailLabel}</label>
+                  <div className="nx-input-wrap">
+                    <input
+                      id="forgot-email"
+                      type="email"
+                      autoComplete="username"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder={t.emailPlaceholder}
+                    />
+                  </div>
+                </div>
+                <button
+                  className="nx-btn nx-btn-primary"
+                  type="submit"
+                  disabled={pending}
+                >
+                  {pending ? t.forgotSending : t.forgotSubmit}
+                </button>
+                <p className="nx-form-alt">
+                  <Link className="nx-text-link" href="/">
+                    {t.forgotBack}
+                  </Link>
+                </p>
+              </form>
+            </>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}

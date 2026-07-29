@@ -1,0 +1,339 @@
+"use client";
+
+import { FormEvent, useMemo, useState } from "react";
+import { usePrefs } from "@/components/PrefsProvider";
+import {
+  accountsToCsv,
+  dashboardSnapshot,
+  filterAccounts,
+  type Channel,
+  type Period,
+  type Segment,
+} from "@/lib/demo-dashboard";
+
+function BarChart({
+  labels,
+  values,
+  format,
+}: {
+  labels: string[];
+  values: number[];
+  format: (n: number) => string;
+}) {
+  const max = Math.max(...values, 1);
+  const w = 560;
+  const h = 180;
+  const pad = 28;
+  const gap = 8;
+  const barW = (w - pad * 2 - gap * (values.length - 1)) / values.length;
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="nx-chart" role="img">
+      <title>{format(values[values.length - 1] ?? 0)}</title>
+      {values.map((v, i) => {
+        const bh = ((h - pad * 1.6) * v) / max;
+        const x = pad + i * (barW + gap);
+        const y = h - pad - bh;
+        return (
+          <g key={labels[i]}>
+            <rect
+              x={x}
+              y={y}
+              width={barW}
+              height={bh}
+              fill={i === values.length - 1 ? "#0d9f7d" : "#121821"}
+              opacity={i === values.length - 1 ? 1 : 0.72}
+            />
+            <text
+              x={x + barW / 2}
+              y={h - 8}
+              textAnchor="middle"
+              className="nx-chart-label"
+            >
+              {labels[i]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+function LineChart({ labels, values }: { labels: string[]; values: number[] }) {
+  const max = Math.max(...values, 1);
+  const w = 560;
+  const h = 180;
+  const pad = 28;
+  const points = values.map((v, i) => {
+    const x =
+      pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
+    const y = h - pad - ((h - pad * 1.6) * v) / max;
+    return `${x},${y}`;
+  });
+
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} className="nx-chart" role="img">
+      <polyline
+        fill="none"
+        stroke="#0d9f7d"
+        strokeWidth="2.5"
+        points={points.join(" ")}
+      />
+      {values.map((v, i) => {
+        const x =
+          pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
+        const y = h - pad - ((h - pad * 1.6) * v) / max;
+        return (
+          <g key={labels[i]}>
+            <circle cx={x} cy={y} r="3.2" fill="#121821" />
+            <text
+              x={x}
+              y={h - 8}
+              textAnchor="middle"
+              className="nx-chart-label"
+            >
+              {labels[i]}
+            </text>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+export function DashboardPanel() {
+  const { t, money } = usePrefs();
+  const [period, setPeriod] = useState<Period>("30");
+  const [segment, setSegment] = useState<Segment | "all">("all");
+  const [channel, setChannel] = useState<Channel | "all">("all");
+  const [query, setQuery] = useState("");
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailTo, setEmailTo] = useState("");
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const snap = useMemo(() => dashboardSnapshot(period), [period]);
+  const rows = useMemo(
+    () => filterAccounts(snap.accounts, { segment, channel, query }),
+    [snap.accounts, segment, channel, query],
+  );
+
+  function downloadCsv() {
+    const csv = accountsToCsv(rows, money);
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `nexus-accounts-${period}d.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function sendEmail(event: FormEvent) {
+    event.preventDefault();
+    const csv = accountsToCsv(rows, money);
+    const subject = encodeURIComponent(`Nexus One · ${t.dashboardTitle}`);
+    const body = encodeURIComponent(
+      [
+        `${t.kpiRevenue}: ${money(snap.kpis.revenueMinor)}`,
+        `${t.kpiAccounts}: ${rows.length}`,
+        `${t.kpiNps}: ${snap.kpis.nps}`,
+        `${t.kpiChurn}: ${snap.kpis.churnRisk}`,
+        "",
+        csv,
+      ].join("\n"),
+    );
+    window.location.href = `mailto:${encodeURIComponent(emailTo)}?subject=${subject}&body=${body}`;
+    setEmailOpen(false);
+    setNotice(t.emailOpened);
+    window.setTimeout(() => setNotice(null), 2400);
+  }
+
+  const healthLabel = {
+    healthy: t.healthHealthy,
+    watch: t.healthWatch,
+    risk: t.healthRisk,
+  } as const;
+
+  return (
+    <section className="nx-dash">
+      <div className="nx-dash-head">
+        <div>
+          <p className="nx-dash-badge">{t.demoBadge}</p>
+          <h1>{t.dashboardTitle}</h1>
+          <p className="nx-lede">{t.dashboardLede}</p>
+        </div>
+        <div className="nx-dash-actions">
+          <button type="button" className="nx-btn nx-btn-ghost" onClick={downloadCsv}>
+            {t.downloadCsv}
+          </button>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            onClick={() => setEmailOpen(true)}
+          >
+            {t.emailReport}
+          </button>
+        </div>
+      </div>
+
+      <div className="nx-filters">
+        <label>
+          <span>{t.filterPeriod}</span>
+          <select
+            className="nx-select"
+            value={period}
+            onChange={(e) => setPeriod(e.target.value as Period)}
+          >
+            <option value="7">{t.period7}</option>
+            <option value="30">{t.period30}</option>
+            <option value="90">{t.period90}</option>
+          </select>
+        </label>
+        <label>
+          <span>{t.filterSegment}</span>
+          <select
+            className="nx-select"
+            value={segment}
+            onChange={(e) => setSegment(e.target.value as Segment | "all")}
+          >
+            <option value="all">{t.segmentAll}</option>
+            <option value="enterprise">{t.segmentEnterprise}</option>
+            <option value="smb">{t.segmentSmb}</option>
+          </select>
+        </label>
+        <label>
+          <span>{t.filterChannel}</span>
+          <select
+            className="nx-select"
+            value={channel}
+            onChange={(e) => setChannel(e.target.value as Channel | "all")}
+          >
+            <option value="all">{t.channelAll}</option>
+            <option value="direct">{t.channelDirect}</option>
+            <option value="partner">{t.channelPartner}</option>
+          </select>
+        </label>
+        <label className="nx-filters__search">
+          <span>{t.tableTitle}</span>
+          <input
+            className="nx-input-plain"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t.searchPlaceholder}
+          />
+        </label>
+      </div>
+
+      <dl className="nx-kpi-strip">
+        <div>
+          <dt>{t.kpiRevenue}</dt>
+          <dd>{money(snap.kpis.revenueMinor)}</dd>
+        </div>
+        <div>
+          <dt>{t.kpiAccounts}</dt>
+          <dd>{rows.length}</dd>
+        </div>
+        <div>
+          <dt>{t.kpiNps}</dt>
+          <dd>{snap.kpis.nps}</dd>
+        </div>
+        <div>
+          <dt>{t.kpiChurn}</dt>
+          <dd>{snap.kpis.churnRisk}</dd>
+        </div>
+      </dl>
+
+      <div className="nx-chart-grid">
+        <figure>
+          <figcaption>{t.chartRevenue}</figcaption>
+          <BarChart
+            labels={snap.weeks.map((w) => w.label)}
+            values={snap.weeks.map((w) => w.revenueMinor)}
+            format={money}
+          />
+        </figure>
+        <figure>
+          <figcaption>{t.chartActivity}</figcaption>
+          <LineChart
+            labels={snap.weeks.map((w) => w.label)}
+            values={snap.weeks.map((w) => w.touches)}
+          />
+        </figure>
+      </div>
+
+      <div className="nx-table-wrap">
+        <table className="nx-table">
+          <caption>{t.tableTitle}</caption>
+          <thead>
+            <tr>
+              <th>{t.colAccount}</th>
+              <th>{t.colSegment}</th>
+              <th>{t.colChannel}</th>
+              <th>{t.colMrr}</th>
+              <th>{t.colHealth}</th>
+              <th>{t.colOwner}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.id}>
+                <td>{row.name}</td>
+                <td>
+                  {row.segment === "enterprise"
+                    ? t.segmentEnterprise
+                    : t.segmentSmb}
+                </td>
+                <td>
+                  {row.channel === "direct"
+                    ? t.channelDirect
+                    : t.channelPartner}
+                </td>
+                <td>{money(row.mrrMinor)}</td>
+                <td data-health={row.health}>{healthLabel[row.health]}</td>
+                <td>{row.owner}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {notice ? (
+        <p className="nx-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+
+      {emailOpen ? (
+        <div className="nx-modal" role="dialog" aria-modal="true">
+          <form className="nx-modal__panel" onSubmit={sendEmail}>
+            <h2>{t.emailModalTitle}</h2>
+            <p className="nx-lede">{t.emailModalLede}</p>
+            <label className="nx-field" style={{ marginTop: "1rem" }}>
+              <span>{t.emailLabel}</span>
+              <input
+                className="nx-input-plain"
+                type="email"
+                required
+                value={emailTo}
+                onChange={(e) => setEmailTo(e.target.value)}
+                placeholder={t.emailPlaceholder}
+              />
+            </label>
+            <div className="nx-modal__actions">
+              <button
+                type="button"
+                className="nx-btn nx-btn-ghost"
+                onClick={() => setEmailOpen(false)}
+              >
+                {t.emailCancel}
+              </button>
+              <button type="submit" className="nx-btn nx-btn-primary">
+                {t.emailSend}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </section>
+  );
+}

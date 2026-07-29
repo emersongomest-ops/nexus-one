@@ -1,7 +1,10 @@
 "use client";
 
 import { FormEvent, useEffect, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { PrefsControls } from "@/components/PrefsControls";
+import { usePrefs } from "@/components/PrefsProvider";
 import { ApiError, issueToken } from "@/lib/api";
 import {
   getAccessToken,
@@ -24,7 +27,7 @@ function BrandMesh() {
         stroke="rgba(13,159,125,0.35)"
         strokeWidth="1.25"
         strokeDasharray="6 10"
-        style={{ animation: "nx-dash 8s linear infinite" }}
+        style={{ animation: "nx-dash 7.6s linear infinite" }}
       />
       <path
         d="M40 420C150 380 210 510 330 490C460 466 500 340 620 360C710 376 760 450 790 430"
@@ -36,7 +39,7 @@ function BrandMesh() {
         stroke="rgba(13,159,125,0.22)"
         strokeWidth="1.25"
         strokeDasharray="4 12"
-        style={{ animation: "nx-dash 11s linear infinite reverse" }}
+        style={{ animation: "nx-dash 10.45s linear infinite reverse" }}
       />
       <circle cx="340" cy="200" r="4" fill="#0d9f7d" />
       <circle cx="560" cy="96" r="3" fill="rgba(237,243,247,0.55)" />
@@ -90,6 +93,7 @@ function EyeIcon({ open }: { open: boolean }) {
 
 export default function LoginPage() {
   const router = useRouter();
+  const { t } = usePrefs();
   const [pending, startTransition] = useTransition();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -119,14 +123,14 @@ export default function LoginPage() {
           setError(err.code ? `${err.message} (${err.code})` : err.message);
           return;
         }
-        setError("Falha de rede ao autenticar.");
+        setError(t.networkAuthFail);
       }
     });
   }
 
   return (
     <main className="nx-login">
-      <aside className="nx-brand-plane nx-fade" aria-label="Marca Nexus One">
+      <aside className="nx-brand-plane nx-fade" aria-label="Nexus One">
         <div className="nx-brand-plane__noise" />
         <div className="nx-brand-plane__glow" />
         <BrandMesh />
@@ -137,34 +141,31 @@ export default function LoginPage() {
             </p>
             <span className="nx-wordmark__rule" aria-hidden />
           </div>
-          <div className="nx-brand-copy nx-rise" style={{ animationDelay: "60ms" }}>
-            <p>
-              Customer success, CRM e rooms ao vivo — com autorização no Core e
-              zero regra de negócio no browser.
-            </p>
+          <div className="nx-brand-copy nx-rise" style={{ animationDelay: "57ms" }}>
+            <p>{t.brandCopy}</p>
           </div>
-          <p className="nx-brand-foot nx-fade" style={{ animationDelay: "120ms" }}>
-            Core Platform · membership-aware · rooms
+          <p className="nx-brand-foot nx-fade" style={{ animationDelay: "114ms" }}>
+            {t.brandFoot}
           </p>
         </div>
       </aside>
 
       <section className="nx-auth-pane">
         <div className="nx-auth-block nx-rise">
+          <div className="nx-auth-toolbar">
+            <PrefsControls compact />
+          </div>
           <p className="nx-auth-brand">
             <span className="nx-auth-brand__mark" aria-hidden />
             Nexus One
           </p>
-          <p className="nx-auth-kicker">Acesso à plataforma</p>
-          <h1>Entrar no workspace</h1>
-          <p className="nx-lede">
-            Use o email da equipe. O tenant ativo vem da membership — sem ULID
-            para preencher.
-          </p>
+          <p className="nx-auth-kicker">{t.loginKicker}</p>
+          <h1>{t.loginTitle}</h1>
+          <p className="nx-lede">{t.loginLede}</p>
 
           <form className="nx-form" onSubmit={onSubmit} aria-busy={pending}>
             <div className="nx-field">
-              <label htmlFor="email">Email de trabalho</label>
+              <label htmlFor="email">{t.emailLabel}</label>
               <div className="nx-input-wrap">
                 <input
                   id="email"
@@ -174,12 +175,17 @@ export default function LoginPage() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@empresa.com"
+                  placeholder={t.emailPlaceholder}
                 />
               </div>
             </div>
             <div className="nx-field">
-              <label htmlFor="password">Senha</label>
+              <div className="nx-label-row">
+                <label htmlFor="password">{t.passwordLabel}</label>
+                <Link className="nx-text-link" href="/forgot-password">
+                  {t.forgotPassword}
+                </Link>
+              </div>
               <div className="nx-input-wrap">
                 <input
                   id="password"
@@ -195,7 +201,7 @@ export default function LoginPage() {
                   type="button"
                   className="nx-toggle-pass"
                   onClick={() => setShowPassword((v) => !v)}
-                  aria-label={showPassword ? "Ocultar senha" : "Mostrar senha"}
+                  aria-label={showPassword ? t.hidePassword : t.showPassword}
                   aria-pressed={showPassword}
                 >
                   <EyeIcon open={showPassword} />
@@ -211,16 +217,13 @@ export default function LoginPage() {
 
             <div className="nx-form-foot">
               <button className="nx-btn nx-btn-primary" type="submit" disabled={pending}>
-                {pending ? "Entrando…" : "Continuar"}
+                {pending ? t.signingIn : t.continue}
                 {!pending ? (
                   <span className="nx-btn-primary__arrow" aria-hidden>
                     →
                   </span>
                 ) : null}
               </button>
-              <p className="nx-kbd">
-                <kbd>Enter</kbd>
-              </p>
             </div>
           </form>
         </div>

@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
+import { DashboardPanel } from "@/components/DashboardPanel";
+import { PrefsControls } from "@/components/PrefsControls";
+import { usePrefs } from "@/components/PrefsProvider";
 import { ApiError, fetchMe } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
@@ -12,10 +15,13 @@ import {
 } from "@/lib/session";
 
 type Me = { tenant_id: string; user_id: number; service: string };
+type Tab = "dashboard" | "session";
 
 export default function WorkspacePage() {
   const router = useRouter();
+  const { t } = usePrefs();
   const [pending, startTransition] = useTransition();
+  const [tab, setTab] = useState<Tab>("dashboard");
   const [me, setMe] = useState<Me | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState("idle");
@@ -31,7 +37,7 @@ export default function WorkspacePage() {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(label);
-      window.setTimeout(() => setCopied(null), 1400);
+      window.setTimeout(() => setCopied(null), 1330);
     } catch {
       setCopied(null);
     }
@@ -101,13 +107,34 @@ export default function WorkspacePage() {
   return (
     <div className="nx-shell nx-fade">
       <header className="nx-topbar">
-        <p className="nx-topbar-brand">
-          <span className="nx-topbar-brand__mark" aria-hidden />
-          Nexus One
-        </p>
+        <div className="nx-topbar-left">
+          <p className="nx-topbar-brand">
+            <span className="nx-topbar-brand__mark" aria-hidden />
+            Nexus One
+          </p>
+          <nav className="nx-nav" aria-label="Workspace">
+            <button
+              type="button"
+              className="nx-nav__item"
+              data-active={tab === "dashboard"}
+              onClick={() => setTab("dashboard")}
+            >
+              {t.navDashboard}
+            </button>
+            <button
+              type="button"
+              className="nx-nav__item"
+              data-active={tab === "session"}
+              onClick={() => setTab("session")}
+            >
+              {t.navSession}
+            </button>
+          </nav>
+        </div>
         <div className="nx-topbar-actions">
+          <PrefsControls compact />
           <p className="nx-room-status" data-ok={roomOk}>
-            Room {roomOk ? "online" : "—"} {roomStatus}
+            {roomOk ? t.roomOnline : t.roomIdle} {roomStatus}
           </p>
           <button
             type="button"
@@ -115,61 +142,64 @@ export default function WorkspacePage() {
             onClick={leave}
             disabled={pending}
           >
-            Sair
+            {t.leave}
           </button>
         </div>
       </header>
 
-      <main className="nx-main nx-rise">
-        <h1>Workspace</h1>
-        <p className="nx-lede">
-          Sessão autenticada. Copie IDs se precisar debugar — o produto não pede
-          ULID no login.
-        </p>
+      <main className="nx-main nx-main--wide nx-rise">
+        {tab === "dashboard" ? <DashboardPanel /> : null}
 
-        {error ? (
-          <p className="nx-error" role="alert" style={{ marginTop: "1.25rem" }}>
-            {error}
-          </p>
-        ) : null}
+        {tab === "session" ? (
+          <>
+            <h1>{t.workspaceTitle}</h1>
+            <p className="nx-lede">{t.workspaceLede}</p>
 
-        {me ? (
-          <dl className="nx-metrics">
-            <div className="nx-metric">
-              <dt>Tenant</dt>
-              <dd>{me.tenant_id}</dd>
-              <button
-                type="button"
-                className="nx-copy"
-                onClick={() => copyValue("tenant", me.tenant_id)}
-              >
-                {copied === "tenant" ? "Copiado" : "Copiar"}
-              </button>
-            </div>
-            <div className="nx-metric">
-              <dt>User</dt>
-              <dd>{me.user_id}</dd>
-              <button
-                type="button"
-                className="nx-copy"
-                onClick={() => copyValue("user", String(me.user_id))}
-              >
-                {copied === "user" ? "Copiado" : "Copiar"}
-              </button>
-            </div>
-            <div className="nx-metric">
-              <dt>Service</dt>
-              <dd data-plain="true">{me.service}</dd>
-              <span />
-            </div>
-            <div className="nx-metric">
-              <dt>Realtime</dt>
-              <dd data-plain="true">{roomStatus}</dd>
-              <span />
-            </div>
-          </dl>
-        ) : !error ? (
-          <p className="nx-loading">Carregando contexto…</p>
+            {error ? (
+              <p className="nx-error" role="alert" style={{ marginTop: "1.25rem" }}>
+                {error}
+              </p>
+            ) : null}
+
+            {me ? (
+              <dl className="nx-metrics">
+                <div className="nx-metric">
+                  <dt>Tenant</dt>
+                  <dd>{me.tenant_id}</dd>
+                  <button
+                    type="button"
+                    className="nx-copy"
+                    onClick={() => copyValue("tenant", me.tenant_id)}
+                  >
+                    {copied === "tenant" ? t.copied : t.copy}
+                  </button>
+                </div>
+                <div className="nx-metric">
+                  <dt>User</dt>
+                  <dd>{me.user_id}</dd>
+                  <button
+                    type="button"
+                    className="nx-copy"
+                    onClick={() => copyValue("user", String(me.user_id))}
+                  >
+                    {copied === "user" ? t.copied : t.copy}
+                  </button>
+                </div>
+                <div className="nx-metric">
+                  <dt>Service</dt>
+                  <dd data-plain="true">{me.service}</dd>
+                  <span />
+                </div>
+                <div className="nx-metric">
+                  <dt>Realtime</dt>
+                  <dd data-plain="true">{roomStatus}</dd>
+                  <span />
+                </div>
+              </dl>
+            ) : !error ? (
+              <p className="nx-loading">{t.loadingContext}</p>
+            ) : null}
+          </>
         ) : null}
       </main>
     </div>

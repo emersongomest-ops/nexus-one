@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans, Sora } from "next/font/google";
+import { PrefsProvider } from "@/components/PrefsProvider";
 import "./globals.css";
 
 const display = Sora({
@@ -26,7 +27,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="pt-BR" className={`${display.variable} ${body.variable}`}>
-      <body className="antialiased">{children}</body>
+      <body className="antialiased">
+        <PrefsProvider>{children}</PrefsProvider>
+      </body>
     </html>
   );
 }
