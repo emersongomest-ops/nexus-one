@@ -1,0 +1,25 @@
+# Nexus One Platform — local secrets & build
+.env
+.env.*
+!.env.example
+**/.env.docker
+**/cookies.txt
+node_modules/
+vendor/
+dist/
+build/
+.phpunit.result.cache
+.idea/
+.vscode/
+.DS_Store
+
+# Graphify local
+**/graphify-out/cache/
+graphify-out/
+
+# =============================================================================
+# NÃO VERSIONAR — configuração exclusiva de agentes usada para construir o código
+# =============================================================================
+/agents/
+/agent-runtime/
+**/.agents/

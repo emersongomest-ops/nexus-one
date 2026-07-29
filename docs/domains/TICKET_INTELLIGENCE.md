@@ -1,0 +1,18 @@
+# DOM-TI — Ticket Intelligence
+
+Microsserviço. Além de “chamado”: inteligência operacional.
+
+| Capacidade | Descrição |
+|------------|-----------|
+| Triagem automática | Roteamento inicial |
+| Classificação | Taxonomia + modelo |
+| Priorização | Severidade × cliente × contrato |
+| Detecção de SLA | Relógios e risco de breach |
+| Sugestão de atendente | Skills + carga + ABAC |
+| Sugestão de resposta | Com citação de KB |
+| Análise de sentimento | Contínua no ciclo |
+
+## Regras seed
+
+- RN-TI-001: SLA breach gera evento + workflow obrigatório
+- RN-TI-002: Sugestão de resposta exige citation IDs da KB

@@ -1,0 +1,30 @@
+# Business rules — índice Nexus One
+
+Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID estável.
+
+## Seeds
+
+| ID | Título | Domínio |
+|----|--------|---------|
+| RN-CORE-001 | Mutação → evento + audit | CORE |
+| RN-CORE-002 | Feature flag default deny premium | CORE |
+| RN-CX-001 | Health score fora do front | CX |
+| RN-CX-002 | Lead score versionado | CX |
+| RN-TI-001 | SLA breach → evento + workflow | TI |
+| RN-TI-002 | Sugestão resposta com citations | TI |
+| RN-KI-001 | Só aprovado/não expirado no índice | KI |
+| RN-KI-002 | Retriever respeita permissão+classificação | KI |
+| RN-WF-001 | Ações workflow idempotentes/compensáveis | WF |
+| RN-WF-002 | Execução com correlation_id + audit | WF |
+| RN-BILL-001 | Money inteiro + currency | BILL |
+| RN-BILL-002 | Tokens ligados a request_id | BILL |
+| RN-AN-001 | Métricas IA com custo | AN |
+| RN-AN-002 | Projeções versionadas | AN |
+| RN-AI-001 | IA não responde sem playbook/política aplicável quando domínio exigir | AI |
+| RN-AI-002 | Todo LLM via AI Gateway | AI |
+| RN-SEC-001 | Classificação governa exposição a logs/IA/export | SEC |
+| RN-AUTH-001 | ABAC deny-by-default | AUTH |
+| RN-FE-001 | Front sem regra de negócio de domínio | FE |
+| RN-FE-002 | Transições de UI suaves | FE |
+
+Novas RNs: incrementar ID por domínio; ligar em TRACEABILITY.
