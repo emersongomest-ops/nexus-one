@@ -19,15 +19,15 @@ Proibido: implementar UI/API e só depois “lembrar” do teste. PHPUnit post-h
 | UI E2E | browser | Playwright (`services/web`) |
 | BDD | critérios legíveis | `docs/bdd/*.feature` |
 
-## Smoke local (enquanto suite Playwright não estiver no package.json)
+## Smoke / E2E
 
 ```bash
-# requer: Core :8001, web :3000, seed demo, dep playwright instalada no web
+# Core :8001 + web :3000 + seed demo
 cd services/web
-npx playwright test   # após instalar @playwright/test
+npm run test:e2e
 ```
 
-Script experimental: `scripts/smoke-auth.mjs` (só após `npm i -D playwright`).
+Screenshots locais (gitignored): `e2e/screenshots/*.png`.
 
 ## Demo seed
 

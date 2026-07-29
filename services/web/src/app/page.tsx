@@ -115,11 +115,18 @@ export default function LoginPage() {
     event.preventDefault();
     setError(null);
 
+    const form = event.currentTarget;
+    const fd = new FormData(form);
+    const nextEmail = String(fd.get("email") ?? "").trim();
+    const nextPassword = String(fd.get("password") ?? "");
+    setEmail(nextEmail);
+    setPassword(nextPassword);
+
     startTransition(async () => {
       try {
         const { token, default_tenant_id, tenants } = await issueToken({
-          email,
-          password,
+          email: nextEmail,
+          password: nextPassword,
         });
         setAccessToken(token);
         setTenantId(default_tenant_id);

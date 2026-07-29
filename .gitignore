@@ -18,6 +18,10 @@
 **/public/build/
 **/.phpunit.result.cache
 **/coverage/
+**/playwright-report/
+**/test-results/
+**/services/web/e2e/screenshots/
+**/blob-report/
 
 # --- IDE / OS ---
 .idea/

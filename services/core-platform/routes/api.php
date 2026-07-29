@@ -11,16 +11,16 @@ use App\Support\Tenant\TenantContext;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/v1/auth/token', [AuthTokenController::class, 'store'])
-    ->middleware('throttle:5,1');
+    ->middleware(app()->isProduction() ? 'throttle:5,1' : 'throttle:60,1');
 
 Route::post('/v1/auth/logout', [AuthTokenController::class, 'destroy'])
-    ->middleware(['auth:sanctum', 'throttle:30,1']);
+    ->middleware(['auth:sanctum', 'throttle:60,1']);
 
 Route::post('/v1/auth/forgot-password', [PasswordResetController::class, 'forgot'])
-    ->middleware('throttle:5,1');
+    ->middleware(app()->isProduction() ? 'throttle:5,1' : 'throttle:30,1');
 
 Route::post('/v1/auth/reset-password', [PasswordResetController::class, 'reset'])
-    ->middleware('throttle:5,1');
+    ->middleware(app()->isProduction() ? 'throttle:5,1' : 'throttle:30,1');
 
 Route::middleware(EnsureTenantContext::class)->group(function (): void {
     Route::get('/v1/context', function () {

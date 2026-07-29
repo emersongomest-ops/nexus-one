@@ -40,15 +40,12 @@ export default function WorkspacePage() {
   const [reloadKey, setReloadKey] = useState(0);
 
   const leave = useCallback(() => {
-    startTransition(async () => {
-      try {
-        await logout();
-      } catch {
-        // Always clear client session even if revoke fails (network).
-      }
-      clearSession();
-      router.replace("/");
-    });
+    const token = getAccessToken();
+    clearSession();
+    router.replace("/");
+    if (token) {
+      void logout({ token }).catch(() => undefined);
+    }
   }, [router]);
 
   const copyValue = useCallback(async (label: string, value: string) => {
