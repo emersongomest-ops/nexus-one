@@ -3,10 +3,18 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-AIG` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope · Reverb |
+| Stack | **Node (TS)** · Fastify |
 | Porta | `8005` |
-| Status | **Scaffold docs-only** — fora de `compose.platform.yaml` até RF (ver `docs/domains/INDEX.md`) |
+| Status | **Runtime** em `compose.platform.yaml` (`ai-gateway`) |
 
-Único ponto de LLM (ADR-NX-005). Stream de resposta pode usar room `tenant.{id}.conversation.{id}`.
+Único ponto de LLM (ADR-NX-005). Lab: `AI_PROVIDER=stub` (sem HTTP a providers externos).
+
+## Endpoints
+
+| Método | Path | Auth |
+|--------|------|------|
+| GET | `/health` | público |
+| GET | `/api/v1/ai/prompts` | Bearer + tenant |
+| POST | `/api/v1/ai/completions` | Bearer + tenant |
 
 Docs: `docs/` · `../../docs/ai/AI_GATEWAY.md`
