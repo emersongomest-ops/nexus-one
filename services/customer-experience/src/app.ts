@@ -3,6 +3,7 @@ import {
   createSatelliteApp,
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
+import { openAccountStore } from './accounts/store.js';
 import { loadConfig } from './config.js';
 import { registerCxRoutes } from './routes.js';
 
@@ -16,9 +17,10 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     logLevel: cfg.logLevel,
   };
   const logger = createLogger(config.serviceName, config.logLevel);
+  const accounts = openAccountStore(cfg.databasePath);
   return createSatelliteApp({
     config,
     logger,
-    registerRoutes: registerCxRoutes,
+    registerRoutes: (app, metrics) => registerCxRoutes(app, metrics, { accounts }),
   });
 }

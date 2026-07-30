@@ -128,6 +128,19 @@ export type Messages = {
   accountsEmpty: string;
   accountsExport: string;
   accountsSearchLabel: string;
+  accountsLoadFail: string;
+  accountsSaveFail: string;
+  accountsCreateTitle: string;
+  accountsEditTitle: string;
+  accountsCreate: string;
+  accountsUpdate: string;
+  accountsSaving: string;
+  accountsCancel: string;
+  accountsEdit: string;
+  accountsDelete: string;
+  accountsDeleteConfirm: string;
+  accountsTouches: string;
+  accountsContactEmail: string;
   ticketsTitle: string;
   ticketsLede: string;
   ticketsScopeNote: string;
@@ -342,12 +355,25 @@ const ptBR: Messages = {
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal e políticas",
   accountsTitle: "Contas",
-  accountsLede: "Carteira do tenant ativo — filtre por segmento, canal ou busca.",
+  accountsLede: "CRM do tenant ativo — cadastre, edite e filtre contas persistidas no CX.",
   accountsScopeNote:
-    "Somente leitura (catálogo analytics). Cadastro/edição de contas ainda não existe neste MVP.",
-  accountsEmpty: "Nenhuma conta neste filtro. Ajuste segmento/canal ou limpe a busca.",
+    "Health score calculado no servidor (RN-CX-001). Contatos completos / timeline / lead score versionado: fases seguintes.",
+  accountsEmpty: "Nenhuma conta neste filtro. Cadastre acima ou limpe a busca.",
   accountsExport: "Exportar CSV",
   accountsSearchLabel: "Busca",
+  accountsLoadFail: "Falha ao carregar contas do CX.",
+  accountsSaveFail: "Falha ao salvar conta.",
+  accountsCreateTitle: "Nova conta",
+  accountsEditTitle: "Editar conta",
+  accountsCreate: "Cadastrar conta",
+  accountsUpdate: "Salvar alterações",
+  accountsSaving: "Salvando…",
+  accountsCancel: "Cancelar",
+  accountsEdit: "Editar",
+  accountsDelete: "Excluir",
+  accountsDeleteConfirm: "Excluir esta conta do tenant?",
+  accountsTouches: "Touches",
+  accountsContactEmail: "Contato (email)",
   ticketsTitle: "Tickets",
   ticketsLede:
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
@@ -567,12 +593,25 @@ const en: Messages = {
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal & policies",
   accountsTitle: "Accounts",
-  accountsLede: "Portfolio for the active tenant — filter by segment, channel or search.",
+  accountsLede: "CRM for the active tenant — create, edit and filter accounts persisted in CX.",
   accountsScopeNote:
-    "Read-only (analytics catalog). Creating/editing accounts is not in this MVP.",
-  accountsEmpty: "No accounts for this filter. Adjust segment/channel or clear search.",
+    "Health score is computed on the server (RN-CX-001). Full contacts / timeline / versioned lead score: later phases.",
+  accountsEmpty: "No accounts for this filter. Create one above or clear search.",
   accountsExport: "Export CSV",
   accountsSearchLabel: "Search",
+  accountsLoadFail: "Failed to load CX accounts.",
+  accountsSaveFail: "Failed to save account.",
+  accountsCreateTitle: "New account",
+  accountsEditTitle: "Edit account",
+  accountsCreate: "Create account",
+  accountsUpdate: "Save changes",
+  accountsSaving: "Saving…",
+  accountsCancel: "Cancel",
+  accountsEdit: "Edit",
+  accountsDelete: "Delete",
+  accountsDeleteConfirm: "Delete this account from the tenant?",
+  accountsTouches: "Touches",
+  accountsContactEmail: "Contact (email)",
   ticketsTitle: "Tickets",
   ticketsLede:
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
@@ -792,12 +831,25 @@ const es: Messages = {
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal y políticas",
   accountsTitle: "Cuentas",
-  accountsLede: "Cartera del tenant activo — filtra por segmento, canal o búsqueda.",
+  accountsLede: "CRM del tenant activo — crea, edita y filtra cuentas persistidas en CX.",
   accountsScopeNote:
-    "Solo lectura (catálogo analytics). Alta/edición de cuentas aún no está en este MVP.",
-  accountsEmpty: "Ninguna cuenta en este filtro. Ajusta segmento/canal o limpia la búsqueda.",
+    "Health score calculado en servidor (RN-CX-001). Contactos completos / timeline / lead score versionado: fases siguientes.",
+  accountsEmpty: "Ninguna cuenta en este filtro. Crea arriba o limpia la búsqueda.",
   accountsExport: "Exportar CSV",
   accountsSearchLabel: "Búsqueda",
+  accountsLoadFail: "Error al cargar cuentas de CX.",
+  accountsSaveFail: "Error al guardar cuenta.",
+  accountsCreateTitle: "Nueva cuenta",
+  accountsEditTitle: "Editar cuenta",
+  accountsCreate: "Crear cuenta",
+  accountsUpdate: "Guardar cambios",
+  accountsSaving: "Guardando…",
+  accountsCancel: "Cancelar",
+  accountsEdit: "Editar",
+  accountsDelete: "Eliminar",
+  accountsDeleteConfirm: "¿Eliminar esta cuenta del tenant?",
+  accountsTouches: "Touches",
+  accountsContactEmail: "Contacto (email)",
   ticketsTitle: "Tickets",
   ticketsLede:
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",

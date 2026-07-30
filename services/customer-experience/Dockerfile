@@ -7,8 +7,9 @@ RUN npm install --omit=dev \
   && npm install -D tsx typescript @types/node
 COPY services/customer-experience/src ./src
 COPY services/customer-experience/tsconfig.json ./
-RUN chown -R node:node /workspace
+RUN mkdir -p /data && chown -R node:node /workspace /data
 USER node
 ENV NODE_ENV=production
+ENV DATABASE_PATH=/data/cx-accounts.json
 EXPOSE 8002
 CMD ["npx", "tsx", "src/index.ts"]

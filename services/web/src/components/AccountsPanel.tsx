@@ -1,21 +1,33 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
-import { ApiError, fetchAnalyticsOverview } from "@/lib/api";
 import {
-  filterAccounts,
-  mapAnalyticsOverview,
-  type Channel,
-  type DashboardSnapshot,
-  type Segment,
-} from "@/lib/demo-dashboard";
+  ApiError,
+  createCxAccount,
+  deleteCxAccount,
+  ensureDemoCxAccountsForTenant,
+  fetchCxAccounts,
+  updateCxAccount,
+  type CxAccount,
+  type CxAccountInput,
+} from "@/lib/api";
+import { getTenantId, getTenants } from "@/lib/session";
 
 function exportAccountsCsv(
-  rows: DashboardSnapshot["accounts"],
+  rows: CxAccount[],
   money: (n: number) => string,
 ): void {
-  const header = ["id", "name", "segment", "channel", "mrr", "health", "owner"];
+  const header = [
+    "id",
+    "name",
+    "segment",
+    "channel",
+    "mrr",
+    "health",
+    "owner",
+    "contact",
+  ];
   const lines = [
     header.join(","),
     ...rows.map((r) =>
@@ -24,9 +36,10 @@ function exportAccountsCsv(
         JSON.stringify(r.name),
         r.segment,
         r.channel,
-        JSON.stringify(money(r.mrrMinor)),
+        JSON.stringify(money(r.mrr_minor)),
         r.health,
         JSON.stringify(r.owner),
+        JSON.stringify(r.primary_contact_email ?? ""),
       ].join(","),
     ),
   ];
@@ -39,47 +52,131 @@ function exportAccountsCsv(
   URL.revokeObjectURL(url);
 }
 
+const emptyForm: CxAccountInput = {
+  name: "",
+  segment: "smb",
+  channel: "direct",
+  mrr_minor: 0,
+  owner: "",
+  touches: 0,
+  primary_contact_email: "",
+};
+
 export function AccountsPanel() {
   const { t, money } = usePrefs();
-  const [snap, setSnap] = useState<DashboardSnapshot | null>(null);
+  const [rows, setRows] = useState<CxAccount[]>([]);
   const [error, setError] = useState<string | null>(null);
-  const [segment, setSegment] = useState<Segment | "all">("all");
-  const [channel, setChannel] = useState<Channel | "all">("all");
+  const [loading, setLoading] = useState(true);
+  const [segment, setSegment] = useState<"all" | "enterprise" | "smb">("all");
+  const [channel, setChannel] = useState<"all" | "direct" | "partner">("all");
   const [query, setQuery] = useState("");
+  const [form, setForm] = useState<CxAccountInput>(emptyForm);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
+  const activeSlug = () => {
+    const id = getTenantId();
+    return getTenants().find((row) => row.id === id)?.slug;
+  };
+
+  const reload = useCallback(async () => {
+    setLoading(true);
+    try {
+      const list = await ensureDemoCxAccountsForTenant(activeSlug());
+      setRows(list);
+      setError(null);
+    } catch (err) {
       try {
-        const overview = await fetchAnalyticsOverview(30);
-        if (!cancelled) {
-          setSnap(mapAnalyticsOverview(overview));
-          setError(null);
-        }
-      } catch (err) {
-        if (!cancelled) {
-          setError(err instanceof ApiError ? err.message : t.dashboardLoadFail);
-        }
+        const list = await fetchCxAccounts();
+        setRows(list);
+        setError(err instanceof ApiError ? err.message : t.accountsLoadFail);
+      } catch (listErr) {
+        setRows([]);
+        setError(
+          listErr instanceof ApiError ? listErr.message : t.accountsLoadFail,
+        );
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
+    } finally {
+      setLoading(false);
+    }
   }, [t]);
 
-  const rows = useMemo(
-    () =>
-      snap
-        ? filterAccounts(snap.accounts, { segment, channel, query })
-        : [],
-    [snap, segment, channel, query],
-  );
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (segment !== "all" && row.segment !== segment) return false;
+      if (channel !== "all" && row.channel !== channel) return false;
+      if (!q) return true;
+      return (
+        row.name.toLowerCase().includes(q) ||
+        row.owner.toLowerCase().includes(q) ||
+        (row.primary_contact_email ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [rows, segment, channel, query]);
 
   const healthLabel = {
     healthy: t.healthHealthy,
     watch: t.healthWatch,
     risk: t.healthRisk,
   } as const;
+
+  function startEdit(row: CxAccount) {
+    setEditingId(row.id);
+    setForm({
+      name: row.name,
+      segment: row.segment,
+      channel: row.channel,
+      mrr_minor: row.mrr_minor,
+      owner: row.owner,
+      touches: row.touches,
+      primary_contact_email: row.primary_contact_email ?? "",
+    });
+  }
+
+  function resetForm() {
+    setEditingId(null);
+    setForm(emptyForm);
+  }
+
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    try {
+      const payload: CxAccountInput = {
+        ...form,
+        primary_contact_email: form.primary_contact_email?.trim() || null,
+        mrr_minor: Number(form.mrr_minor) || 0,
+        touches: Number(form.touches) || 0,
+      };
+      if (editingId) {
+        await updateCxAccount(editingId, payload);
+      } else {
+        await createCxAccount(payload);
+      }
+      resetForm();
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.accountsSaveFail);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onDelete(id: string) {
+    if (!window.confirm(t.accountsDeleteConfirm)) return;
+    try {
+      await deleteCxAccount(id);
+      if (editingId === id) resetForm();
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.accountsSaveFail);
+    }
+  }
 
   return (
     <section data-testid="accounts-panel">
@@ -94,9 +191,9 @@ export function AccountsPanel() {
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
-            disabled={!snap || rows.length === 0}
+            disabled={filtered.length === 0}
             data-testid="accounts-export"
-            onClick={() => snap && exportAccountsCsv(rows, money)}
+            onClick={() => exportAccountsCsv(filtered, money)}
           >
             {t.accountsExport}
           </button>
@@ -107,88 +204,245 @@ export function AccountsPanel() {
           {error}
         </p>
       ) : null}
-      {!snap && !error ? <p className="nx-loading">{t.loadingContext}</p> : null}
-      {snap ? (
-        <>
-          <div className="nx-table-toolbar">
-            <div className="nx-filters">
-              <label>
-                <span>{t.filterSegment}</span>
-                <select
-                  className="nx-select"
-                  value={segment}
-                  onChange={(e) => setSegment(e.target.value as Segment | "all")}
-                >
-                  <option value="all">{t.segmentAll}</option>
-                  <option value="enterprise">{t.segmentEnterprise}</option>
-                  <option value="smb">{t.segmentSmb}</option>
-                </select>
-              </label>
-              <label>
-                <span>{t.filterChannel}</span>
-                <select
-                  className="nx-select"
-                  value={channel}
-                  onChange={(e) => setChannel(e.target.value as Channel | "all")}
-                >
-                  <option value="all">{t.channelAll}</option>
-                  <option value="direct">{t.channelDirect}</option>
-                  <option value="partner">{t.channelPartner}</option>
-                </select>
-              </label>
-              <label className="nx-filters__search">
-                <span>{t.accountsSearchLabel}</span>
-                <input
-                  className="nx-input-plain"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  data-testid="accounts-search"
-                />
-              </label>
-            </div>
-          </div>
-          {rows.length === 0 ? (
-            <p className="nx-lede" data-testid="accounts-empty">
-              {t.accountsEmpty}
-            </p>
-          ) : (
-            <div className="nx-table-wrap">
-              <table className="nx-table" data-testid="accounts-table">
-                <thead>
-                  <tr>
-                    <th>{t.colAccount}</th>
-                    <th>{t.colSegment}</th>
-                    <th>{t.colChannel}</th>
-                    <th>{t.colMrr}</th>
-                    <th>{t.colHealth}</th>
-                    <th>{t.colOwner}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {rows.map((row) => (
-                    <tr key={row.id}>
-                      <td>{row.name}</td>
-                      <td>
-                        {row.segment === "enterprise"
-                          ? t.segmentEnterprise
-                          : t.segmentSmb}
-                      </td>
-                      <td>
-                        {row.channel === "direct"
-                          ? t.channelDirect
-                          : t.channelPartner}
-                      </td>
-                      <td>{money(row.mrrMinor)}</td>
-                      <td data-health={row.health}>{healthLabel[row.health]}</td>
-                      <td>{row.owner}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </>
+
+      <form
+        className="nx-ticket-compose"
+        onSubmit={onSubmit}
+        data-testid="account-form"
+      >
+        <h2 className="nx-ticket-compose__title">
+          {editingId ? t.accountsEditTitle : t.accountsCreateTitle}
+        </h2>
+        <div className="nx-ticket-compose__grid">
+          <label className="nx-ticket-compose__subject">
+            <span>{t.colAccount}</span>
+            <input
+              className="nx-input-plain"
+              required
+              minLength={2}
+              value={form.name}
+              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+              data-testid="account-form-name"
+            />
+          </label>
+          <label>
+            <span>{t.filterSegment}</span>
+            <select
+              className="nx-select"
+              value={form.segment}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  segment: e.target.value as "enterprise" | "smb",
+                }))
+              }
+              data-testid="account-form-segment"
+            >
+              <option value="enterprise">{t.segmentEnterprise}</option>
+              <option value="smb">{t.segmentSmb}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t.filterChannel}</span>
+            <select
+              className="nx-select"
+              value={form.channel}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  channel: e.target.value as "direct" | "partner",
+                }))
+              }
+              data-testid="account-form-channel"
+            >
+              <option value="direct">{t.channelDirect}</option>
+              <option value="partner">{t.channelPartner}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t.colMrr}</span>
+            <input
+              className="nx-input-plain"
+              type="number"
+              min={0}
+              step={100}
+              value={form.mrr_minor}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, mrr_minor: Number(e.target.value) }))
+              }
+              data-testid="account-form-mrr"
+            />
+          </label>
+          <label>
+            <span>{t.colOwner}</span>
+            <input
+              className="nx-input-plain"
+              required
+              value={form.owner}
+              onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
+              data-testid="account-form-owner"
+            />
+          </label>
+          <label>
+            <span>{t.accountsTouches}</span>
+            <input
+              className="nx-input-plain"
+              type="number"
+              min={0}
+              value={form.touches ?? 0}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, touches: Number(e.target.value) }))
+              }
+              data-testid="account-form-touches"
+            />
+          </label>
+          <label className="nx-ticket-compose__desc">
+            <span>{t.accountsContactEmail}</span>
+            <input
+              className="nx-input-plain"
+              type="email"
+              value={form.primary_contact_email ?? ""}
+              onChange={(e) =>
+                setForm((f) => ({
+                  ...f,
+                  primary_contact_email: e.target.value,
+                }))
+              }
+              data-testid="account-form-email"
+            />
+          </label>
+        </div>
+        <div className="nx-dash-actions" style={{ marginTop: "0.85rem", gap: "0.5rem" }}>
+          <button
+            type="submit"
+            className="nx-btn nx-btn-primary"
+            disabled={pending}
+            data-testid="account-form-save"
+          >
+            {pending
+              ? t.accountsSaving
+              : editingId
+                ? t.accountsUpdate
+                : t.accountsCreate}
+          </button>
+          {editingId ? (
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={resetForm}
+              data-testid="account-form-cancel"
+            >
+              {t.accountsCancel}
+            </button>
+          ) : null}
+        </div>
+      </form>
+
+      <div className="nx-table-toolbar">
+        <div className="nx-filters">
+          <label>
+            <span>{t.filterSegment}</span>
+            <select
+              className="nx-select"
+              value={segment}
+              onChange={(e) =>
+                setSegment(e.target.value as "all" | "enterprise" | "smb")
+              }
+            >
+              <option value="all">{t.segmentAll}</option>
+              <option value="enterprise">{t.segmentEnterprise}</option>
+              <option value="smb">{t.segmentSmb}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t.filterChannel}</span>
+            <select
+              className="nx-select"
+              value={channel}
+              onChange={(e) =>
+                setChannel(e.target.value as "all" | "direct" | "partner")
+              }
+            >
+              <option value="all">{t.channelAll}</option>
+              <option value="direct">{t.channelDirect}</option>
+              <option value="partner">{t.channelPartner}</option>
+            </select>
+          </label>
+          <label className="nx-filters__search">
+            <span>{t.accountsSearchLabel}</span>
+            <input
+              className="nx-input-plain"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.searchPlaceholder}
+              data-testid="accounts-search"
+            />
+          </label>
+        </div>
+      </div>
+
+      {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
+      {!loading && filtered.length === 0 ? (
+        <p className="nx-lede" data-testid="accounts-empty">
+          {t.accountsEmpty}
+        </p>
+      ) : null}
+      {filtered.length > 0 ? (
+        <div className="nx-table-wrap">
+          <table className="nx-table" data-testid="accounts-table">
+            <thead>
+              <tr>
+                <th>{t.colAccount}</th>
+                <th>{t.colSegment}</th>
+                <th>{t.colChannel}</th>
+                <th>{t.colMrr}</th>
+                <th>{t.colHealth}</th>
+                <th>{t.colOwner}</th>
+                <th>{t.accountsContactEmail}</th>
+                <th>{t.ticketsColActions}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((row) => (
+                <tr key={row.id} data-testid={`account-row-${row.id}`}>
+                  <td>{row.name}</td>
+                  <td>
+                    {row.segment === "enterprise"
+                      ? t.segmentEnterprise
+                      : t.segmentSmb}
+                  </td>
+                  <td>
+                    {row.channel === "direct"
+                      ? t.channelDirect
+                      : t.channelPartner}
+                  </td>
+                  <td>{money(row.mrr_minor)}</td>
+                  <td data-health={row.health}>{healthLabel[row.health]}</td>
+                  <td>{row.owner}</td>
+                  <td>{row.primary_contact_email ?? "—"}</td>
+                  <td>
+                    <button
+                      type="button"
+                      className="nx-btn nx-btn-ghost"
+                      data-testid={`account-edit-${row.id}`}
+                      onClick={() => startEdit(row)}
+                    >
+                      {t.accountsEdit}
+                    </button>{" "}
+                    <button
+                      type="button"
+                      className="nx-btn nx-btn-ghost"
+                      data-testid={`account-delete-${row.id}`}
+                      onClick={() => void onDelete(row.id)}
+                    >
+                      {t.accountsDelete}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : null}
     </section>
   );

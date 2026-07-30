@@ -365,6 +365,31 @@ export type TicketDetail = {
   messages: TicketMessage[];
 };
 
+export type CxAccount = {
+  id: string;
+  tenant_id: string;
+  name: string;
+  segment: 'enterprise' | 'smb';
+  channel: 'direct' | 'partner';
+  mrr_minor: number;
+  owner: string;
+  touches: number;
+  primary_contact_email: string | null;
+  health: 'healthy' | 'watch' | 'risk';
+  created_at?: string;
+  updated_at?: string;
+};
+
+export type CxAccountInput = {
+  name: string;
+  segment: 'enterprise' | 'smb';
+  channel: 'direct' | 'partner';
+  mrr_minor: number;
+  owner: string;
+  touches?: number;
+  primary_contact_email?: string | null;
+};
+
 async function authTenant(): Promise<{ token: string; tenantId: string }> {
   const token = getAccessToken();
   const tenantId = getTenantId();
@@ -729,3 +754,153 @@ export async function ensureDemoTicketsForTenant(slug?: string | null): Promise<
 }
 
 export { analyticsBase, billingBase, coreBase, ticketIntelligenceBase, newCorrelationId, ssoHeaders };
+
+export async function fetchCxAccounts(): Promise<CxAccount[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/cx/accounts`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<CxAccount>(body);
+}
+
+export async function createCxAccount(input: CxAccountInput): Promise<CxAccount> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/cx/accounts`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & CxAccount;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updateCxAccount(
+  accountId: string,
+  patch: Partial<CxAccountInput>,
+): Promise<CxAccount> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/cx/accounts/${encodeURIComponent(accountId)}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(patch),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & CxAccount;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function deleteCxAccount(accountId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/cx/accounts/${encodeURIComponent(accountId)}`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok && res.status !== 204) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
+export function demoCxAccountsForSlug(slug?: string | null): CxAccountInput[] {
+  const partner = (slug ?? '').toLowerCase().includes('partner');
+  if (partner) {
+    return [
+      {
+        name: 'Canal Sul Distrib.',
+        segment: 'enterprise',
+        channel: 'partner',
+        mrr_minor: 2_850_000,
+        owner: 'Beatriz K.',
+        touches: 9,
+        primary_contact_email: 'ops@canalsul.example',
+      },
+      {
+        name: 'Loja Parceira 12',
+        segment: 'smb',
+        channel: 'partner',
+        mrr_minor: 540_000,
+        owner: 'Rafael T.',
+        touches: 4,
+        primary_contact_email: 'loja12@parceiro.example',
+      },
+    ];
+  }
+  return [
+    {
+      name: 'Aurora Retail',
+      segment: 'enterprise',
+      channel: 'direct',
+      mrr_minor: 4_280_000,
+      owner: 'Ana R.',
+      touches: 14,
+      primary_contact_email: 'cs@aurora.example',
+    },
+    {
+      name: 'Campo Verde Coop',
+      segment: 'smb',
+      channel: 'partner',
+      mrr_minor: 890_000,
+      owner: 'Luis M.',
+      touches: 6,
+      primary_contact_email: 'contato@campoverde.example',
+    },
+    {
+      name: 'Studio Pixel',
+      segment: 'smb',
+      channel: 'direct',
+      mrr_minor: 420_000,
+      owner: 'Carla P.',
+      touches: 2,
+      primary_contact_email: null,
+    },
+  ];
+}
+
+export async function ensureDemoCxAccountsForTenant(
+  slug?: string | null,
+): Promise<CxAccount[]> {
+  const tenantId = getTenantId();
+  if (!tenantId) {
+    throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
+  }
+  const flagKey = `nx-cx-seeded:${tenantId}`;
+  const flag =
+    typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(flagKey) : null;
+  if (flag === '1') return fetchCxAccounts();
+  if (flag === 'pending') {
+    await new Promise((r) => setTimeout(r, 400));
+    return fetchCxAccounts();
+  }
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.setItem(flagKey, 'pending');
+  }
+  try {
+    const existing = await fetchCxAccounts();
+    if (existing.length > 0) {
+      if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(flagKey, '1');
+      return existing;
+    }
+    for (const seed of demoCxAccountsForSlug(slug)) {
+      await createCxAccount(seed);
+    }
+    if (typeof sessionStorage !== 'undefined') sessionStorage.setItem(flagKey, '1');
+    return fetchCxAccounts();
+  } catch (err) {
+    if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(flagKey);
+    throw err;
+  }
+}
