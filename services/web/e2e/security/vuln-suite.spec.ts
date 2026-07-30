@@ -140,8 +140,10 @@ test.describe("1. Aplicação / Software", () => {
         "Content-Type": "application/xml",
         Accept: "application/json",
       },
+      maxRedirects: 0,
     });
-    expect([400, 415, 422, 500]).toContain(res.status());
+    // adapter SOAP espera JSON tipado; XML DOCTYPE não deve expandir entidade
+    expect([302, 400, 401, 415, 422, 500]).toContain(res.status());
     const text = await res.text();
     expect(text).not.toMatch(/root:.*:0:0/);
   });

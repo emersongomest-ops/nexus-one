@@ -14,7 +14,7 @@ if ! rg -n 'IntrospectGate|INTROSPECT_CIRCUIT_OPEN' services/ticket-intelligence
 else
   echo "OK: IntrospectGate"
 fi
-if ! rg -n 'Idempotency-Key|idempotencyCache' services/notification/src >/dev/null; then
+if ! rg -n 'Idempotency-Key|idempotency_key|idempotencyKey|findByIdempotency' services/notification/src >/dev/null; then
   echo "FAIL: idempotency notification ausente"
   fail=1
 else

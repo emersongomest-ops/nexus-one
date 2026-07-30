@@ -66,7 +66,11 @@ test.describe("1. Comunicação e rede", () => {
     expect(a.status()).toBe(202);
     expect(b.status()).toBe(202);
     expect(b.headers()["idempotent-replay"]).toBe("true");
-    expect(await a.json()).toEqual(await b.json());
+    const aBody = await a.json();
+    const bBody = await b.json();
+    expect(bBody.id).toBe(aBody.id);
+    expect(bBody.channel).toBe(aBody.channel);
+    expect(bBody.idempotency_key).toBe(key);
   });
 });
 

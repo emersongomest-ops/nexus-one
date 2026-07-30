@@ -26,3 +26,7 @@
 | 2026-07-29 | PHP runtime | Core/Billing: **nginx + php-fpm** (não `artisan serve`) p/ concorrência sob carga | MICRO_PERF / RNF-NX-004 |
 | 2026-07-29 | Introspect | Cache TTL + circuit breaker nos satélites Node (anti cascade) | MICRO_PERF cat.1/10 |
 | 2026-07-29 | APP_KEY lab | Defaults compose com 32 bytes válidos (aes-256); ver `.env.platform.example` | fix php-fpm |
+| 2026-07-29 | Auth default | `NEXUS_AUTH_MODE=introspect` no compose platform (dev só override) | ADR-NX-008 §5 |
+| 2026-07-29 | Notification | Outbox SQLite + Rabbit publish/consume (log sink); dual-write parcial | MICRO_PERF GAP |
+| 2026-07-29 | Scaffold CX/KI/AIG/WF | **docs-only** — fora do compose até RF; sem nanoservice vazio | ADR-NX-008 |
+| 2026-07-29 | Contratos | JSON Schema + Zod em `packages/contracts` (Pact formal ainda GAP) | MICRO_PERF |
