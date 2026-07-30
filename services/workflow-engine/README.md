@@ -3,8 +3,17 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-WF` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope · Reverb |
+| Stack | **Node (TS)** · Fastify |
 | Porta | `8006` |
-| Status | **Scaffold docs-only** — fora de `compose.platform.yaml` até RF (ver `docs/domains/INDEX.md`) |
+| Status | **Runtime** em `compose.platform.yaml` (`workflow-engine`) |
 
-SE/ENTÃO sem código. Execuções auditáveis + broadcast opcional em ops.
+SE/ENTÃO auditável (store in-memory no lab).
+
+## Endpoints
+
+| Método | Path | Auth |
+|--------|------|------|
+| GET | `/health` | público |
+| GET | `/api/v1/workflows/rules` | Bearer + tenant |
+| POST | `/api/v1/workflows/executions` | Bearer + tenant |
+| GET | `/api/v1/workflows/executions/:id` | Bearer + tenant |
