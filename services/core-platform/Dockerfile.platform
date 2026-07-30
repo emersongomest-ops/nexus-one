@@ -1,0 +1,27 @@
+# Core no compose.platform — nginx + php-fpm (concorrência sob carga).
+FROM sail-8.5/app
+
+WORKDIR /var/www/html
+USER root
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends nginx php8.5-fpm \
+  && rm -rf /var/lib/apt/lists/* \
+  && rm -f /etc/nginx/sites-enabled/default
+
+COPY . /var/www/html
+
+RUN mkdir -p \
+      storage/framework/cache/data \
+      storage/framework/sessions \
+      storage/framework/views \
+      storage/logs \
+      bootstrap/cache \
+  && chmod +x /var/www/html/docker/platform-entrypoint.sh \
+  && chown -R sail:sail /var/www/html/storage /var/www/html/bootstrap/cache \
+  && cp /var/www/html/docker/php-fpm-www.conf /etc/php/8.5/fpm/pool.d/www.conf \
+  && cp /var/www/html/docker/nginx-app.conf /etc/nginx/sites-available/nexus-core.conf \
+  && ln -sf /etc/nginx/sites-available/nexus-core.conf /etc/nginx/sites-enabled/nexus-core.conf
+
+ENTRYPOINT ["/bin/bash", "/var/www/html/docker/platform-entrypoint.sh"]
+EXPOSE 8001

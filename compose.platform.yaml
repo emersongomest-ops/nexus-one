@@ -1,22 +1,22 @@
-# Nexus One — plataforma (satélites + DBs + obs)
+# Nexus One — stack único do portfólio (Core + satélites + DBs + obs)
 # Uso:
 #   cp .env.platform.example .env.platform
 #   docker compose -f compose.platform.yaml --env-file .env.platform up -d --build
 # Obs:
 #   docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d
-# Core continua em services/core-platform/compose.yaml (:8001)
+#
+# Pare o Sail antigo se ainda estiver rodando (libera :8001 / :3307):
+#   cd services/core-platform && docker compose down
 
 name: nexus-platform
 
 networks:
   nexus:
     driver: bridge
-  # Core Sail (services/core-platform) — SSO introspect DNS: laravel.test:80
-  core_sail:
-    external: true
-    name: core-platform_sail
 
 volumes:
+  mysql_core:
+  redis_core:
   pg_ti:
   pg_billing:
   pg_analytics:
@@ -25,6 +25,74 @@ volumes:
   loki_data:
 
 services:
+  # --- Core (identity / SSO) ---
+  mysql-core:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_CORE_PASSWORD:-nexus}
+      MYSQL_ROOT_HOST: "%"
+      MYSQL_DATABASE: ${MYSQL_CORE_DATABASE:-nexus_core_platform}
+      MYSQL_USER: ${MYSQL_CORE_USER:-nexus}
+      MYSQL_PASSWORD: ${MYSQL_CORE_PASSWORD:-nexus}
+    ports:
+      - "${FORWARD_MYSQL_CORE:-3307}:3306"
+    volumes:
+      - mysql_core:/var/lib/mysql
+      - ./services/core-platform/docker/mysql/create-testing-database.sh:/docker-entrypoint-initdb.d/10-create-testing-database.sh:ro
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u${MYSQL_CORE_USER:-nexus}", "-p${MYSQL_CORE_PASSWORD:-nexus}"]
+      interval: 5s
+      retries: 15
+      start_period: 25s
+
+  redis-core:
+    image: redis:alpine
+    ports:
+      - "${FORWARD_REDIS_CORE:-6380}:6379"
+    volumes:
+      - redis_core:/data
+    networks: [nexus]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 10
+
+  core:
+    build:
+      context: ./services/core-platform
+      dockerfile: Dockerfile.platform
+    environment:
+      APP_NAME: Nexus Core Platform
+      APP_ENV: local
+      APP_DEBUG: "true"
+      APP_KEY: ${CORE_APP_KEY:-base64:YWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWFhYWE=}
+      APP_URL: http://localhost:8001
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:3002}
+      DB_CONNECTION: mysql
+      DB_HOST: mysql-core
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_CORE_DATABASE:-nexus_core_platform}
+      DB_USERNAME: ${MYSQL_CORE_USER:-nexus}
+      DB_PASSWORD: ${MYSQL_CORE_PASSWORD:-nexus}
+      SESSION_DRIVER: array
+      CACHE_STORE: array
+      QUEUE_CONNECTION: sync
+      REDIS_HOST: redis-core
+      REDIS_PORT: 6379
+      NEXUS_SERVICE: core-platform
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: debug
+    ports:
+      - "${FORWARD_CORE:-8001}:8001"
+      - "${FORWARD_REVERB:-8080}:8080"
+    depends_on:
+      mysql-core:
+        condition: service_healthy
+      redis-core:
+        condition: service_healthy
+    networks: [nexus]
+
   postgres-ti:
     image: postgres:16-alpine
     environment:
@@ -82,16 +150,16 @@ services:
       SERVICE_NAME: ticket-intelligence
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-ti:5432/ticket_intelligence
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
-      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       LOG_LEVEL: info
     ports:
       - "8003:8003"
     depends_on:
       postgres-ti:
         condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks: [nexus, core_sail]
+      core:
+        condition: service_started
+    networks: [nexus]
 
   billing:
     build:
@@ -101,7 +169,7 @@ services:
       APP_NAME: NexusBilling
       APP_ENV: local
       APP_DEBUG: "true"
-      APP_KEY: ${BILLING_APP_KEY:-base64:dGVtcG9yYXJ5LWJpbGxpbmcta2V5LTMyYnl0ZXMh}
+      APP_KEY: ${BILLING_APP_KEY:-base64:YmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmJiYmI=}
       APP_URL: http://localhost:8007
       DB_CONNECTION: pgsql
       DB_HOST: postgres-billing
@@ -111,7 +179,7 @@ services:
       DB_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
       NEXUS_SERVICE: billing
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
-      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       SESSION_DRIVER: array
       CACHE_STORE: array
       QUEUE_CONNECTION: sync
@@ -120,9 +188,9 @@ services:
     depends_on:
       postgres-billing:
         condition: service_healthy
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks: [nexus, core_sail]
+      core:
+        condition: service_started
+    networks: [nexus]
 
   analytics:
     build:
@@ -133,7 +201,7 @@ services:
       SERVICE_NAME: analytics
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-analytics:5432/analytics
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
-      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://laravel.test/api/v1/me}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       TICKET_INTELLIGENCE_URL: http://ticket-intelligence:8003
       BILLING_URL: http://billing:8007
       LOG_LEVEL: info
@@ -146,9 +214,9 @@ services:
         condition: service_started
       billing:
         condition: service_started
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
-    networks: [nexus, core_sail]
+      core:
+        condition: service_started
+    networks: [nexus]
 
   web:
     build:
@@ -167,6 +235,7 @@ services:
       - "${FORWARD_WEB:-3002}:3000"
     depends_on:
       - analytics
+      - core
     networks: [nexus]
 
   notification:
@@ -195,7 +264,6 @@ services:
     ports:
       - "${FORWARD_RABBITMQ:-5672}:5672"
       - "${FORWARD_RABBITMQ_UI:-15672}:15672"
-    # Named volume on Windows often breaks .erlang.cookie (eacces) — anonymous volume.
     volumes:
       - /var/lib/rabbitmq
     networks: [nexus]
@@ -205,7 +273,6 @@ services:
       retries: 15
       start_period: 40s
 
-  # --- profile: obs ---
   prometheus:
     profiles: [obs]
     image: prom/prometheus:v2.55.1

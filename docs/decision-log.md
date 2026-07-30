@@ -21,4 +21,8 @@
 | 2026-07-29 | DOM-BILL stack | `billing` = Laravel 13 + DB próprio; SSO via Core `/api/v1/me` (+ role) | ADR-NX-008 |
 | 2026-07-29 | DOM-AN stack | `analytics` = **Node (TS)** :8008; overview fora do Core; live via peers | ADR-NX-008 |
 | 2026-07-29 | Platform compose | `compose.platform.yaml` — satélites + PG×3 + Rabbit + obs profile; Node 24 LTS | Context7 + RNF-NX-005 |
+| 2026-07-29 | Core no mesmo compose | Portfólio: Core+MySQL+Redis entram em `compose.platform.yaml` (rede `nexus`); Sail isolado só debug | pedido usuário — um `up` |
 | 2026-07-29 | Neo4j | **Adiado** até fatia DOM-KI (vector/grafo); não bloqueia plataforma | custo ops |
+| 2026-07-29 | PHP runtime | Core/Billing: **nginx + php-fpm** (não `artisan serve`) p/ concorrência sob carga | MICRO_PERF / RNF-NX-004 |
+| 2026-07-29 | Introspect | Cache TTL + circuit breaker nos satélites Node (anti cascade) | MICRO_PERF cat.1/10 |
+| 2026-07-29 | APP_KEY lab | Defaults compose com 32 bytes válidos (aes-256); ver `.env.platform.example` | fix php-fpm |

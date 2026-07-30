@@ -1,22 +1,28 @@
-# Platform compose — satélites, DBs, obs, mensageria
+# Platform compose — stack único do portfólio (Core + satélites)
 
 ## Subir
 
 ```bash
 cd projects/nexus-one
+
+# Se o Sail antigo ainda estiver no ar (libera :8001 / :3307):
+cd services/core-platform && docker compose down && cd ../..
+
 cp .env.platform.example .env.platform
-# Core (já existente):
-#   cd services/core-platform && docker compose up -d
 docker compose -f compose.platform.yaml --env-file .env.platform up -d --build
 
-# Observability (Grafana :3001, Prometheus :9090, Loki :3100, Jaeger :16686)
+# Observability
 docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d
 ```
+
+Um único projeto Compose (`nexus-platform`). Core **não** usa mais `services/core-platform/compose.yaml` no fluxo do portfólio (Sail legado só se precisar debug isolado).
 
 ## Portas
 
 | Serviço | Host |
 |---------|------|
+| **core** | **8001** |
+| mysql-core / redis-core | 3307 / 6380 |
 | ticket-intelligence | 8003 |
 | billing | 8007 |
 | analytics | 8008 |
@@ -26,29 +32,25 @@ docker compose -f compose.platform.yaml --env-file .env.platform --profile obs u
 | RabbitMQ / UI | 5672 / 15672 |
 | Grafana / Prometheus / Loki / Jaeger | 3001 / 9090 / 3100 / 16686 |
 
-Node imagens: **24** LTS (Context7). Next 16: Node ≥20.9.
+Node imagens: **24** LTS. Next 16: Node ≥20.9.
 
-## SSO introspect (satélites → Core)
+## SSO introspect
 
-Satélites entram na rede externa `core-platform_sail` e usam:
+Na mesma rede `nexus`:
 
-`CORE_INTROSPECT_URL=http://laravel.test/api/v1/me`
-
-(`host.docker.internal:8001` costuma timeout no Docker Desktop Windows.)
-
-Billing: `php8.5-pgsql` via apt (imagem Sail sem `docker-php-ext-install`).
-
-## Auth modes
+`CORE_INTROSPECT_URL=http://core:8001/api/v1/me`
 
 | Mode | Quando |
 |------|--------|
-| `dev` (default compose) | Local Windows — Core Sail às vezes trava (`artisan serve` STAT=D no bind mount). Aceita Bearer + `X-User-Id` / `X-Tenant-Id`. |
-| `introspect` | SSO real — satélites na rede `core-platform_sail`, `CORE_INTROSPECT_URL=http://laravel.test/api/v1/me`. |
+| `dev` (default) | Local rápido / Core ainda aquecendo. Bearer + `X-User-Id` / `X-Tenant-Id`. |
+| `introspect` | SSO real contra o serviço `core` no mesmo compose. |
 
 ```bash
-NEXUS_AUTH_MODE=introspect docker compose -f compose.platform.yaml up -d ticket-intelligence billing analytics
+NEXUS_AUTH_MODE=introspect docker compose -f compose.platform.yaml up -d
 ```
+
+Billing: `php8.5-pgsql` via apt. Core: `Dockerfile.platform` (imagem, **sem** bind mount — evita `artisan` STAT=D no Docker Desktop Windows).
 
 ## Neo4j
 
-Adiado — ver decision-log (DOM-KI quando embeddings/grafo forem fatia).
+Adiado — decision-log (DOM-KI).
