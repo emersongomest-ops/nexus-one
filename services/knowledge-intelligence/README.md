@@ -3,10 +3,18 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-KI` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope · Reverb |
+| Stack | **Node (TS)** · Fastify |
 | Porta | `8004` |
-| Status | **Scaffold docs-only** — fora de `compose.platform.yaml` até RF; Neo4j adiado (ver `docs/domains/INDEX.md`) |
+| Status | **Runtime** em `compose.platform.yaml` (`knowledge-intelligence`) |
 
-Publish pipeline: chunk → embed → index → cache → IA.
+Index **in-memory** (Neo4j / embeddings **adiados**).
+
+## Endpoints
+
+| Método | Path | Auth |
+|--------|------|------|
+| GET | `/health` | público |
+| POST | `/api/v1/knowledge/documents` | Bearer + tenant |
+| GET | `/api/v1/knowledge/search?q=` | Bearer + tenant |
 
 Docs: `docs/` · `../../docs/domains/KNOWLEDGE_INTELLIGENCE.md`
