@@ -128,6 +128,17 @@ export type Messages = {
   ticketsLede: string;
   ticketsEmpty: string;
   ticketsLoadFail: string;
+  ticketsSubject: string;
+  ticketsSubjectPlaceholder: string;
+  ticketsCreate: string;
+  ticketsCreating: string;
+  ticketsCreateFail: string;
+  ticketsSlaBreach: string;
+  ticketsSlaFail: string;
+  ticketsColSubject: string;
+  ticketsColStatus: string;
+  ticketsColSla: string;
+  ticketsColActions: string;
   teamTitle: string;
   teamLede: string;
   teamInvite: string;
@@ -303,9 +314,21 @@ const ptBR: Messages = {
   accountsTitle: "Contas",
   accountsLede: "Carteira do tenant ativo — filtre por segmento, canal ou busca.",
   ticketsTitle: "Tickets",
-  ticketsLede: "Fila do Ticket Intelligence para o tenant ativo.",
+  ticketsLede:
+    "Abra e acompanhe chamados do tenant ativo. A fila Demo ≠ Partner — troque a organização na topbar.",
   ticketsEmpty: "Nenhum ticket neste tenant ainda.",
   ticketsLoadFail: "Falha ao carregar tickets.",
+  ticketsSubject: "Assunto",
+  ticketsSubjectPlaceholder: "Ex.: POS fora do ar",
+  ticketsCreate: "Abrir ticket",
+  ticketsCreating: "Abrindo…",
+  ticketsCreateFail: "Falha ao criar ticket.",
+  ticketsSlaBreach: "Marcar SLA breach",
+  ticketsSlaFail: "Falha ao marcar SLA breach.",
+  ticketsColSubject: "Assunto",
+  ticketsColStatus: "Status",
+  ticketsColSla: "SLA até",
+  ticketsColActions: "Ações",
   teamTitle: "Equipe",
   teamLede: "Memberships deste ambiente. Owner e admin convidam e alteram papéis.",
   teamInvite: "Convidar",
@@ -482,9 +505,21 @@ const en: Messages = {
   accountsTitle: "Accounts",
   accountsLede: "Portfolio for the active tenant — filter by segment, channel or search.",
   ticketsTitle: "Tickets",
-  ticketsLede: "Ticket Intelligence queue for the active tenant.",
+  ticketsLede:
+    "Open and track tickets for the active tenant. Demo ≠ Partner queues — switch org in the topbar.",
   ticketsEmpty: "No tickets for this tenant yet.",
   ticketsLoadFail: "Failed to load tickets.",
+  ticketsSubject: "Subject",
+  ticketsSubjectPlaceholder: "E.g. POS offline",
+  ticketsCreate: "Open ticket",
+  ticketsCreating: "Opening…",
+  ticketsCreateFail: "Failed to create ticket.",
+  ticketsSlaBreach: "Mark SLA breach",
+  ticketsSlaFail: "Failed to mark SLA breach.",
+  ticketsColSubject: "Subject",
+  ticketsColStatus: "Status",
+  ticketsColSla: "SLA due",
+  ticketsColActions: "Actions",
   teamTitle: "Team",
   teamLede: "Memberships for this environment. Owners and admins invite and change roles.",
   teamInvite: "Invite",
@@ -661,9 +696,21 @@ const es: Messages = {
   accountsTitle: "Cuentas",
   accountsLede: "Cartera del tenant activo — filtra por segmento, canal o búsqueda.",
   ticketsTitle: "Tickets",
-  ticketsLede: "Cola de Ticket Intelligence para el tenant activo.",
+  ticketsLede:
+    "Abre y sigue tickets del tenant activo. Cola Demo ≠ Partner — cambia la organización en la barra.",
   ticketsEmpty: "Aún no hay tickets en este tenant.",
   ticketsLoadFail: "Error al cargar tickets.",
+  ticketsSubject: "Asunto",
+  ticketsSubjectPlaceholder: "Ej.: POS fuera de línea",
+  ticketsCreate: "Abrir ticket",
+  ticketsCreating: "Abriendo…",
+  ticketsCreateFail: "Error al crear ticket.",
+  ticketsSlaBreach: "Marcar SLA breach",
+  ticketsSlaFail: "Error al marcar SLA breach.",
+  ticketsColSubject: "Asunto",
+  ticketsColStatus: "Estado",
+  ticketsColSla: "SLA hasta",
+  ticketsColActions: "Acciones",
   teamTitle: "Equipo",
   teamLede: "Memberships de este entorno. Owner y admin invitan y cambian roles.",
   teamInvite: "Invitar",

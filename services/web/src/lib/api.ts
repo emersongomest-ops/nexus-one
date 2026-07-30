@@ -336,6 +336,8 @@ export type TicketRow = {
   title?: string;
   status: string;
   created_at?: string;
+  sla_due_at?: string | null;
+  sla_breached_at?: string | null;
 };
 
 async function authTenant(): Promise<{ token: string; tenantId: string }> {
@@ -518,7 +520,7 @@ export async function subscribeToPlan(planId: string): Promise<BillingSubscripti
 
 export async function fetchTickets(): Promise<TicketRow[]> {
   const { token, tenantId } = await authTenant();
-  const res = await fetch(`${ticketIntelligenceBase()}/api/v1/tickets`, {
+  const res = await fetch(`/api/tickets`, {
     headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
   });
   const body = await parseJson(res);
@@ -526,6 +528,104 @@ export async function fetchTickets(): Promise<TicketRow[]> {
     throw new ApiError(res.status, body as ApiErrorBody);
   }
   return unwrapList<TicketRow>(body);
+}
+
+export async function createTicket(subject: string): Promise<TicketRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/tickets`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ subject }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function markTicketSlaBreach(ticketId: string): Promise<TicketRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/tickets/${encodeURIComponent(ticketId)}/sla-breach`,
+    {
+      method: 'POST',
+      headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    },
+  );
+  const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+/** Subjects distintos por tenant (RN-TI-001 demo operacional). */
+export function demoTicketSubjectsForSlug(slug?: string | null): string[] {
+  const partner = (slug ?? '').toLowerCase().includes('partner');
+  if (partner) {
+    return [
+      'Canal Sul — onboarding lento',
+      'Parceiro sem acesso ao portal',
+      'Disputa de comissão Q2',
+    ];
+  }
+  return [
+    'POS fora do ar — loja Aurora',
+    'Falha na emissão de boleto',
+    'Integração ERP timeout',
+  ];
+}
+
+/**
+ * Se a fila do tenant estiver vazia, cria tickets de exemplo (persistidos no TI).
+ * Idempotente por aba via sessionStorage.
+ */
+export async function ensureDemoTicketsForTenant(slug?: string | null): Promise<TicketRow[]> {
+  const tenantId = getTenantId();
+  if (!tenantId) {
+    throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
+  }
+  const flagKey = `nx-tickets-seeded:${tenantId}`;
+  const flag =
+    typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(flagKey) : null;
+
+  if (flag === '1') {
+    return fetchTickets();
+  }
+  if (flag === 'pending') {
+    await new Promise((r) => setTimeout(r, 400));
+    return fetchTickets();
+  }
+
+  if (typeof sessionStorage !== 'undefined') {
+    sessionStorage.setItem(flagKey, 'pending');
+  }
+
+  try {
+    const existing = await fetchTickets();
+    if (existing.length > 0) {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(flagKey, '1');
+      }
+      return existing;
+    }
+    for (const subject of demoTicketSubjectsForSlug(slug)) {
+      await createTicket(subject);
+    }
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.setItem(flagKey, '1');
+    }
+    return fetchTickets();
+  } catch (err) {
+    if (typeof sessionStorage !== 'undefined') {
+      sessionStorage.removeItem(flagKey);
+    }
+    throw err;
+  }
 }
 
 export { analyticsBase, billingBase, coreBase, ticketIntelligenceBase, newCorrelationId, ssoHeaders };
