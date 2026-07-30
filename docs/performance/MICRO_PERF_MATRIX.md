@@ -5,7 +5,7 @@ Runtime: `core` · `ti` · `billing` · `analytics` · `notification` · `web`.
 | # | Tema | AUTO | Adequação / GAP / N/A |
 |---|------|------|------------------------|
 | 1 | Comunicação/rede (latência, timeout, cascade, sync, CB, retry storm, idempotência) | load + adequacy | CB+cache introspect; timeout 2s; Idempotency-Key notification |
-| 2 | Consistência/dados (saga, dual-write, joins cross-DB) | DOC smoke | Saga/dual-write **GAP** (ainda skeleton Rabbit); DB-per-service OK |
+| 2 | Consistência/dados (saga, dual-write, joins cross-DB) | DOC smoke | Outbox+Rabbit notification **PARTIAL**; saga multi-serviço **GAP**; DB-per-service OK |
 | 3 | Operacional (obs, debug, deploy, orquestração, config) | correlation + `/metrics` | K8s/service mesh **N/A** lab; compose = orquestração |
 | 4 | Design/acoplamento (BC, monolito dist., circular) | compose depends_on acíclico | Bounded contexts via ADR-NX-008 |
 | 5 | Testes (integ, e2e, contract) | Playwright + load | Pact formal **GAP** |
