@@ -6,6 +6,8 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
+RUN chown -R node:node /app
+USER node
 ENV NODE_ENV=production
 EXPOSE 8008
 CMD ["npx", "tsx", "src/index.ts"]

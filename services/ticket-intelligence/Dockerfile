@@ -11,6 +11,8 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 
+RUN chown -R node:node /app
+USER node
 ENV NODE_ENV=production
 EXPOSE 8003
 CMD ["npx", "tsx", "src/index.ts"]

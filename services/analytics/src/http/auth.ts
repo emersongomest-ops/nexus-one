@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { IntrospectGate } from './resilience/introspectGate.js';
 
 export type AuthPrincipal = {
   userId: number;
@@ -43,6 +44,8 @@ async function resolveDev(request: FastifyRequest): Promise<AuthPrincipal> {
   return { userId, tenantId, role };
 }
 
+const introspectGate = new IntrospectGate();
+
 /** SSO: same Core Bearer — ADR-NX-008 §5 / SSO_SINGLE_LOGIN.md */
 async function resolveIntrospect(request: FastifyRequest): Promise<AuthPrincipal> {
   const url = request.server.config.coreIntrospectUrl;
@@ -58,47 +61,25 @@ async function resolveIntrospect(request: FastifyRequest): Promise<AuthPrincipal
     throw badRequest('X-Tenant-Id header required.', 'TENANT_REQUIRED');
   }
 
-  let response: Response;
   try {
-    response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        Authorization: auth,
-        'X-Tenant-Id': tenantId,
-        'X-Correlation-Id': request.correlationId,
-      },
-      signal: AbortSignal.timeout(5_000),
+    const result = await introspectGate.resolve({
+      url,
+      authorization: auth,
+      tenantId,
+      correlationId: request.correlationId,
     });
-  } catch {
-    const err = new Error('Core introspect unreachable.') as Error & {
-      statusCode: number;
-      code: string;
+    return {
+      userId: result.userId,
+      tenantId,
+      role: result.role,
     };
-    err.statusCode = 502;
-    err.code = 'INTROSPECT_UNREACHABLE';
-    throw err;
-  }
-
-  if (response.status === 401 || response.status === 403) {
+  } catch (e) {
+    const err = e as Error & { statusCode?: number; code?: string };
+    if (err.statusCode && err.code) {
+      throw err;
+    }
     throw unauthorized('Token rejected by Core introspect.', 'UNAUTHENTICATED');
   }
-  if (!response.ok) {
-    const err = new Error('Core introspect failed.') as Error & { statusCode: number; code: string };
-    err.statusCode = 502;
-    err.code = 'INTROSPECT_FAILED';
-    throw err;
-  }
-
-  const body = (await response.json()) as { user_id?: number; role?: string };
-  if (!body.user_id || !Number.isInteger(body.user_id)) {
-    throw unauthorized('Introspect payload missing user_id.', 'UNAUTHENTICATED');
-  }
-
-  return {
-    userId: body.user_id,
-    tenantId,
-    role: (body.role ?? 'member').toLowerCase(),
-  };
 }
 
 function isPublicPath(url: string): boolean {
@@ -118,4 +99,8 @@ export function registerAuth(app: FastifyInstance): void {
         ? await resolveIntrospect(request)
         : await resolveDev(request);
   });
+}
+
+export function __resetIntrospectGateForTests(): void {
+  introspectGate.invalidate();
 }
