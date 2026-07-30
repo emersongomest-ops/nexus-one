@@ -209,6 +209,7 @@ export default function LoginPage() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
+                  placeholder={t.passwordPlaceholder}
                   style={{ paddingRight: "3rem" }}
                 />
                 <button

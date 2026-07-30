@@ -1318,6 +1318,24 @@ a {
   margin-top: 0;
 }
 
+.nx-modal--legal {
+  z-index: 90;
+  /* Overlay leve: login/brand permanecem legíveis atrás (evita “tela branca”). */
+  background: color-mix(in oklab, var(--nx-ink) 28%, transparent);
+}
+
+.nx-modal__panel--legal {
+  width: min(100%, 32rem);
+  max-height: min(80vh, 36rem);
+  overflow: auto;
+  box-shadow: 0 24px 64px color-mix(in oklab, var(--nx-ink) 22%, transparent);
+}
+
+.nx-modal__panel--legal .nx-lede {
+  margin: 0.85rem 0 0;
+  white-space: pre-wrap;
+}
+
 .nx-main h1 {
   margin: 0;
   font-family: var(--font-sora), system-ui, sans-serif;
@@ -1418,8 +1436,14 @@ a {
   line-height: 1.45;
   color: var(--nx-ink);
 }
-.nx-privacy a {
+.nx-privacy a,
+.nx-privacy__link {
   color: var(--nx-signal-ink);
   text-decoration: underline;
   text-underline-offset: 0.15em;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  cursor: pointer;
 }

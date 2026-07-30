@@ -8,6 +8,7 @@ export type Messages = {
   emailLabel: string;
   emailPlaceholder: string;
   passwordLabel: string;
+  passwordPlaceholder: string;
   showPassword: string;
   hidePassword: string;
   continue: string;
@@ -109,6 +110,7 @@ export type Messages = {
   privacyBody: string;
   termsTitle: string;
   termsBody: string;
+  legalClose: string;
 };
 
 const ptBR: Messages = {
@@ -120,6 +122,7 @@ const ptBR: Messages = {
   emailLabel: "Email de trabalho",
   emailPlaceholder: "voce@empresa.com",
   passwordLabel: "Senha",
+  passwordPlaceholder: "Sua senha",
   showPassword: "Mostrar senha",
   hidePassword: "Ocultar senha",
   continue: "Continuar",
@@ -230,6 +233,7 @@ const ptBR: Messages = {
   termsTitle: "Termos de uso",
   termsBody:
     "Ambiente demo do Portfólio. Uso sujeito a membership ativa no tenant, ABAC deny-by-default (RN-AUTH-001) e ausência de regra de negócio no browser (RN-FE-001).",
+  legalClose: "Fechar",
 };
 
 const en: Messages = {
@@ -241,6 +245,7 @@ const en: Messages = {
   emailLabel: "Work email",
   emailPlaceholder: "you@company.com",
   passwordLabel: "Password",
+  passwordPlaceholder: "Your password",
   showPassword: "Show password",
   hidePassword: "Hide password",
   continue: "Continue",
@@ -351,6 +356,7 @@ const en: Messages = {
   termsTitle: "Terms of use",
   termsBody:
     "Portfolio demo environment. Use requires active tenant membership, ABAC deny-by-default (RN-AUTH-001) and no domain business rules in the browser (RN-FE-001).",
+  legalClose: "Close",
 };
 
 const es: Messages = {
@@ -362,6 +368,7 @@ const es: Messages = {
   emailLabel: "Email de trabajo",
   emailPlaceholder: "tu@empresa.com",
   passwordLabel: "Contraseña",
+  passwordPlaceholder: "Tu contraseña",
   showPassword: "Mostrar contraseña",
   hidePassword: "Ocultar contraseña",
   continue: "Continuar",
@@ -472,6 +479,7 @@ const es: Messages = {
   termsTitle: "Términos de uso",
   termsBody:
     "Entorno demo del Portafolio. El uso exige membership activa, ABAC deny-by-default (RN-AUTH-001) y cero reglas de negocio en el browser (RN-FE-001).",
+  legalClose: "Cerrar",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

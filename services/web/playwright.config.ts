@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.NEXUS_WEB_BASE ?? "http://localhost:3000";
+const baseURL = process.env.NEXUS_WEB_BASE ?? "http://localhost:3002";
 
 export default defineConfig({
   testDir: "./e2e",
