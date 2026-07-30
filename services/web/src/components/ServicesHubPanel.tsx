@@ -1,0 +1,189 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { usePrefs } from "@/components/PrefsProvider";
+import { getAccessToken, getTenantId } from "@/lib/session";
+import { SATELLITE_PROBES, newCorrelationId } from "@/lib/services";
+
+type ProbeResult = {
+  healthOk: boolean | null;
+  healthMs: number | null;
+  sampleOk: boolean | null;
+  sampleStatus: number | null;
+  sampleMs: number | null;
+  error: string | null;
+};
+
+const idle: ProbeResult = {
+  healthOk: null,
+  healthMs: null,
+  sampleOk: null,
+  sampleStatus: null,
+  sampleMs: null,
+  error: null,
+};
+
+export function ServicesHubPanel({ tenantId }: { tenantId: string | null }) {
+  const { t } = usePrefs();
+  const [results, setResults] = useState<Record<string, ProbeResult>>({});
+  const [running, setRunning] = useState(false);
+
+  const runProbes = useCallback(async () => {
+    setRunning(true);
+    const token = getAccessToken();
+    const tenant = tenantId ?? getTenantId();
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "X-Correlation-Id": newCorrelationId(),
+    };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    if (tenant) headers["X-Tenant-Id"] = tenant;
+
+    try {
+      const res = await fetch("/api/probes", { headers, cache: "no-store" });
+      const body = (await res.json()) as {
+        results?: Array<{
+          id: string;
+          healthOk: boolean;
+          healthMs: number | null;
+          sampleOk: boolean | null;
+          sampleStatus: number | null;
+          sampleMs: number | null;
+          error: string | null;
+        }>;
+        error?: string;
+      };
+
+      if (!res.ok || !body.results) {
+        setResults(
+          Object.fromEntries(
+            SATELLITE_PROBES.map((p) => [
+              p.id,
+              { ...idle, healthOk: false, error: body.error ?? `bff ${res.status}` },
+            ]),
+          ),
+        );
+        return;
+      }
+
+      const next: Record<string, ProbeResult> = {};
+      for (const row of body.results) {
+        next[row.id] = {
+          healthOk: row.healthOk,
+          healthMs: row.healthMs,
+          sampleOk: row.sampleOk,
+          sampleStatus: row.sampleStatus,
+          sampleMs: row.sampleMs,
+          error: row.error,
+        };
+      }
+      setResults(next);
+    } catch (err) {
+      setResults(
+        Object.fromEntries(
+          SATELLITE_PROBES.map((p) => [
+            p.id,
+            {
+              ...idle,
+              healthOk: false,
+              error: err instanceof Error ? err.message : "network",
+            },
+          ]),
+        ),
+      );
+    } finally {
+      setRunning(false);
+    }
+  }, [tenantId]);
+
+  useEffect(() => {
+    void runProbes();
+  }, [runProbes]);
+
+  return (
+    <section className="nx-services" data-testid="services-hub">
+      <div className="nx-dash-head">
+        <div>
+          <p className="nx-dash-badge">{t.servicesBadge}</p>
+          <h1>{t.servicesTitle}</h1>
+          <p className="nx-lede">{t.servicesLede}</p>
+        </div>
+        <div className="nx-dash-actions">
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            onClick={() => void runProbes()}
+            disabled={running}
+            data-testid="services-refresh"
+          >
+            {running ? t.servicesProbing : t.servicesRefresh}
+          </button>
+        </div>
+      </div>
+
+      <ul className="nx-services__grid">
+        {SATELLITE_PROBES.map((probe) => {
+          const row = results[probe.id] ?? idle;
+          const healthLabel =
+            row.healthOk === null
+              ? "…"
+              : row.healthOk
+                ? t.servicesHealthOk
+                : t.servicesHealthFail;
+          const sampleLabel =
+            !probe.samplePath
+              ? t.servicesSampleSkip
+              : row.sampleOk === null
+                ? "…"
+                : row.sampleOk
+                  ? t.servicesSampleOk
+                  : `${t.servicesSampleFail} (${row.sampleStatus ?? "—"})`;
+
+          return (
+            <li
+              key={probe.id}
+              className="nx-services__card"
+              data-testid={`service-${probe.id}`}
+              data-health={
+                row.healthOk === null ? "pending" : row.healthOk ? "ok" : "fail"
+              }
+              data-sample={
+                !probe.samplePath
+                  ? "skip"
+                  : row.sampleOk === null
+                    ? "pending"
+                    : row.sampleOk
+                      ? "ok"
+                      : "fail"
+              }
+            >
+              <div className="nx-services__card-head">
+                <h2>{probe.name}</h2>
+                <span className="nx-services__port">:{probe.port}</span>
+              </div>
+              <dl className="nx-services__meta">
+                <div>
+                  <dt>{t.servicesHealth}</dt>
+                  <dd data-ok={row.healthOk === true ? "true" : "false"}>
+                    {healthLabel}
+                    {row.healthMs != null ? ` · ${row.healthMs}ms` : ""}
+                  </dd>
+                </div>
+                <div>
+                  <dt>{t.servicesSample}</dt>
+                  <dd data-ok={row.sampleOk === true ? "true" : "false"}>
+                    {sampleLabel}
+                    {row.sampleMs != null ? ` · ${row.sampleMs}ms` : ""}
+                  </dd>
+                </div>
+              </dl>
+              {row.error ? (
+                <p className="nx-services__error">{row.error}</p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}

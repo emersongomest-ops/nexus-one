@@ -203,6 +203,18 @@ export function DashboardPanel() {
           <p className="nx-lede">{t.dashboardLede}</p>
         </div>
         <div className="nx-dash-actions">
+          <label className="nx-dash-period">
+            <span>{t.filterPeriod}</span>
+            <select
+              className="nx-select"
+              value={period}
+              onChange={(e) => setPeriod(e.target.value as Period)}
+            >
+              <option value="7">{t.period7}</option>
+              <option value="30">{t.period30}</option>
+              <option value="90">{t.period90}</option>
+            </select>
+          </label>
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
@@ -241,21 +253,6 @@ export function DashboardPanel() {
 
       {snap ? (
         <>
-          <div className="nx-dash-toolbar">
-            <label className="nx-dash-period">
-              <span>{t.filterPeriod}</span>
-              <select
-                className="nx-select"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value as Period)}
-              >
-                <option value="7">{t.period7}</option>
-                <option value="30">{t.period30}</option>
-                <option value="90">{t.period90}</option>
-              </select>
-            </label>
-          </div>
-
           <dl className="nx-kpi-strip">
             <div>
               <dt>{t.kpiRevenue}</dt>
@@ -321,7 +318,7 @@ export function DashboardPanel() {
                 </select>
               </label>
               <label className="nx-filters__search">
-                <span>{t.searchPlaceholder}</span>
+                <span className="nx-sr-only">{t.searchPlaceholder}</span>
                 <input
                   className="nx-input-plain"
                   value={query}

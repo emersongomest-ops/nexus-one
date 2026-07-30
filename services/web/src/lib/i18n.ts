@@ -39,6 +39,7 @@ export type Messages = {
   resetInvalidToken: string;
   navDashboard: string;
   navSession: string;
+  navServices: string;
   leave: string;
   tenantLabel: string;
   tenantSwitchHint: string;
@@ -115,6 +116,18 @@ export type Messages = {
   legalClose: string;
   footerTagline: string;
   footerNavLabel: string;
+  servicesBadge: string;
+  servicesTitle: string;
+  servicesLede: string;
+  servicesRefresh: string;
+  servicesProbing: string;
+  servicesHealth: string;
+  servicesSample: string;
+  servicesHealthOk: string;
+  servicesHealthFail: string;
+  servicesSampleOk: string;
+  servicesSampleFail: string;
+  servicesSampleSkip: string;
 };
 
 const ptBR: Messages = {
@@ -160,6 +173,7 @@ const ptBR: Messages = {
   resetInvalidToken: "Link de redefinição inválido ou expirado. Solicite outro.",
   navDashboard: "Dashboard",
   navSession: "Sessão",
+  navServices: "Serviços",
   leave: "Sair",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Trocar organização",
@@ -243,6 +257,19 @@ const ptBR: Messages = {
   legalClose: "Fechar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal e políticas",
+  servicesBadge: "SSO multi-serviço",
+  servicesTitle: "Serviços",
+  servicesLede:
+    "Health + amostra autenticada com o Bearer e tenant ativos. Troque o tenant na topbar e atualize.",
+  servicesRefresh: "Testar de novo",
+  servicesProbing: "Testando…",
+  servicesHealth: "Health",
+  servicesSample: "Amostra SSO",
+  servicesHealthOk: "ok",
+  servicesHealthFail: "falha",
+  servicesSampleOk: "ok",
+  servicesSampleFail: "falha",
+  servicesSampleSkip: "sem amostra",
 };
 
 const en: Messages = {
@@ -288,6 +315,7 @@ const en: Messages = {
   resetInvalidToken: "This reset link is invalid or expired. Request a new one.",
   navDashboard: "Dashboard",
   navSession: "Session",
+  navServices: "Services",
   leave: "Sign out",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Switch organization",
@@ -371,6 +399,19 @@ const en: Messages = {
   legalClose: "Close",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal & policies",
+  servicesBadge: "Multi-service SSO",
+  servicesTitle: "Services",
+  servicesLede:
+    "Health + authenticated sample with the active Bearer and tenant. Switch tenant in the topbar and refresh.",
+  servicesRefresh: "Test again",
+  servicesProbing: "Testing…",
+  servicesHealth: "Health",
+  servicesSample: "SSO sample",
+  servicesHealthOk: "ok",
+  servicesHealthFail: "fail",
+  servicesSampleOk: "ok",
+  servicesSampleFail: "fail",
+  servicesSampleSkip: "no sample",
 };
 
 const es: Messages = {
@@ -416,6 +457,7 @@ const es: Messages = {
   resetInvalidToken: "El enlace de restablecimiento no es válido o expiró. Solicite otro.",
   navDashboard: "Dashboard",
   navSession: "Sesión",
+  navServices: "Servicios",
   leave: "Salir",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Cambiar organización",
@@ -499,6 +541,19 @@ const es: Messages = {
   legalClose: "Cerrar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal y políticas",
+  servicesBadge: "SSO multi-servicio",
+  servicesTitle: "Servicios",
+  servicesLede:
+    "Health + muestra autenticada con el Bearer y tenant activos. Cambia el tenant en la topbar y actualiza.",
+  servicesRefresh: "Probar de nuevo",
+  servicesProbing: "Probando…",
+  servicesHealth: "Health",
+  servicesSample: "Muestra SSO",
+  servicesHealthOk: "ok",
+  servicesHealthFail: "fallo",
+  servicesSampleOk: "ok",
+  servicesSampleFail: "fallo",
+  servicesSampleSkip: "sin muestra",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

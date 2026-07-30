@@ -3,9 +3,11 @@
 import { Suspense, useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
+import { BrandMesh } from "@/components/BrandMesh";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
+import { ServicesHubPanel } from "@/components/ServicesHubPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
 import { ApiError, fetchMe, logout, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
@@ -24,7 +26,7 @@ type Me = {
   name: string;
   service: string;
 };
-type Tab = "dashboard" | "session";
+type Tab = "dashboard" | "services" | "session";
 
 export default function WorkspacePage() {
   const router = useRouter();
@@ -145,17 +147,23 @@ export default function WorkspacePage() {
 
   return (
     <div className="nx-shell nx-fade">
+      <div className="nx-shell__atmosphere" aria-hidden>
+        <div className="nx-shell__noise" />
+        <div className="nx-shell__glow" />
+        <BrandMesh className="nx-shell__mesh" />
+      </div>
       <header className="nx-topbar">
         <div className="nx-topbar-left">
           <p className="nx-topbar-brand">
             <span className="nx-topbar-brand__mark" aria-hidden />
-            Nexus One
+            Nexus <span>One</span>
           </p>
           <nav className="nx-nav" aria-label="Workspace">
             <button
               type="button"
               className="nx-nav__item"
               data-active={tab === "dashboard"}
+              data-testid="nav-dashboard"
               onClick={() => setTab("dashboard")}
             >
               {t.navDashboard}
@@ -163,7 +171,17 @@ export default function WorkspacePage() {
             <button
               type="button"
               className="nx-nav__item"
+              data-active={tab === "services"}
+              data-testid="nav-services"
+              onClick={() => setTab("services")}
+            >
+              {t.navServices}
+            </button>
+            <button
+              type="button"
+              className="nx-nav__item"
               data-active={tab === "session"}
+              data-testid="nav-session"
               onClick={() => setTab("session")}
             >
               {t.navSession}
@@ -173,12 +191,13 @@ export default function WorkspacePage() {
         <div className="nx-topbar-actions">
           <PrefsControls compact />
           {tenants.length > 0 ? (
-            <label className="nx-tenant-switch">
+            <label className="nx-tenant-switch nx-tenant-switch--bar">
               <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
               <select
                 className="nx-select"
                 value={tenantId ?? ""}
                 aria-label={t.tenantSwitchHint}
+                data-testid="tenant-switch"
                 onChange={(e) => switchTenant(e.target.value)}
               >
                 {tenants.map((row) => (
@@ -201,10 +220,15 @@ export default function WorkspacePage() {
       </header>
 
       <main className="nx-main nx-main--wide nx-rise" key={tenantId ?? reloadKey}>
+        <div className="nx-main__frame">
         {tab === "dashboard" ? <DashboardPanel /> : null}
+        {tab === "services" ? (
+          <ServicesHubPanel tenantId={tenantId} />
+        ) : null}
 
         {tab === "session" ? (
-          <>
+          <section className="nx-session">
+            <p className="nx-dash-badge">{t.navSession}</p>
             <h1>{t.workspaceTitle}</h1>
             <p className="nx-lede">{t.workspaceLede}</p>
 
@@ -276,8 +300,9 @@ export default function WorkspacePage() {
             ) : !error ? (
               <p className="nx-loading">{t.loadingContext}</p>
             ) : null}
-          </>
+          </section>
         ) : null}
+        </div>
       </main>
 
       <Suspense fallback={null}>

@@ -19,6 +19,8 @@ const localeLabels: Record<Locale, string> = {
   es: "ES",
 };
 
+type PrefKey = "locale" | "theme" | "currency" | null;
+
 function themeLabel(
   mode: ThemeMode,
   t: { themeLight: string; themeDark: string; themeMixed: string },
@@ -58,7 +60,6 @@ function FlagIcon({ kind }: { kind: Locale | CurrencyCode }) {
       </svg>
     );
   }
-  // EUR
   return (
     <svg className="nx-flag" viewBox="0 0 20 14" aria-hidden>
       <rect width="20" height="14" fill="#003399" />
@@ -101,6 +102,7 @@ function PrefMenu({
   rootRef,
   onClose,
   wide = false,
+  testId,
 }: {
   label: string;
   trigger: ReactNode;
@@ -111,6 +113,7 @@ function PrefMenu({
   rootRef: React.RefObject<HTMLDivElement | null>;
   onClose?: () => void;
   wide?: boolean;
+  testId?: string;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -139,8 +142,13 @@ function PrefMenu({
 
   return (
     <div
-      className={wide ? "nx-prefs__group nx-pref-menu nx-pref-menu--wide" : "nx-prefs__group nx-pref-menu"}
+      className={
+        wide
+          ? "nx-prefs__group nx-pref-menu nx-pref-menu--wide"
+          : "nx-prefs__group nx-pref-menu"
+      }
       ref={rootRef}
+      data-testid={testId}
     >
       <span className="nx-prefs__label" id={`${listId}-label`}>
         {label}
@@ -152,6 +160,7 @@ function PrefMenu({
         aria-expanded={open}
         aria-controls={listId}
         aria-labelledby={`${listId}-label`}
+        data-testid={testId ? `${testId}-trigger` : undefined}
         onClick={() => {
           setOpen(!open);
           if (open) onClose?.();
@@ -165,6 +174,7 @@ function PrefMenu({
           className="nx-pref-menu__list"
           role="listbox"
           aria-labelledby={`${listId}-label`}
+          data-testid={testId ? `${testId}-list` : undefined}
         >
           {children}
         </ul>
@@ -173,9 +183,14 @@ function PrefMenu({
   );
 }
 
-function ThemePicker() {
+function ThemePicker({
+  open,
+  setOpen,
+}: {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+}) {
   const { theme, setTheme, t } = usePrefs();
-  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
@@ -187,6 +202,7 @@ function ThemePicker() {
       listId={listId}
       rootRef={rootRef}
       wide
+      testId="pref-theme"
       onClose={() => applyTheme(theme)}
       trigger={
         <>
@@ -203,6 +219,7 @@ function ThemePicker() {
             aria-selected={theme === mode}
             className="nx-pref-option"
             data-active={theme === mode}
+            data-theme={mode}
             onMouseEnter={() => applyTheme(mode)}
             onFocus={() => applyTheme(mode)}
             onMouseLeave={() => applyTheme(theme)}
@@ -224,9 +241,14 @@ function ThemePicker() {
   );
 }
 
-function LocalePicker() {
+function LocalePicker({
+  open,
+  setOpen,
+}: {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+}) {
   const { locale, setLocale, t } = usePrefs();
-  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
@@ -237,6 +259,7 @@ function LocalePicker() {
       setOpen={setOpen}
       listId={listId}
       rootRef={rootRef}
+      testId="pref-locale"
       trigger={
         <>
           <FlagIcon kind={locale} />
@@ -266,9 +289,14 @@ function LocalePicker() {
   );
 }
 
-function CurrencyPicker() {
+function CurrencyPicker({
+  open,
+  setOpen,
+}: {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+}) {
   const { currency, setCurrency, t } = usePrefs();
-  const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
@@ -279,6 +307,7 @@ function CurrencyPicker() {
       setOpen={setOpen}
       listId={listId}
       rootRef={rootRef}
+      testId="pref-currency"
       trigger={
         <>
           <FlagIcon kind={currency} />
@@ -309,11 +338,18 @@ function CurrencyPicker() {
 }
 
 export function PrefsControls({ compact = false }: { compact?: boolean }) {
+  const [openMenu, setOpenMenu] = useState<PrefKey>(null);
+
+  const bind = (key: Exclude<PrefKey, null>) => ({
+    open: openMenu === key,
+    setOpen: (v: boolean) => setOpenMenu(v ? key : null),
+  });
+
   return (
     <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
-      <LocalePicker />
-      <ThemePicker />
-      <CurrencyPicker />
+      <LocalePicker {...bind("locale")} />
+      <ThemePicker {...bind("theme")} />
+      <CurrencyPicker {...bind("currency")} />
     </div>
   );
 }
