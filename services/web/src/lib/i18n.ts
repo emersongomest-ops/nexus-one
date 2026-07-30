@@ -194,6 +194,8 @@ export type Messages = {
   ticketsOpen: string;
   ticketsExport: string;
   ticketsDetailHint: string;
+  ticketsProperties: string;
+  ticketsConversation: string;
   ticketsThread: string;
   ticketsThreadEmpty: string;
   ticketsReply: string;
@@ -228,6 +230,14 @@ export type Messages = {
   accountSave: string;
   accountSaving: string;
   accountSaved: string;
+  accountPasswordTitle: string;
+  accountPasswordCurrent: string;
+  accountPasswordNew: string;
+  accountPasswordConfirm: string;
+  accountPasswordSave: string;
+  accountPasswordSaving: string;
+  accountPasswordSaved: string;
+  accountPasswordFail: string;
   accountAdvanced: string;
   kpiSubscription: string;
   servicesBadge: string;
@@ -454,6 +464,8 @@ const ptBR: Messages = {
   ticketsOpen: "Abrir",
   ticketsExport: "Exportar CSV",
   ticketsDetailHint: "Selecione um ticket na lista para ver descrição e responder.",
+  ticketsProperties: "Propriedades",
+  ticketsConversation: "Conversa",
   ticketsThread: "Respostas",
   ticketsThreadEmpty: "Ainda não há respostas neste chamado.",
   ticketsReply: "Responder",
@@ -490,6 +502,14 @@ const ptBR: Messages = {
   accountSave: "Salvar nome",
   accountSaving: "Salvando…",
   accountSaved: "Nome atualizado.",
+  accountPasswordTitle: "Trocar senha",
+  accountPasswordCurrent: "Senha atual",
+  accountPasswordNew: "Nova senha",
+  accountPasswordConfirm: "Confirmar nova senha",
+  accountPasswordSave: "Atualizar senha",
+  accountPasswordSaving: "Atualizando…",
+  accountPasswordSaved: "Senha atualizada.",
+  accountPasswordFail: "Não foi possível atualizar a senha.",
   accountAdvanced: "Avançado",
   kpiSubscription: "Assinatura",
   servicesBadge: "Diagnóstico SSO",
@@ -717,6 +737,8 @@ const en: Messages = {
   ticketsOpen: "Open",
   ticketsExport: "Export CSV",
   ticketsDetailHint: "Select a ticket in the list to view description and reply.",
+  ticketsProperties: "Properties",
+  ticketsConversation: "Conversation",
   ticketsThread: "Replies",
   ticketsThreadEmpty: "No replies on this ticket yet.",
   ticketsReply: "Reply",
@@ -753,6 +775,14 @@ const en: Messages = {
   accountSave: "Save name",
   accountSaving: "Saving…",
   accountSaved: "Name updated.",
+  accountPasswordTitle: "Change password",
+  accountPasswordCurrent: "Current password",
+  accountPasswordNew: "New password",
+  accountPasswordConfirm: "Confirm new password",
+  accountPasswordSave: "Update password",
+  accountPasswordSaving: "Updating…",
+  accountPasswordSaved: "Password updated.",
+  accountPasswordFail: "Could not update password.",
   accountAdvanced: "Advanced",
   kpiSubscription: "Subscription",
   servicesBadge: "SSO diagnostics",
@@ -980,6 +1010,8 @@ const es: Messages = {
   ticketsOpen: "Abrir",
   ticketsExport: "Exportar CSV",
   ticketsDetailHint: "Selecciona un ticket de la lista para ver descripción y responder.",
+  ticketsProperties: "Propiedades",
+  ticketsConversation: "Conversación",
   ticketsThread: "Respuestas",
   ticketsThreadEmpty: "Aún no hay respuestas en este ticket.",
   ticketsReply: "Responder",
@@ -1016,6 +1048,14 @@ const es: Messages = {
   accountSave: "Guardar nombre",
   accountSaving: "Guardando…",
   accountSaved: "Nombre actualizado.",
+  accountPasswordTitle: "Cambiar contraseña",
+  accountPasswordCurrent: "Contraseña actual",
+  accountPasswordNew: "Nueva contraseña",
+  accountPasswordConfirm: "Confirmar nueva contraseña",
+  accountPasswordSave: "Actualizar contraseña",
+  accountPasswordSaving: "Actualizando…",
+  accountPasswordSaved: "Contraseña actualizada.",
+  accountPasswordFail: "No se pudo actualizar la contraseña.",
   accountAdvanced: "Avanzado",
   kpiSubscription: "Suscripción",
   servicesBadge: "Diagnóstico SSO",

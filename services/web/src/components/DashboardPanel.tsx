@@ -212,18 +212,6 @@ export function DashboardPanel() {
           </p>
         </div>
         <div className="nx-dash-actions">
-          <label className="nx-dash-period">
-            <span>{t.filterPeriod}</span>
-            <select
-              className="nx-select"
-              value={period}
-              onChange={(e) => setPeriod(e.target.value as Period)}
-            >
-              <option value="7">{t.period7}</option>
-              <option value="30">{t.period30}</option>
-              <option value="90">{t.period90}</option>
-            </select>
-          </label>
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
@@ -310,6 +298,19 @@ export function DashboardPanel() {
           <div className="nx-table-toolbar">
             <h2 className="nx-table-toolbar__title">{t.tableTitle}</h2>
             <div className="nx-filters">
+              <label>
+                <span>{t.filterPeriod}</span>
+                <select
+                  className="nx-select"
+                  value={period}
+                  onChange={(e) => setPeriod(e.target.value as Period)}
+                  data-testid="dash-period"
+                >
+                  <option value="7">{t.period7}</option>
+                  <option value="30">{t.period30}</option>
+                  <option value="90">{t.period90}</option>
+                </select>
+              </label>
               <label>
                 <span>{t.filterSegment}</span>
                 <select

@@ -42,7 +42,7 @@ test.describe("ticket desk", () => {
     await page.getByTestId("ticket-create").click();
 
     await expect(page.getByText(unique).first()).toBeVisible({ timeout: 30_000 });
-    await page.getByRole("button", { name: "Abrir" }).first().click();
+    await page.getByTestId("ticket-subject-cell").filter({ hasText: unique }).click();
     await expect(page.getByTestId("ticket-detail-description")).toContainText(
       "Detalhe operacional",
       { timeout: 30_000 },

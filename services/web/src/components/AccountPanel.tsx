@@ -2,7 +2,13 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
-import { ApiError, fetchMe, updateMe, canManageTenant } from "@/lib/api";
+import {
+  ApiError,
+  canManageTenant,
+  changePassword,
+  fetchMe,
+  updateMe,
+} from "@/lib/api";
 
 export function AccountPanel({
   onOpenDiagnostics,
@@ -19,6 +25,10 @@ export function AccountPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordPending, setPasswordPending] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,6 +65,28 @@ export function AccountPanel({
       setError(err instanceof ApiError ? err.message : t.workspaceLoadFail);
     } finally {
       setPending(false);
+    }
+  }
+
+  async function onChangePassword(e: FormEvent) {
+    e.preventDefault();
+    setPasswordPending(true);
+    setNotice(null);
+    setError(null);
+    try {
+      await changePassword({
+        current_password: currentPassword,
+        password: newPassword,
+        password_confirmation: confirmPassword,
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      setNotice(t.accountPasswordSaved);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.accountPasswordFail);
+    } finally {
+      setPasswordPending(false);
     }
   }
 
@@ -108,6 +140,61 @@ export function AccountPanel({
           {pending ? t.accountSaving : t.accountSave}
         </button>
       </form>
+
+      <form
+        className="nx-account-form nx-account-form--password"
+        onSubmit={onChangePassword}
+        data-testid="account-password-form"
+      >
+        <h2 className="nx-account-form__title">{t.accountPasswordTitle}</h2>
+        <label className="nx-field">
+          <span>{t.accountPasswordCurrent}</span>
+          <input
+            className="nx-input-plain"
+            type="password"
+            required
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+            data-testid="account-password-current"
+          />
+        </label>
+        <label className="nx-field">
+          <span>{t.accountPasswordNew}</span>
+          <input
+            className="nx-input-plain"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={newPassword}
+            onChange={(e) => setNewPassword(e.target.value)}
+            data-testid="account-password-new"
+          />
+        </label>
+        <label className="nx-field">
+          <span>{t.accountPasswordConfirm}</span>
+          <input
+            className="nx-input-plain"
+            type="password"
+            required
+            minLength={8}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            data-testid="account-password-confirm"
+          />
+        </label>
+        <button
+          type="submit"
+          className="nx-btn nx-btn-primary"
+          disabled={passwordPending}
+          data-testid="account-password-save"
+        >
+          {passwordPending ? t.accountPasswordSaving : t.accountPasswordSave}
+        </button>
+      </form>
+
       {canManageTenant(role) && onOpenDiagnostics ? (
         <p style={{ marginTop: "1.25rem" }}>
           <button

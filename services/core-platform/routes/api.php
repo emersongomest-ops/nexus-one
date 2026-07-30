@@ -7,7 +7,9 @@ use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
+use App\Http\Requests\Profile\ChangePasswordRequest;
 use App\Http\Requests\Profile\UpdateProfileRequest;
+use Illuminate\Support\Facades\Hash;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Support\Facades\Route;
 
@@ -69,6 +71,18 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'service' => config('nexus.service'),
             ]);
         })->middleware('throttle:30,1');
+
+        Route::patch('/v1/me/password', function (ChangePasswordRequest $request) {
+            $user = $request->user();
+            $user->forceFill([
+                'password' => Hash::make($request->string('password')->toString()),
+            ])->save();
+
+            return response()->json([
+                'ok' => true,
+                'message' => 'Password updated.',
+            ]);
+        })->middleware('throttle:10,1');
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])

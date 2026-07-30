@@ -462,6 +462,25 @@ export async function updateMe(name: string): Promise<{
   };
 }
 
+export async function changePassword(input: {
+  current_password: string;
+  password: string;
+  password_confirmation: string;
+}): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/me/password`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
 export async function fetchMemberships(): Promise<MembershipRow[]> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`${coreBase()}/api/v1/memberships`, {
