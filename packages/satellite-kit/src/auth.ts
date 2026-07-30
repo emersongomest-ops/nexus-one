@@ -1,0 +1,110 @@
+import type { FastifyInstance, FastifyRequest } from 'fastify';
+import { IntrospectGate } from './introspectGate.js';
+
+export type AuthPrincipal = {
+  userId: number;
+  tenantId: string;
+  role: string;
+};
+
+export type SatelliteAuthConfig = {
+  serviceName: string;
+  authMode: 'dev' | 'introspect';
+  coreIntrospectUrl: string | null;
+};
+
+declare module 'fastify' {
+  interface FastifyRequest {
+    principal?: AuthPrincipal;
+  }
+}
+
+function unauthorized(message: string, code: string) {
+  const err = new Error(message) as Error & { statusCode: number; code: string };
+  err.statusCode = 401;
+  err.code = code;
+  return err;
+}
+
+function badRequest(message: string, code: string) {
+  const err = new Error(message) as Error & { statusCode: number; code: string };
+  err.statusCode = 400;
+  err.code = code;
+  return err;
+}
+
+async function resolveDev(request: FastifyRequest): Promise<AuthPrincipal> {
+  const auth = request.headers.authorization;
+  if (!auth?.startsWith('Bearer ') || auth.slice(7).trim() === '') {
+    throw unauthorized('Bearer token required.', 'UNAUTHENTICATED');
+  }
+  const tenantId = (request.headers['x-tenant-id'] as string | undefined)?.trim();
+  if (!tenantId) {
+    throw badRequest('X-Tenant-Id header required.', 'TENANT_REQUIRED');
+  }
+  const userId = Number((request.headers['x-user-id'] as string | undefined)?.trim());
+  if (!Number.isInteger(userId) || userId < 1) {
+    throw unauthorized('X-User-Id required in NEXUS_AUTH_MODE=dev.', 'UNAUTHENTICATED');
+  }
+  const role = ((request.headers['x-tenant-role'] as string | undefined) ?? 'member').toLowerCase();
+  return { userId, tenantId, role };
+}
+
+const introspectGate = new IntrospectGate();
+
+async function resolveIntrospect(
+  request: FastifyRequest,
+  config: SatelliteAuthConfig,
+): Promise<AuthPrincipal> {
+  const url = config.coreIntrospectUrl;
+  if (!url) {
+    throw unauthorized('CORE_INTROSPECT_URL not configured.', 'AUTH_MISCONFIGURED');
+  }
+  const auth = request.headers.authorization;
+  if (!auth?.startsWith('Bearer ')) {
+    throw unauthorized('Bearer token required.', 'UNAUTHENTICATED');
+  }
+  const tenantId = (request.headers['x-tenant-id'] as string | undefined)?.trim();
+  if (!tenantId) {
+    throw badRequest('X-Tenant-Id header required.', 'TENANT_REQUIRED');
+  }
+
+  try {
+    const result = await introspectGate.resolve({
+      url,
+      authorization: auth,
+      tenantId,
+      correlationId: request.correlationId,
+    });
+    return { userId: result.userId, tenantId, role: result.role };
+  } catch (e) {
+    const err = e as Error & { statusCode?: number; code?: string };
+    if (err.statusCode && err.code) {
+      throw err;
+    }
+    throw unauthorized('Token rejected by Core introspect.', 'UNAUTHENTICATED');
+  }
+}
+
+function isPublicPath(url: string): boolean {
+  const path = url.split('?')[0] ?? url;
+  return path === '/health' || path === '/up' || path === '/metrics';
+}
+
+export function registerAuth(app: FastifyInstance, config: SatelliteAuthConfig): void {
+  app.decorateRequest('principal', undefined);
+
+  app.addHook('preHandler', async (request) => {
+    if (isPublicPath(request.url)) {
+      return;
+    }
+    request.principal =
+      config.authMode === 'introspect'
+        ? await resolveIntrospect(request, config)
+        : await resolveDev(request);
+  });
+}
+
+export function __resetIntrospectGateForTests(): void {
+  introspectGate.invalidate();
+}
