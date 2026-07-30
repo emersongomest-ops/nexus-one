@@ -185,6 +185,35 @@ describe('ticket-intelligence API', () => {
     expect(res.json().error).toBe('TICKET_CLOSED');
   });
 
+  it('PATCH updates ticket status to closed and reopen', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Status flow' },
+    });
+    const id = created.json().id as string;
+
+    const closed = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+      payload: { status: 'closed' },
+    });
+    expect(closed.statusCode).toBe(200);
+    expect(closed.json()).toMatchObject({ status: 'closed' });
+
+    const reopened = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+      payload: { status: 'open' },
+    });
+    expect(reopened.statusCode).toBe(200);
+    expect(reopened.json()).toMatchObject({ status: 'open', sla_breached_at: null });
+  });
+
   it('requires auth on ticket routes', async () => {
     app = await makeApp();
     const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });

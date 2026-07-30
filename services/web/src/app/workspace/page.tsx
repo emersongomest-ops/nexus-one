@@ -134,10 +134,10 @@ export default function WorkspacePage() {
   }, [router, tenantId, reloadKey, t]);
 
   useEffect(() => {
-    if (tab === "diagnostics" && !canManageTenant(role)) {
-      setTab("dashboard");
-    }
-    if (tab === "team" && !canManageTenant(role)) {
+    if (
+      (tab === "diagnostics" || tab === "team" || tab === "billing") &&
+      !canManageTenant(role)
+    ) {
       setTab("dashboard");
     }
   }, [tab, role]);
@@ -164,7 +164,7 @@ export default function WorkspacePage() {
                 ["accounts", t.navAccounts],
                 ["tickets", t.navTickets],
                 ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
-                ["billing", t.navBilling],
+                ...(showAdmin ? ([["billing", t.navBilling]] as const) : []),
                 ["account", t.navAccount],
                 ...(showAdmin
                   ? ([["diagnostics", t.navDiagnostics]] as const)

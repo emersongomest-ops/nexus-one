@@ -58,7 +58,9 @@ test.describe("MVP product workspace", () => {
 
     await page.getByTestId("nav-team").click();
     await expect(page.getByTestId("team-panel")).toBeVisible();
+    await page.getByTestId("team-invite-open").click();
     await expect(page.getByTestId("team-invite-email")).toBeVisible();
+    await expect(page.getByTestId("team-invite-password")).toBeVisible();
 
     await page.getByTestId("nav-billing").click();
     await expect(page.getByTestId("billing-panel")).toBeVisible();

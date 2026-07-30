@@ -29,6 +29,8 @@ test.describe("ticket desk", () => {
 
     await page.getByTestId("nav-tickets").click();
     await expect(page.getByTestId("tickets-panel")).toBeVisible();
+    await page.getByTestId("tickets-new").click();
+    await expect(page.getByTestId("ticket-create-modal")).toBeVisible();
     await expect(page.getByTestId("ticket-description")).toBeVisible();
     await expect(page.getByTestId("ticket-theme")).toBeVisible();
     await expect(page.getByTestId("tickets-table")).toBeVisible({ timeout: 45_000 });

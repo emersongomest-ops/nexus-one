@@ -1,15 +1,19 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
+  canUseAiAssist,
   createTicket,
   ensureDemoTicketsForTenant,
   fetchTicketDetail,
   fetchTickets,
   markTicketSlaBreach,
   replyToTicket,
+  suggestTicketReply,
+  updateTicketStatus,
   type TicketMessage,
   type TicketRow,
   type TicketTheme,
@@ -72,19 +76,22 @@ export function TicketsPanel() {
   const [description, setDescription] = useState("");
   const [theme, setTheme] = useState<TicketTheme>("general");
   const [composeOpen, setComposeOpen] = useState(false);
-  const [statusFilter, setStatusFilter] = useState<"all" | (typeof STATUSES)[number]>(
-    "all",
-  );
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | (typeof STATUSES)[number]
+  >("all");
   const [themeFilter, setThemeFilter] = useState<"all" | TicketTheme>("all");
   const [query, setQuery] = useState("");
   const [pending, setPending] = useState(false);
   const [slaPending, setSlaPending] = useState<string | null>(null);
+  const [statusPending, setStatusPending] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<TicketRow | null>(null);
   const [messages, setMessages] = useState<TicketMessage[]>([]);
   const [reply, setReply] = useState("");
   const [replyPending, setReplyPending] = useState(false);
+  const [aiPending, setAiPending] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const showAi = canUseAiAssist();
 
   const themeLabel = (value: string) => {
     const map: Record<string, string> = {
@@ -219,6 +226,20 @@ export function TicketsPanel() {
     }
   }
 
+  async function onStatusChange(next: (typeof STATUSES)[number]) {
+    if (!selectedId || !detail) return;
+    setStatusPending(true);
+    try {
+      const updated = await updateTicketStatus(selectedId, next);
+      setDetail(updated);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+    } finally {
+      setStatusPending(false);
+    }
+  }
+
   async function onReply(e: FormEvent) {
     e.preventDefault();
     if (!selectedId || !reply.trim()) return;
@@ -232,6 +253,25 @@ export function TicketsPanel() {
       setError(err instanceof ApiError ? err.message : t.ticketsReplyFail);
     } finally {
       setReplyPending(false);
+    }
+  }
+
+  async function onAiSuggest() {
+    if (!detail) return;
+    setAiPending(true);
+    try {
+      const prompt = [
+        `Assunto: ${detail.subject ?? ""}`,
+        `Tema: ${detail.theme ?? "general"}`,
+        `Status: ${detail.status}`,
+        `Descrição: ${detail.description ?? ""}`,
+      ].join("\n");
+      const completion = await suggestTicketReply(prompt);
+      setReply(completion.answer);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsAiFail);
+    } finally {
+      setAiPending(false);
     }
   }
 
@@ -326,23 +366,14 @@ export function TicketsPanel() {
         </p>
       </div>
 
-      <details
-        className="nx-ticket-compose"
+      <NxModal
         open={composeOpen}
-        onToggle={(e) => {
-          const next = (e.target as HTMLDetailsElement).open;
-          setComposeOpen(next);
-          if (!next) {
-            setSubject("");
-            setDescription("");
-            setTheme("general");
-          }
-        }}
-        data-testid="ticket-create-compose"
+        title={t.ticketsComposeTitle}
+        onClose={resetCompose}
+        testId="ticket-create-modal"
       >
-        <summary>{t.ticketsComposeTitle}</summary>
         <form
-          className="nx-ticket-compose__body"
+          className="nx-modal-form"
           onSubmit={onCreate}
           data-testid="ticket-create-form"
         >
@@ -407,7 +438,7 @@ export function TicketsPanel() {
             </button>
           </div>
         </form>
-      </details>
+      </NxModal>
 
       <div className="nx-ticket-desk">
         <div className="nx-ticket-desk__list">
@@ -488,6 +519,26 @@ export function TicketsPanel() {
                   {statusLabel(detail.status)}
                 </p>
               </header>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsColStatus}</span>
+                <select
+                  className="nx-select"
+                  value={detail.status}
+                  disabled={statusPending}
+                  data-testid="ticket-status-select"
+                  onChange={(e) =>
+                    void onStatusChange(
+                      e.target.value as (typeof STATUSES)[number],
+                    )
+                  }
+                >
+                  {STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {statusLabel(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <div className="nx-ticket-detail__body">
                 <h3>{t.ticketsDescription}</h3>
                 <p data-testid="ticket-detail-description">
@@ -539,14 +590,30 @@ export function TicketsPanel() {
                       data-testid="ticket-reply"
                     />
                   </label>
-                  <button
-                    type="submit"
-                    className="nx-btn nx-btn-primary"
-                    disabled={replyPending}
-                    data-testid="ticket-reply-send"
-                  >
-                    {replyPending ? t.ticketsReplying : t.ticketsReplySend}
-                  </button>
+                  <div className="nx-ticket-compose__actions">
+                    {showAi ? (
+                      <button
+                        type="button"
+                        className="nx-btn nx-btn-ghost"
+                        disabled={aiPending}
+                        data-testid="ticket-ai-suggest"
+                        onClick={() => void onAiSuggest()}
+                      >
+                        {aiPending ? t.ticketsAiSuggesting : t.ticketsAiSuggest}
+                      </button>
+                    ) : null}
+                    <button
+                      type="submit"
+                      className="nx-btn nx-btn-primary"
+                      disabled={replyPending}
+                      data-testid="ticket-reply-send"
+                    >
+                      {replyPending ? t.ticketsReplying : t.ticketsReplySend}
+                    </button>
+                  </div>
+                  {showAi ? (
+                    <p className="nx-lede nx-lede--soft">{t.ticketsAiStubNote}</p>
+                  ) : null}
                 </form>
               </div>
               <p className="nx-lede nx-lede--soft">{t.ticketsRealtimeNote}</p>

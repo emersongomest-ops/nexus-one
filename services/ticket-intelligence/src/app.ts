@@ -2,6 +2,7 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Logger } from 'pino';
 import { CreateTicketAction } from './application/createTicket.js';
 import { MarkTicketSlaBreachedAction } from './application/markSlaBreached.js';
+import { UpdateTicketStatusAction } from './application/updateTicketStatus.js';
 import type { AppConfig } from './config.js';
 import { openTicketStore } from './db/openStore.js';
 import type { TicketStore } from './db/ticketStore.js';
@@ -37,6 +38,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   const events = new DomainEvents(options.logger, metrics);
   const createTicket = new CreateTicketAction(tickets, metrics);
   const markSlaBreached = new MarkTicketSlaBreachedAction(tickets, events);
+  const updateStatus = new UpdateTicketStatusAction(tickets);
 
   const app = Fastify({
     loggerInstance: options.logger,
@@ -103,6 +105,7 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     tickets,
     createTicket,
     markSlaBreached,
+    updateStatus,
   });
 
   app.addHook('onClose', async () => {

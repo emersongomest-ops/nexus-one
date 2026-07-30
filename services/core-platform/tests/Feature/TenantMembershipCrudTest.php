@@ -73,16 +73,18 @@ final class TenantMembershipCrudTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'newhire@example.com',
                 'role' => 'member',
+                'password' => 'SecretPass1!',
+                'password_confirmation' => 'SecretPass1!',
             ])
             ->assertCreated()
             ->assertJsonPath('email', 'newhire@example.com')
             ->assertJsonPath('role', 'member')
-            ->assertJsonPath('status', 'invited');
+            ->assertJsonPath('status', 'active');
 
         $this->assertDatabaseHas('users', ['email' => 'newhire@example.com']);
         $this->assertDatabaseHas('tenant_memberships', [
             'tenant_id' => $tenant->id,
-            'status' => MembershipStatus::Invited->value,
+            'status' => MembershipStatus::Active->value,
             'role' => MembershipRole::Member->value,
         ]);
 
@@ -98,6 +100,8 @@ final class TenantMembershipCrudTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => $owner->email,
                 'role' => 'admin',
+                'password' => 'SecretPass1!',
+                'password_confirmation' => 'SecretPass1!',
             ])
             ->assertStatus(409)
             ->assertJsonPath('error', 'MEMBERSHIP_EXISTS');

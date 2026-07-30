@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
+  canMutateAccounts,
   createCxAccount,
   deleteCxAccount,
   ensureDemoCxAccountsForTenant,
@@ -77,6 +79,7 @@ export function AccountsPanel() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [composeOpen, setComposeOpen] = useState(false);
   const [pending, setPending] = useState(false);
+  const canMutate = canMutateAccounts();
 
   const activeSlug = () => {
     const id = getTenantId();
@@ -210,16 +213,23 @@ export function AccountsPanel() {
           >
             {t.accountsExport}
           </button>
-          <button
-            type="button"
-            className="nx-btn nx-btn-primary"
-            data-testid="accounts-new"
-            onClick={startCreate}
-          >
-            {t.accountsCreateTitle}
-          </button>
+          {canMutate ? (
+            <button
+              type="button"
+              className="nx-btn nx-btn-primary"
+              data-testid="accounts-new"
+              onClick={startCreate}
+            >
+              {t.accountsCreateTitle}
+            </button>
+          ) : null}
         </div>
       </div>
+      {!canMutate ? (
+        <p className="nx-lede nx-lede--soft" data-testid="accounts-readonly">
+          {t.accountsReadOnlyNote}
+        </p>
+      ) : null}
       {error ? (
         <p className="nx-error" role="alert">
           {error}
@@ -310,7 +320,7 @@ export function AccountsPanel() {
                 <th>{t.colHealth}</th>
                 <th>{t.colOwner}</th>
                 <th>{t.accountsContactEmail}</th>
-                <th>{t.ticketsColActions}</th>
+                <th>{canMutate ? t.ticketsColActions : null}</th>
               </tr>
             </thead>
             <tbody>
@@ -332,22 +342,26 @@ export function AccountsPanel() {
                   <td>{row.owner}</td>
                   <td>{row.primary_contact_email ?? "—"}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="nx-btn nx-btn-ghost"
-                      data-testid={`account-edit-${row.id}`}
-                      onClick={() => startEdit(row)}
-                    >
-                      {t.accountsEdit}
-                    </button>{" "}
-                    <button
-                      type="button"
-                      className="nx-btn nx-btn-ghost"
-                      data-testid={`account-delete-${row.id}`}
-                      onClick={() => void onDelete(row.id)}
-                    >
-                      {t.accountsDelete}
-                    </button>
+                    {canMutate ? (
+                      <>
+                        <button
+                          type="button"
+                          className="nx-btn nx-btn-ghost"
+                          data-testid={`account-edit-${row.id}`}
+                          onClick={() => startEdit(row)}
+                        >
+                          {t.accountsEdit}
+                        </button>{" "}
+                        <button
+                          type="button"
+                          className="nx-btn nx-btn-ghost"
+                          data-testid={`account-delete-${row.id}`}
+                          onClick={() => void onDelete(row.id)}
+                        >
+                          {t.accountsDelete}
+                        </button>
+                      </>
+                    ) : null}
                   </td>
                 </tr>
               ))}
@@ -356,24 +370,14 @@ export function AccountsPanel() {
         </div>
       ) : null}
 
-      <details
-        className="nx-ticket-compose"
-        open={composeOpen}
-        onToggle={(e) => {
-          const next = (e.target as HTMLDetailsElement).open;
-          setComposeOpen(next);
-          if (!next) {
-            setEditingId(null);
-            setForm(emptyForm);
-          }
-        }}
-        data-testid="account-form-compose"
+      <NxModal
+        open={composeOpen && canMutate}
+        title={editingId ? t.accountsEditTitle : t.accountsCreateTitle}
+        onClose={resetForm}
+        testId="account-form-modal"
       >
-        <summary>
-          {editingId ? t.accountsEditTitle : t.accountsCreateTitle}
-        </summary>
         <form
-          className="nx-ticket-compose__body"
+          className="nx-modal-form"
           onSubmit={onSubmit}
           data-testid="account-form"
         >
@@ -503,7 +507,7 @@ export function AccountsPanel() {
             </button>
           </div>
         </form>
-      </details>
+      </NxModal>
     </section>
   );
 }

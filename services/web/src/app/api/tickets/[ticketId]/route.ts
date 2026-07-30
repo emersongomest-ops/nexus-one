@@ -37,3 +37,23 @@ export async function GET(req: NextRequest, context: RouteContext) {
     headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
   });
 }
+
+export async function PATCH(req: NextRequest, context: RouteContext) {
+  const { ticketId } = await context.params;
+  const base = ticketIntelligenceBase().replace(/\/$/, "");
+  const payload = await req.text();
+  const res = await fetch(
+    `${base}/api/v1/tickets/${encodeURIComponent(ticketId)}`,
+    {
+      method: "PATCH",
+      headers: upstreamHeaders(req),
+      body: payload,
+      cache: "no-store",
+    },
+  );
+  const body = await res.text();
+  return new NextResponse(body, {
+    status: res.status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}

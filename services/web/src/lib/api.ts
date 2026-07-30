@@ -25,6 +25,20 @@ export function canManageTenant(role?: string | null): boolean {
   return r === 'owner' || r === 'admin';
 }
 
+/** CRM mutations (create/edit/delete accounts) — HQ only. */
+export function canMutateAccounts(role?: string | null): boolean {
+  return canManageTenant(role);
+}
+
+/** AI assist on tickets — HQ operators (owner/admin). */
+export function canUseAiAssist(role?: string | null): boolean {
+  return canManageTenant(role);
+}
+
+export function isPartnerTenantSlug(slug?: string | null): boolean {
+  return (slug ?? '').toLowerCase().includes('partner');
+}
+
 export type ApiErrorBody = {
   message?: string;
   error?: string;
@@ -463,6 +477,8 @@ export async function fetchMemberships(): Promise<MembershipRow[]> {
 export async function inviteMembership(input: {
   email: string;
   role: string;
+  password: string;
+  password_confirmation: string;
 }): Promise<MembershipRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`${coreBase()}/api/v1/memberships`, {
@@ -648,6 +664,52 @@ export async function markTicketSlaBreach(ticketId: string): Promise<TicketRow> 
   );
   const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
   if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updateTicketStatus(
+  ticketId: string,
+  status: 'open' | 'sla_breached' | 'closed',
+): Promise<TicketRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ status }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export type AiCompletion = {
+  answer: string;
+  provider: string;
+  prompt_id: string;
+};
+
+export async function suggestTicketReply(prompt: string): Promise<AiCompletion> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/ai/completions', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt,
+      prompt_id: 'nx.tickets.suggest_reply',
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & AiCompletion;
+  if (!res.ok || !body.answer) {
     throw new ApiError(res.status, body);
   }
   return body;

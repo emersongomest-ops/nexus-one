@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
@@ -19,8 +20,11 @@ export function TeamPanel() {
   const [rows, setRows] = useState<MembershipRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [role, setRole] = useState<string>("member");
   const [pending, setPending] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
   const manage = canManageTenant();
 
   const reload = useCallback(async () => {
@@ -46,12 +50,29 @@ export function TeamPanel() {
     void reload();
   }, [reload]);
 
+  function closeModal() {
+    setModalOpen(false);
+    setEmail("");
+    setPassword("");
+    setPasswordConfirm("");
+    setRole("member");
+  }
+
   async function onInvite(e: FormEvent) {
     e.preventDefault();
+    if (password !== passwordConfirm) {
+      setError(t.teamLoadFail);
+      return;
+    }
     setPending(true);
     try {
-      await inviteMembership({ email: email.trim(), role });
-      setEmail("");
+      await inviteMembership({
+        email: email.trim(),
+        role,
+        password,
+        password_confirmation: passwordConfirm,
+      });
+      closeModal();
       await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.teamLoadFail);
@@ -73,6 +94,14 @@ export function TeamPanel() {
             <p className="nx-panel-meta">
               {t.resultsCount.replace("{n}", String(rows.length))}
             </p>
+            <button
+              type="button"
+              className="nx-btn nx-btn-primary"
+              data-testid="team-invite-open"
+              onClick={() => setModalOpen(true)}
+            >
+              {t.teamInvite}
+            </button>
           </div>
         ) : null}
       </div>
@@ -81,52 +110,7 @@ export function TeamPanel() {
           {error}
         </p>
       ) : null}
-      {manage ? (
-        <details className="nx-ticket-compose" data-testid="team-invite-compose">
-          <summary>{t.teamInvite}</summary>
-          <form
-            className="nx-ticket-compose__body nx-team-invite"
-            onSubmit={onInvite}
-          >
-            <label>
-              <span>{t.teamEmail}</span>
-              <input
-                className="nx-input-plain"
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                data-testid="team-invite-email"
-              />
-            </label>
-            <label>
-              <span>{t.teamRole}</span>
-              <select
-                className="nx-select"
-                value={role}
-                onChange={(e) => setRole(e.target.value)}
-                data-testid="team-invite-role"
-              >
-                {ROLES.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <div className="nx-ticket-compose__actions">
-              <button
-                type="submit"
-                className="nx-btn nx-btn-primary"
-                disabled={pending}
-                data-testid="team-invite-submit"
-              >
-                {pending ? t.teamInviting : t.teamInvite}
-              </button>
-            </div>
-          </form>
-        </details>
-      ) : null}
+
       {rows.length > 0 ? (
         <div className="nx-table-wrap">
           <table className="nx-table" data-testid="team-table">
@@ -151,11 +135,15 @@ export function TeamPanel() {
                         value={row.role}
                         aria-label={`${t.teamRole} ${row.email ?? row.id}`}
                         onChange={(e) => {
-                          void updateMembership(row.id, { role: e.target.value }).then(
+                          void updateMembership(row.id, {
+                            role: e.target.value,
+                          }).then(
                             reload,
                             (err: unknown) =>
                               setError(
-                                err instanceof ApiError ? err.message : t.teamLoadFail,
+                                err instanceof ApiError
+                                  ? err.message
+                                  : t.teamLoadFail,
                               ),
                           );
                         }}
@@ -177,10 +165,14 @@ export function TeamPanel() {
                         type="button"
                         className="nx-btn nx-btn-ghost"
                         onClick={() => {
-                          void revokeMembership(row.id).then(reload, (err: unknown) =>
-                            setError(
-                              err instanceof ApiError ? err.message : t.teamLoadFail,
-                            ),
+                          void revokeMembership(row.id).then(
+                            reload,
+                            (err: unknown) =>
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : t.teamLoadFail,
+                              ),
                           );
                         }}
                       >
@@ -194,6 +186,85 @@ export function TeamPanel() {
           </table>
         </div>
       ) : null}
+
+      <NxModal
+        open={modalOpen}
+        title={t.teamInvite}
+        onClose={closeModal}
+        testId="team-invite-modal"
+      >
+        <form className="nx-modal-form" onSubmit={onInvite}>
+          <label>
+            <span>{t.teamEmail}</span>
+            <input
+              className="nx-input-plain"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              data-testid="team-invite-email"
+            />
+          </label>
+          <label>
+            <span>{t.teamRole}</span>
+            <select
+              className="nx-select"
+              value={role}
+              onChange={(e) => setRole(e.target.value)}
+              data-testid="team-invite-role"
+            >
+              {ROLES.map((r) => (
+                <option key={r} value={r}>
+                  {r}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            <span>{t.teamPassword}</span>
+            <input
+              className="nx-input-plain"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              data-testid="team-invite-password"
+            />
+          </label>
+          <label>
+            <span>{t.teamPasswordConfirm}</span>
+            <input
+              className="nx-input-plain"
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={passwordConfirm}
+              onChange={(e) => setPasswordConfirm(e.target.value)}
+              data-testid="team-invite-password-confirm"
+            />
+          </label>
+          <div className="nx-ticket-compose__actions">
+            <button
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending}
+              data-testid="team-invite-submit"
+            >
+              {pending ? t.teamInviting : t.teamInvite}
+            </button>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={closeModal}
+            >
+              {t.accountsCancel}
+            </button>
+          </div>
+        </form>
+      </NxModal>
     </section>
   );
 }

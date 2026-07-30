@@ -50,6 +50,7 @@ final class TenantMembershipController extends Controller
                 tenantId: $tenant->id,
                 email: $request->string('email')->toString(),
                 role: MembershipRole::from($request->string('role')->toString()),
+                password: $request->string('password')->toString(),
             );
         } catch (MembershipAlreadyExistsException $e) {
             return response()->json([

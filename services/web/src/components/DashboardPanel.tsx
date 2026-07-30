@@ -2,7 +2,8 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
-import { ApiError, fetchAnalyticsOverview } from "@/lib/api";
+import { ApiError, fetchAnalyticsOverview, isPartnerTenantSlug } from "@/lib/api";
+import { getTenantId, getTenants } from "@/lib/session";
 import {
   accountsToCsv,
   filterAccounts,
@@ -194,13 +195,21 @@ export function DashboardPanel() {
     risk: t.healthRisk,
   } as const;
 
+  const activeSlug = getTenants().find((row) => row.id === getTenantId())?.slug;
+  const partnerPersona = isPartnerTenantSlug(activeSlug);
+
   return (
     <section className="nx-dash">
       <div className="nx-dash-head">
         <div>
-          <p className="nx-dash-badge">{t.demoBadge}</p>
+          <p className="nx-dash-badge">
+            {partnerPersona ? t.personaAgentBadge : t.personaHqBadge}
+          </p>
           <h1>{t.dashboardTitle}</h1>
           <p className="nx-lede">{t.dashboardLede}</p>
+          <p className="nx-lede nx-lede--soft" data-testid="persona-lede">
+            {partnerPersona ? t.personaAgentLede : t.personaHqLede}
+          </p>
         </div>
         <div className="nx-dash-actions">
           <label className="nx-dash-period">

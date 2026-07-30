@@ -15,7 +15,8 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Invite user to tenant (RN-CORE-005). O(1) user lookup + O(1) membership upsert check.
+ * Invite / provision user on tenant (RN-CORE-005).
+ * With password → active membership (login imediato). Without → invited + random password.
  */
 final class InviteTenantMemberAction
 {
@@ -23,8 +24,10 @@ final class InviteTenantMemberAction
         string $tenantId,
         string $email,
         MembershipRole $role,
+        ?string $password = null,
     ): TenantMembership {
         $email = Str::lower(trim($email));
+        $activate = is_string($password) && $password !== '';
 
         $user = User::query()->where('email', $email)->first();
 
@@ -32,9 +35,15 @@ final class InviteTenantMemberAction
             $user = User::query()->create([
                 'name' => Str::before($email, '@') ?: 'invited',
                 'email' => $email,
-                'password' => Hash::make(Str::password(32)),
+                'password' => Hash::make($activate ? $password : Str::password(32)),
             ]);
+        } elseif ($activate) {
+            $user->forceFill([
+                'password' => Hash::make($password),
+            ])->save();
         }
+
+        $status = $activate ? MembershipStatus::Active : MembershipStatus::Invited;
 
         $existing = TenantMembership::query()
             ->withoutGlobalScope(BelongsToTenantScope::class)
@@ -48,7 +57,7 @@ final class InviteTenantMemberAction
 
         if ($existing !== null) {
             $existing->role = $role;
-            $existing->status = MembershipStatus::Invited;
+            $existing->status = $status;
             $existing->save();
             $membership = $existing->fresh(['user:id,name,email']) ?? $existing;
         } else {
@@ -56,7 +65,7 @@ final class InviteTenantMemberAction
                 'tenant_id' => $tenantId,
                 'user_id' => $user->id,
                 'role' => $role,
-                'status' => MembershipStatus::Invited,
+                'status' => $status,
             ]);
             $membership->load('user:id,name,email');
         }

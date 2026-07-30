@@ -14,6 +14,11 @@ const PROMPT_REGISTRY = [
     version: '1',
     description: 'Assistente genérico com guardrail de citação',
   },
+  {
+    id: 'nx.tickets.suggest_reply',
+    version: '1',
+    description: 'Sugestão de resposta operacional para ticket (CS)',
+  },
 ] as const;
 
 const completionBody = z.object({
@@ -47,6 +52,20 @@ export function registerAiRoutes(app: FastifyInstance, metrics: MetricsRegistry)
 
     metrics.incDomainOp();
 
+    const answer =
+      promptMeta.id === 'nx.tickets.suggest_reply'
+        ? [
+            'Olá — obrigado pelo contato.',
+            '',
+            'Entendi o contexto do chamado e já priorizei a análise no tenant ativo.',
+            'Enquanto validamos, pode confirmar: horário do incidente, impacto (usuários/loja) e se há workaround?',
+            '',
+            'Assim que tivermos o diagnóstico, atualizo este ticket com próximos passos.',
+            '',
+            `[stub · trecho do prompt: ${prompt.slice(0, 120)}]`,
+          ].join('\n')
+        : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
+
     return {
       id: randomUUID(),
       conversation_id: conversation_id ?? randomUUID(),
@@ -54,13 +73,22 @@ export function registerAiRoutes(app: FastifyInstance, metrics: MetricsRegistry)
       model: 'stub-v1',
       prompt_id: promptMeta.id,
       prompt_version: promptMeta.version,
-      answer: `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`,
-      confidence: 0.42,
+      answer,
+      confidence: promptMeta.id === 'nx.tickets.suggest_reply' ? 0.55 : 0.42,
       citations: [
         {
-          source: 'policy://tenant/financial',
-          title: 'Política financeira (stub)',
-          excerpt: 'Respostas financeiras exigem citação de playbook.',
+          source:
+            promptMeta.id === 'nx.tickets.suggest_reply'
+              ? 'policy://tenant/cs-desk'
+              : 'policy://tenant/financial',
+          title:
+            promptMeta.id === 'nx.tickets.suggest_reply'
+              ? 'Playbook CS desk (stub)'
+              : 'Política financeira (stub)',
+          excerpt:
+            promptMeta.id === 'nx.tickets.suggest_reply'
+              ? 'Sugestões de resposta devem ser revisadas por humano antes do envio.'
+              : 'Respostas financeiras exigem citação de playbook.',
         },
       ],
       correlation_id: request.correlationId,

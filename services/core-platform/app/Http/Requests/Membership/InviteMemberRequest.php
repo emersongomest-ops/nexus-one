@@ -7,6 +7,7 @@ namespace App\Http\Requests\Membership;
 use App\Domain\Shared\MembershipRole;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 
 final class InviteMemberRequest extends FormRequest
 {
@@ -23,6 +24,8 @@ final class InviteMemberRequest extends FormRequest
         return [
             'email' => ['required', 'email', 'max:255'],
             'role' => ['required', 'string', Rule::enum(MembershipRole::class)],
+            'password' => ['required', 'string', 'confirmed', Password::defaults()],
+            'password_confirmation' => ['required', 'string'],
         ];
     }
 }

@@ -32,8 +32,9 @@ class DatabaseSeeder extends Seeder
             $demoAttrs,
         );
 
+        // HQ master on Demo; common agent on Partner (persona switch via tenant).
         $this->upsertMembership($primary->id, (int) $user->id, MembershipRole::Owner);
-        $this->upsertMembership($secondary->id, (int) $user->id, MembershipRole::Admin);
+        $this->upsertMembership($secondary->id, (int) $user->id, MembershipRole::Member);
 
         $memberAttrs = User::factory()->state([
             'name' => 'Partner Member',

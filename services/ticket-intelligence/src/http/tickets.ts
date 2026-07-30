@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { CreateTicketAction } from '../application/createTicket.js';
 import type { MarkTicketSlaBreachedAction } from '../application/markSlaBreached.js';
+import type { UpdateTicketStatusAction } from '../application/updateTicketStatus.js';
 import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketMessage, TicketRow } from '../db/types.js';
 import { DomainError } from '../domain/errors.js';
@@ -46,10 +47,15 @@ const replyBodySchema = z.object({
   body: z.string().trim().min(1).max(4000),
 });
 
+const statusBodySchema = z.object({
+  status: z.enum(['open', 'sla_breached', 'closed']),
+});
+
 export type TicketRoutesDeps = {
   tickets: TicketStore;
   createTicket: CreateTicketAction;
   markSlaBreached: MarkTicketSlaBreachedAction;
+  updateStatus: UpdateTicketStatusAction;
 };
 
 export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDeps): void {
@@ -96,6 +102,36 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       ticket: serializeTicket(ticket),
       messages: messages.map(serializeMessage),
     });
+  });
+
+  app.patch('/api/v1/tickets/:ticketId', async (request, reply) => {
+    const principal = request.principal!;
+    const { ticketId } = request.params as { ticketId: string };
+    const parsed = statusBodySchema.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Validation failed.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+      });
+    }
+
+    try {
+      const ticket = await deps.updateStatus.execute(
+        principal.tenantId,
+        ticketId,
+        parsed.data.status,
+      );
+      return reply.send(serializeTicket(ticket));
+    } catch (err) {
+      if (err instanceof DomainError) {
+        return reply.status(err.statusCode).send({
+          message: err.message,
+          error: err.code,
+        });
+      }
+      throw err;
+    }
   });
 
   app.post('/api/v1/tickets/:ticketId/replies', async (request, reply) => {

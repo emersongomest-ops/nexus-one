@@ -27,6 +27,7 @@ test.describe("CX accounts CRM", () => {
 
     await page.getByTestId("nav-accounts").click();
     await expect(page.getByTestId("accounts-panel")).toBeVisible();
+    await page.getByTestId("accounts-new").click();
     await expect(page.getByTestId("account-form")).toBeVisible();
 
     const unique = `E2E Conta ${Date.now()}`;

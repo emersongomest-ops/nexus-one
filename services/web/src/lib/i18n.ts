@@ -63,6 +63,18 @@ export type Messages = {
   copied: string;
   dashboardTitle: string;
   dashboardLede: string;
+  personaHqBadge: string;
+  personaHqLede: string;
+  personaAgentBadge: string;
+  personaAgentLede: string;
+  accountsReadOnlyNote: string;
+  teamPassword: string;
+  teamPasswordConfirm: string;
+  ticketsStatusFail: string;
+  ticketsAiSuggest: string;
+  ticketsAiSuggesting: string;
+  ticketsAiFail: string;
+  ticketsAiStubNote: string;
   filterPeriod: string;
   filterSegment: string;
   filterChannel: string;
@@ -301,6 +313,20 @@ const ptBR: Messages = {
   dashboardTitle: "Dashboard",
   dashboardLede:
     "Receita, saúde de contas e atividade do tenant ativo. Troque a organização na topbar para ver outro portfólio.",
+  personaHqBadge: "HQ · master",
+  personaHqLede:
+    "Você está no Nexus Demo (operador master): CRM completo, equipe com senha, assinatura, diagnóstico e sugestão de resposta por IA (stub).",
+  personaAgentBadge: "Parceiro · agente",
+  personaAgentLede:
+    "Você está no Nexus Partner (agente comum): filas de tickets e contas em leitura. Equipe, billing e IA ficam no HQ.",
+  accountsReadOnlyNote: "Neste tenant você só consulta contas — mutações são do HQ.",
+  teamPassword: "Senha",
+  teamPasswordConfirm: "Confirmar senha",
+  ticketsStatusFail: "Falha ao atualizar status do ticket.",
+  ticketsAiSuggest: "Sugerir resposta (IA)",
+  ticketsAiSuggesting: "Gerando…",
+  ticketsAiFail: "Falha ao pedir sugestão à IA.",
+  ticketsAiStubNote: "Resposta gerada pelo AI Gateway em modo stub (sem provider externo).",
   filterPeriod: "Período",
   filterSegment: "Segmento",
   filterChannel: "Canal",
@@ -550,6 +576,20 @@ const en: Messages = {
   dashboardTitle: "Dashboard",
   dashboardLede:
     "Revenue, account health and activity for the active tenant. Switch organization in the topbar to see another portfolio.",
+  personaHqBadge: "HQ · master",
+  personaHqLede:
+    "You are on Nexus Demo (master operator): full CRM, team with password, billing, diagnostics and AI reply suggest (stub).",
+  personaAgentBadge: "Partner · agent",
+  personaAgentLede:
+    "You are on Nexus Partner (common agent): ticket queues and read-only accounts. Team, billing and AI live in HQ.",
+  accountsReadOnlyNote: "On this tenant you can only view accounts — mutations belong to HQ.",
+  teamPassword: "Password",
+  teamPasswordConfirm: "Confirm password",
+  ticketsStatusFail: "Failed to update ticket status.",
+  ticketsAiSuggest: "Suggest reply (AI)",
+  ticketsAiSuggesting: "Generating…",
+  ticketsAiFail: "Failed to request AI suggestion.",
+  ticketsAiStubNote: "Answer from AI Gateway in stub mode (no external provider).",
   filterPeriod: "Period",
   filterSegment: "Segment",
   filterChannel: "Channel",
@@ -799,6 +839,20 @@ const es: Messages = {
   dashboardTitle: "Dashboard",
   dashboardLede:
     "Ingresos, salud de cuentas y actividad del tenant activo. Cambia la organización en la topbar para ver otro portafolio.",
+  personaHqBadge: "HQ · master",
+  personaHqLede:
+    "Estás en Nexus Demo (operador master): CRM completo, equipo con contraseña, billing, diagnóstico y sugerencia IA (stub).",
+  personaAgentBadge: "Partner · agente",
+  personaAgentLede:
+    "Estás en Nexus Partner (agente común): colas de tickets y cuentas en lectura. Equipo, billing e IA viven en el HQ.",
+  accountsReadOnlyNote: "En este tenant solo consultas cuentas — las mutaciones son del HQ.",
+  teamPassword: "Contraseña",
+  teamPasswordConfirm: "Confirmar contraseña",
+  ticketsStatusFail: "Error al actualizar el estado del ticket.",
+  ticketsAiSuggest: "Sugerir respuesta (IA)",
+  ticketsAiSuggesting: "Generando…",
+  ticketsAiFail: "Error al pedir sugerencia a la IA.",
+  ticketsAiStubNote: "Respuesta del AI Gateway en modo stub (sin provider externo).",
   filterPeriod: "Periodo",
   filterSegment: "Segmento",
   filterChannel: "Canal",
