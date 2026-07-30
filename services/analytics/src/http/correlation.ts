@@ -15,6 +15,16 @@ export function registerCorrelation(app: FastifyInstance): void {
     request.correlationId = incoming?.trim() || randomUUID();
   });
 
+  app.addHook('onRequest', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    );
+  });
+
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('X-Correlation-Id', request.correlationId);
     reply.header('X-Service', app.config.serviceName);

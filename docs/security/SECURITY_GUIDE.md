@@ -4,6 +4,10 @@
 
 ABAC (ADR-NX-002) · Classificação (ADR-NX-003) · Multi-tenant isolation · Secrets em env · Audit obrigatório em mutações sensíveis.
 
+## Testes de vulnerabilidade
+
+Ver `VULN_TESTING.md` — Playwright `security-smoke` + `scripts/security-audit.sh`.
+
 ## Exemplos de classificação
 
 | Dado | Nível |
