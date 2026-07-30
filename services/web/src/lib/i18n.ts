@@ -40,6 +40,12 @@ export type Messages = {
   navDashboard: string;
   navSession: string;
   navServices: string;
+  navAccounts: string;
+  navTickets: string;
+  navTeam: string;
+  navBilling: string;
+  navAccount: string;
+  navDiagnostics: string;
   leave: string;
   tenantLabel: string;
   tenantSwitchHint: string;
@@ -116,6 +122,37 @@ export type Messages = {
   legalClose: string;
   footerTagline: string;
   footerNavLabel: string;
+  accountsTitle: string;
+  accountsLede: string;
+  ticketsTitle: string;
+  ticketsLede: string;
+  ticketsEmpty: string;
+  ticketsLoadFail: string;
+  teamTitle: string;
+  teamLede: string;
+  teamInvite: string;
+  teamInviting: string;
+  teamEmail: string;
+  teamRole: string;
+  teamStatus: string;
+  teamRemove: string;
+  teamLoadFail: string;
+  teamForbidden: string;
+  billingTitle: string;
+  billingLede: string;
+  billingCurrent: string;
+  billingNone: string;
+  billingSubscribe: string;
+  billingPlans: string;
+  billingLoadFail: string;
+  billingForbidden: string;
+  accountTitle: string;
+  accountLede: string;
+  accountSave: string;
+  accountSaving: string;
+  accountSaved: string;
+  accountAdvanced: string;
+  kpiSubscription: string;
   servicesBadge: string;
   servicesTitle: string;
   servicesLede: string;
@@ -172,8 +209,14 @@ const ptBR: Messages = {
   resetNetworkFail: "Falha de rede ao redefinir a senha.",
   resetInvalidToken: "Link de redefinição inválido ou expirado. Solicite outro.",
   navDashboard: "Dashboard",
-  navSession: "Sessão",
-  navServices: "Serviços",
+  navSession: "Conta",
+  navServices: "Diagnóstico",
+  navAccounts: "Contas",
+  navTickets: "Tickets",
+  navTeam: "Equipe",
+  navBilling: "Assinatura",
+  navAccount: "Conta",
+  navDiagnostics: "Diagnóstico",
   leave: "Sair",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Trocar organização",
@@ -184,15 +227,15 @@ const ptBR: Messages = {
   roomPresent: "presente",
   roomFail: "falha: {detail}",
   workspaceLoadFail: "Falha ao carregar workspace.",
-  workspaceTitle: "Sessão",
+  workspaceTitle: "Conta",
   workspaceLede:
-    "Contexto autenticado. IDs para debug — o produto não pede ULID no login.",
+    "Seu perfil e contexto do tenant ativo. Preferências de idioma e tema ficam na topbar.",
   loadingContext: "Carregando contexto…",
   copy: "Copiar",
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Visão de contas e receita do tenant via Analytics (`:8008`). Catálogo demo até as projeções CS.",
+    "Receita, saúde de contas e atividade do tenant ativo. Troque a organização na topbar para ver outro portfólio.",
   filterPeriod: "Período",
   filterSegment: "Segmento",
   filterChannel: "Canal",
@@ -257,10 +300,41 @@ const ptBR: Messages = {
   legalClose: "Fechar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal e políticas",
-  servicesBadge: "SSO multi-serviço",
-  servicesTitle: "Serviços",
+  accountsTitle: "Contas",
+  accountsLede: "Carteira do tenant ativo — filtre por segmento, canal ou busca.",
+  ticketsTitle: "Tickets",
+  ticketsLede: "Fila do Ticket Intelligence para o tenant ativo.",
+  ticketsEmpty: "Nenhum ticket neste tenant ainda.",
+  ticketsLoadFail: "Falha ao carregar tickets.",
+  teamTitle: "Equipe",
+  teamLede: "Memberships deste ambiente. Owner e admin convidam e alteram papéis.",
+  teamInvite: "Convidar",
+  teamInviting: "Convidando…",
+  teamEmail: "Email",
+  teamRole: "Papel",
+  teamStatus: "Status",
+  teamRemove: "Remover",
+  teamLoadFail: "Falha ao carregar a equipe.",
+  teamForbidden: "Sem permissão para gerenciar a equipe neste tenant.",
+  billingTitle: "Assinatura",
+  billingLede: "Planos disponíveis e assinatura do tenant ativo.",
+  billingCurrent: "Plano atual",
+  billingNone: "Nenhuma assinatura ativa.",
+  billingSubscribe: "Assinar",
+  billingPlans: "Planos",
+  billingLoadFail: "Falha ao carregar billing.",
+  billingForbidden: "Só owner/admin alteram a assinatura.",
+  accountTitle: "Conta",
+  accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
+  accountSave: "Salvar nome",
+  accountSaving: "Salvando…",
+  accountSaved: "Nome atualizado.",
+  accountAdvanced: "Avançado",
+  kpiSubscription: "Assinatura",
+  servicesBadge: "Diagnóstico SSO",
+  servicesTitle: "Diagnóstico",
   servicesLede:
-    "Health + amostra autenticada com o Bearer e tenant ativos. Troque o tenant na topbar e atualize.",
+    "Health e amostra autenticada dos satélites (owner/admin). Troque o tenant na topbar e atualize.",
   servicesRefresh: "Testar de novo",
   servicesProbing: "Testando…",
   servicesHealth: "Health",
@@ -314,8 +388,14 @@ const en: Messages = {
   resetNetworkFail: "Network error while resetting the password.",
   resetInvalidToken: "This reset link is invalid or expired. Request a new one.",
   navDashboard: "Dashboard",
-  navSession: "Session",
-  navServices: "Services",
+  navSession: "Account",
+  navServices: "Diagnostics",
+  navAccounts: "Accounts",
+  navTickets: "Tickets",
+  navTeam: "Team",
+  navBilling: "Subscription",
+  navAccount: "Account",
+  navDiagnostics: "Diagnostics",
   leave: "Sign out",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Switch organization",
@@ -326,15 +406,15 @@ const en: Messages = {
   roomPresent: "present",
   roomFail: "fail: {detail}",
   workspaceLoadFail: "Failed to load workspace.",
-  workspaceTitle: "Session",
+  workspaceTitle: "Account",
   workspaceLede:
-    "Authenticated context. IDs for debug — product never asks for ULID at login.",
+    "Your profile and active tenant context. Locale and theme prefs stay in the topbar.",
   loadingContext: "Loading context…",
   copy: "Copy",
   copied: "Copied",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Accounts and revenue for the tenant via Analytics (`:8008`). Demo catalog until CS projections land.",
+    "Revenue, account health and activity for the active tenant. Switch organization in the topbar to see another portfolio.",
   filterPeriod: "Period",
   filterSegment: "Segment",
   filterChannel: "Channel",
@@ -399,10 +479,41 @@ const en: Messages = {
   legalClose: "Close",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal & policies",
-  servicesBadge: "Multi-service SSO",
-  servicesTitle: "Services",
+  accountsTitle: "Accounts",
+  accountsLede: "Portfolio for the active tenant — filter by segment, channel or search.",
+  ticketsTitle: "Tickets",
+  ticketsLede: "Ticket Intelligence queue for the active tenant.",
+  ticketsEmpty: "No tickets for this tenant yet.",
+  ticketsLoadFail: "Failed to load tickets.",
+  teamTitle: "Team",
+  teamLede: "Memberships for this environment. Owners and admins invite and change roles.",
+  teamInvite: "Invite",
+  teamInviting: "Inviting…",
+  teamEmail: "Email",
+  teamRole: "Role",
+  teamStatus: "Status",
+  teamRemove: "Remove",
+  teamLoadFail: "Failed to load the team.",
+  teamForbidden: "You cannot manage the team in this tenant.",
+  billingTitle: "Subscription",
+  billingLede: "Available plans and the active tenant subscription.",
+  billingCurrent: "Current plan",
+  billingNone: "No active subscription.",
+  billingSubscribe: "Subscribe",
+  billingPlans: "Plans",
+  billingLoadFail: "Failed to load billing.",
+  billingForbidden: "Only owners/admins can change the subscription.",
+  accountTitle: "Account",
+  accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
+  accountSave: "Save name",
+  accountSaving: "Saving…",
+  accountSaved: "Name updated.",
+  accountAdvanced: "Advanced",
+  kpiSubscription: "Subscription",
+  servicesBadge: "SSO diagnostics",
+  servicesTitle: "Diagnostics",
   servicesLede:
-    "Health + authenticated sample with the active Bearer and tenant. Switch tenant in the topbar and refresh.",
+    "Authenticated health samples for satellites (owner/admin). Switch tenant in the topbar and refresh.",
   servicesRefresh: "Test again",
   servicesProbing: "Testing…",
   servicesHealth: "Health",
@@ -456,8 +567,14 @@ const es: Messages = {
   resetNetworkFail: "Fallo de red al restablecer la contraseña.",
   resetInvalidToken: "El enlace de restablecimiento no es válido o expiró. Solicite otro.",
   navDashboard: "Dashboard",
-  navSession: "Sesión",
-  navServices: "Servicios",
+  navSession: "Cuenta",
+  navServices: "Diagnóstico",
+  navAccounts: "Cuentas",
+  navTickets: "Tickets",
+  navTeam: "Equipo",
+  navBilling: "Suscripción",
+  navAccount: "Cuenta",
+  navDiagnostics: "Diagnóstico",
   leave: "Salir",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Cambiar organización",
@@ -468,15 +585,15 @@ const es: Messages = {
   roomPresent: "presente",
   roomFail: "fallo: {detail}",
   workspaceLoadFail: "Error al cargar el workspace.",
-  workspaceTitle: "Sesión",
+  workspaceTitle: "Cuenta",
   workspaceLede:
-    "Contexto autenticado. IDs para depurar — el producto no pide ULID en el login.",
+    "Tu perfil y el contexto del tenant activo. Preferencias de idioma y tema quedan en la topbar.",
   loadingContext: "Cargando contexto…",
   copy: "Copiar",
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Cuentas e ingresos del tenant vía Analytics (`:8008`). Catálogo demo hasta las proyecciones CS.",
+    "Ingresos, salud de cuentas y actividad del tenant activo. Cambia la organización en la topbar para ver otro portafolio.",
   filterPeriod: "Periodo",
   filterSegment: "Segmento",
   filterChannel: "Canal",
@@ -541,10 +658,41 @@ const es: Messages = {
   legalClose: "Cerrar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal y políticas",
-  servicesBadge: "SSO multi-servicio",
-  servicesTitle: "Servicios",
+  accountsTitle: "Cuentas",
+  accountsLede: "Cartera del tenant activo — filtra por segmento, canal o búsqueda.",
+  ticketsTitle: "Tickets",
+  ticketsLede: "Cola de Ticket Intelligence para el tenant activo.",
+  ticketsEmpty: "Aún no hay tickets en este tenant.",
+  ticketsLoadFail: "Error al cargar tickets.",
+  teamTitle: "Equipo",
+  teamLede: "Memberships de este entorno. Owner y admin invitan y cambian roles.",
+  teamInvite: "Invitar",
+  teamInviting: "Invitando…",
+  teamEmail: "Email",
+  teamRole: "Rol",
+  teamStatus: "Estado",
+  teamRemove: "Quitar",
+  teamLoadFail: "Error al cargar el equipo.",
+  teamForbidden: "Sin permiso para gestionar el equipo en este tenant.",
+  billingTitle: "Suscripción",
+  billingLede: "Planes disponibles y suscripción del tenant activo.",
+  billingCurrent: "Plan actual",
+  billingNone: "Sin suscripción activa.",
+  billingSubscribe: "Suscribirse",
+  billingPlans: "Planes",
+  billingLoadFail: "Error al cargar billing.",
+  billingForbidden: "Solo owner/admin cambian la suscripción.",
+  accountTitle: "Cuenta",
+  accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
+  accountSave: "Guardar nombre",
+  accountSaving: "Guardando…",
+  accountSaved: "Nombre actualizado.",
+  accountAdvanced: "Avanzado",
+  kpiSubscription: "Suscripción",
+  servicesBadge: "Diagnóstico SSO",
+  servicesTitle: "Diagnóstico",
   servicesLede:
-    "Health + muestra autenticada con el Bearer y tenant activos. Cambia el tenant en la topbar y actualiza.",
+    "Health y muestra autenticada de satélites (owner/admin). Cambia el tenant en la topbar y actualiza.",
   servicesRefresh: "Probar de nuevo",
   servicesProbing: "Probando…",
   servicesHealth: "Health",

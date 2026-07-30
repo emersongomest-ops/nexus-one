@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
+use App\Http\Requests\Profile\UpdateProfileRequest;
 use App\Support\Tenant\TenantContext;
 use Illuminate\Support\Facades\Route;
 
@@ -47,6 +48,27 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'service' => config('nexus.service'),
             ]);
         });
+
+        Route::patch('/v1/me', function (UpdateProfileRequest $request) {
+            $user = $request->user();
+            $user->forceFill([
+                'name' => $request->string('name')->toString(),
+            ])->save();
+
+            $tenantId = TenantContext::id();
+            $role = app(\App\Support\Tenant\TenantMembershipService::class)
+                ->activeRoleForUser((int) $user->id, (string) $tenantId);
+
+            return response()->json([
+                'tenant_id' => $tenantId,
+                'user_id' => $user->id,
+                'email' => $user->email,
+                'name' => $user->name,
+                'role' => $role,
+                'membership_role' => $role,
+                'service' => config('nexus.service'),
+            ]);
+        })->middleware('throttle:30,1');
 
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])

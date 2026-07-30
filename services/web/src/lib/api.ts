@@ -1,4 +1,4 @@
-import { getAccessToken, getTenantId } from './session';
+import { getAccessToken, getTenantId, getTenants } from './session';
 import {
   analyticsBase,
   billingBase,
@@ -7,6 +7,23 @@ import {
   ssoHeaders,
   ticketIntelligenceBase,
 } from './services';
+
+function activeTenantSlug(tenantId?: string | null): string | undefined {
+  const id = tenantId ?? getTenantId();
+  if (!id) return undefined;
+  return getTenants().find((t) => t.id === id)?.slug;
+}
+
+function activeTenantRole(tenantId?: string | null): string | undefined {
+  const id = tenantId ?? getTenantId();
+  if (!id) return undefined;
+  return getTenants().find((t) => t.id === id)?.role;
+}
+
+export function canManageTenant(role?: string | null): boolean {
+  const r = (role ?? activeTenantRole() ?? '').toLowerCase();
+  return r === 'owner' || r === 'admin';
+}
 
 export type ApiErrorBody = {
   message?: string;
@@ -235,12 +252,14 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
   }
 
   const correlationId = newCorrelationId();
-  const res = await fetch(
-    `${analyticsBase()}/api/v1/analytics/overview?period=${period}`,
-    {
-      headers: ssoHeaders({ token, tenantId, correlationId }),
-    },
-  );
+  const res = await fetch(`/api/analytics/overview?period=${period}`, {
+    headers: ssoHeaders({
+      token,
+      tenantId,
+      tenantSlug: activeTenantSlug(tenantId),
+      correlationId,
+    }),
+  });
 
   const body = (await parseJson(res)) as ApiErrorBody & {
     source?: string;
@@ -281,6 +300,232 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
     accounts: body.accounts,
     live: body.live,
   };
+}
+
+export type MembershipRow = {
+  id: string;
+  tenant_id: string;
+  user_id: number;
+  email: string | null;
+  name: string | null;
+  role: string;
+  status: string;
+};
+
+export type BillingPlan = {
+  id: string;
+  code: string;
+  name: string;
+  price_minor: number;
+  currency: string;
+  interval: string;
+};
+
+export type BillingSubscription = {
+  id: string;
+  tenant_id: string;
+  plan_id?: string;
+  status: string;
+  plan?: BillingPlan | null;
+};
+
+export type TicketRow = {
+  id: string;
+  tenant_id: string;
+  subject?: string;
+  title?: string;
+  status: string;
+  created_at?: string;
+};
+
+async function authTenant(): Promise<{ token: string; tenantId: string }> {
+  const token = getAccessToken();
+  const tenantId = getTenantId();
+  if (!token) {
+    throw new ApiError(401, { message: 'Missing access token.', error: 'UNAUTHENTICATED' });
+  }
+  if (!tenantId) {
+    throw new ApiError(400, { message: 'Missing tenant id.', error: 'TENANT_REQUIRED' });
+  }
+  return { token, tenantId };
+}
+
+function unwrapList<T>(body: unknown): T[] {
+  if (Array.isArray(body)) return body as T[];
+  if (body && typeof body === 'object' && Array.isArray((body as { data?: unknown }).data)) {
+    return (body as { data: T[] }).data;
+  }
+  return [];
+}
+
+export async function updateMe(name: string): Promise<{
+  tenant_id: string;
+  user_id: number;
+  email: string;
+  name: string;
+  role: string | null;
+  service: string;
+}> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/me`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ name }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    tenant_id?: string;
+    user_id?: number;
+    email?: string;
+    name?: string;
+    role?: string | null;
+    service?: string;
+  };
+  if (!res.ok || body.user_id === undefined) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    tenant_id: body.tenant_id ?? tenantId,
+    user_id: body.user_id,
+    email: body.email ?? '',
+    name: body.name ?? name,
+    role: body.role ?? null,
+    service: body.service ?? 'core-platform',
+  };
+}
+
+export async function fetchMemberships(): Promise<MembershipRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/memberships`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<MembershipRow>(body);
+}
+
+export async function inviteMembership(input: {
+  email: string;
+  role: string;
+}): Promise<MembershipRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/memberships`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & MembershipRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updateMembership(
+  membershipId: string,
+  patch: { role?: string; status?: string },
+): Promise<MembershipRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/memberships/${membershipId}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(patch),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & MembershipRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function revokeMembership(membershipId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/memberships/${membershipId}`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
+export async function fetchBillingPlans(): Promise<BillingPlan[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/billing/plans`, {
+    headers: ssoHeaders({
+      token,
+      tenantId,
+      correlationId: newCorrelationId(),
+      extra: { 'X-Tenant-Role': activeTenantRole(tenantId) ?? 'member' },
+    }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<BillingPlan>(body);
+}
+
+export async function fetchBillingSubscription(): Promise<BillingSubscription | null> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/billing/subscription`, {
+    headers: ssoHeaders({
+      token,
+      tenantId,
+      correlationId: newCorrelationId(),
+      extra: { 'X-Tenant-Role': activeTenantRole(tenantId) ?? 'member' },
+    }),
+  });
+  if (res.status === 404) return null;
+  const body = (await parseJson(res)) as ApiErrorBody & BillingSubscription;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function subscribeToPlan(planId: string): Promise<BillingSubscription> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/billing/subscription`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({
+        token,
+        tenantId,
+        correlationId: newCorrelationId(),
+        extra: { 'X-Tenant-Role': activeTenantRole(tenantId) ?? 'member' },
+      }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ plan_id: planId }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & BillingSubscription;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function fetchTickets(): Promise<TicketRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${ticketIntelligenceBase()}/api/v1/tickets`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<TicketRow>(body);
 }
 
 export { analyticsBase, billingBase, coreBase, ticketIntelligenceBase, newCorrelationId, ssoHeaders };

@@ -1,0 +1,141 @@
+"use client";
+
+import { FormEvent, useEffect, useState } from "react";
+import { usePrefs } from "@/components/PrefsProvider";
+import { ApiError, fetchMe, updateMe, canManageTenant } from "@/lib/api";
+
+export function AccountPanel({
+  onOpenDiagnostics,
+}: {
+  onOpenDiagnostics?: () => void;
+}) {
+  const { t } = usePrefs();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<string | null>(null);
+  const [tenantId, setTenantId] = useState("");
+  const [userId, setUserId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await fetchMe();
+        if (cancelled) return;
+        setName(me.name);
+        setEmail(me.email);
+        setRole(me.role);
+        setTenantId(me.tenant_id);
+        setUserId(me.user_id);
+        setError(null);
+      } catch (err) {
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : t.workspaceLoadFail);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [t]);
+
+  async function onSave(e: FormEvent) {
+    e.preventDefault();
+    setPending(true);
+    setNotice(null);
+    try {
+      const me = await updateMe(name.trim());
+      setName(me.name);
+      setNotice(t.accountSaved);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.workspaceLoadFail);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <section data-testid="account-panel">
+      <div className="nx-dash-head">
+        <div>
+          <p className="nx-dash-badge">{t.navAccount}</p>
+          <h1>{t.accountTitle}</h1>
+          <p className="nx-lede">{t.accountLede}</p>
+        </div>
+      </div>
+      {error ? (
+        <p className="nx-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {notice ? (
+        <p className="nx-notice" role="status">
+          {notice}
+        </p>
+      ) : null}
+      <form className="nx-account-form" onSubmit={onSave}>
+        <label className="nx-field">
+          <span>{t.userLabel}</span>
+          <input
+            className="nx-input-plain"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            required
+            minLength={2}
+            data-testid="account-name"
+          />
+        </label>
+        <label className="nx-field">
+          <span>{t.emailLabel}</span>
+          <input className="nx-input-plain" value={email} disabled readOnly />
+        </label>
+        <p className="nx-lede">
+          {t.teamRole}: {role ?? "—"}
+        </p>
+        <button
+          type="submit"
+          className="nx-btn nx-btn-primary"
+          disabled={pending}
+          data-testid="account-save"
+        >
+          {pending ? t.accountSaving : t.accountSave}
+        </button>
+      </form>
+      {canManageTenant(role) && onOpenDiagnostics ? (
+        <p style={{ marginTop: "1.25rem" }}>
+          <button
+            type="button"
+            className="nx-btn nx-btn-ghost"
+            onClick={onOpenDiagnostics}
+            data-testid="account-open-diagnostics"
+          >
+            {t.navDiagnostics}
+          </button>
+        </p>
+      ) : null}
+      <details
+        className="nx-account-advanced"
+        open={advancedOpen}
+        onToggle={(e) => setAdvancedOpen((e.target as HTMLDetailsElement).open)}
+      >
+        <summary>{t.accountAdvanced}</summary>
+        <dl className="nx-metrics">
+          <div className="nx-metric">
+            <dt>{t.tenantLabel}</dt>
+            <dd>{tenantId || "—"}</dd>
+            <span />
+          </div>
+          <div className="nx-metric">
+            <dt>{t.userLabel}</dt>
+            <dd>{userId ?? "—"}</dd>
+            <span />
+          </div>
+        </dl>
+      </details>
+    </section>
+  );
+}

@@ -46,50 +46,75 @@ async function probeOne(
   correlationId: string,
 ): Promise<ProbePayload> {
   const base = probe.base().replace(/\/$/, "");
+  let healthOk = false;
+  let healthMs: number | null = null;
+  let healthStatus: number | null = null;
+
   try {
     const health = await timedFetch(`${base}${probe.healthPath}`, {
       headers: { Accept: "application/json" },
     });
+    healthOk = health.res.ok;
+    healthMs = health.ms;
+    healthStatus = health.res.status;
 
     if (!probe.samplePath || !token || !tenantId) {
       return {
         id: probe.id,
-        healthOk: health.res.ok,
-        healthMs: health.ms,
-        healthStatus: health.res.status,
+        healthOk,
+        healthMs,
+        healthStatus,
         sampleOk: null,
         sampleStatus: null,
         sampleMs: null,
-        error: health.res.ok ? null : `health ${health.res.status}`,
+        error: healthOk ? null : `health ${healthStatus}`,
       };
     }
 
-    const sample = await timedFetch(
-      `${base}${probe.samplePath}`,
-      {
-        method: probe.sampleMethod ?? "GET",
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-          "X-Tenant-Id": tenantId,
-          "X-Correlation-Id": correlationId,
-          ...(probe.sampleBody ? { "Content-Type": "application/json" } : {}),
+    try {
+      const sample = await timedFetch(
+        `${base}${probe.samplePath}`,
+        {
+          method: probe.sampleMethod ?? "GET",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+            "X-Tenant-Id": tenantId,
+            "X-Correlation-Id": correlationId,
+            ...(probe.sampleBody ? { "Content-Type": "application/json" } : {}),
+          },
+          body: probe.sampleBody ? JSON.stringify(probe.sampleBody) : undefined,
         },
-        body: probe.sampleBody ? JSON.stringify(probe.sampleBody) : undefined,
-      },
-      10_000,
-    );
+        10_000,
+      );
 
-    return {
-      id: probe.id,
-      healthOk: health.res.ok,
-      healthMs: health.ms,
-      healthStatus: health.res.status,
-      sampleOk: sample.res.ok,
-      sampleStatus: sample.res.status,
-      sampleMs: sample.ms,
-      error: sample.res.ok ? null : `sample ${sample.res.status}`,
-    };
+      return {
+        id: probe.id,
+        healthOk,
+        healthMs,
+        healthStatus,
+        sampleOk: sample.res.ok,
+        sampleStatus: sample.res.status,
+        sampleMs: sample.ms,
+        error: sample.res.ok
+          ? healthOk
+            ? null
+            : `health ${healthStatus}`
+          : `sample ${sample.res.status}`,
+      };
+    } catch (sampleErr) {
+      return {
+        id: probe.id,
+        healthOk,
+        healthMs,
+        healthStatus,
+        sampleOk: false,
+        sampleStatus: null,
+        sampleMs: null,
+        error:
+          sampleErr instanceof Error ? sampleErr.message : "sample network",
+      };
+    }
   } catch (err) {
     return {
       id: probe.id,

@@ -2082,3 +2082,71 @@ a {
   font: inherit;
   cursor: pointer;
 }
+
+.nx-team-invite {
+  margin-top: 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+}
+
+.nx-team-invite label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--nx-mute);
+}
+
+.nx-billing-current {
+  margin-top: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-billing-current h2,
+.nx-account-form {
+  margin-top: 1.25rem;
+}
+
+.nx-billing-plans {
+  list-style: none;
+  margin: 0.85rem 0 0;
+  padding: 0;
+}
+
+.nx-billing-plan {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-mute {
+  color: var(--nx-mute);
+  font-size: 0.85rem;
+}
+
+.nx-account-advanced {
+  margin-top: 1.75rem;
+  border-top: 1px solid var(--nx-line);
+  padding-top: 0.85rem;
+}
+
+.nx-account-advanced summary {
+  cursor: pointer;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.82rem;
+  font-weight: 650;
+  color: var(--nx-mute);
+}
+
+.nx-nav {
+  flex-wrap: wrap;
+}

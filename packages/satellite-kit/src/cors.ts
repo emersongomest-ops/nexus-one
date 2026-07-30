@@ -29,7 +29,7 @@ export function registerBrowserCors(app: FastifyInstance, allowedOrigins: string
       );
       reply.header(
         'Access-Control-Allow-Headers',
-        'Authorization, Content-Type, Accept, X-Tenant-Id, X-Correlation-Id, X-User-Id, X-Tenant-Role, Idempotency-Key',
+        'Authorization, Content-Type, Accept, X-Tenant-Id, X-Tenant-Slug, X-Correlation-Id, X-User-Id, X-Tenant-Role, Idempotency-Key',
       );
       reply.header('Access-Control-Expose-Headers', 'X-Correlation-Id, X-Service');
       reply.header('Access-Control-Max-Age', '600');

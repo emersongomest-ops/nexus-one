@@ -256,20 +256,28 @@ export function DashboardPanel() {
           <dl className="nx-kpi-strip">
             <div>
               <dt>{t.kpiRevenue}</dt>
-              <dd>{money(snap.kpis.revenueMinor)}</dd>
+              <dd data-testid="kpi-revenue">{money(snap.kpis.revenueMinor)}</dd>
             </div>
             <div>
               <dt>{t.kpiAccounts}</dt>
-              <dd>{snap.kpis.accounts}</dd>
+              <dd data-testid="kpi-accounts">{snap.kpis.accounts}</dd>
             </div>
             <div>
               <dt>{t.kpiNps}</dt>
-              <dd>{snap.kpis.nps}</dd>
+              <dd data-testid="kpi-nps">{snap.kpis.nps}</dd>
             </div>
             <div>
               <dt>{t.kpiChurn}</dt>
               <dd>{snap.kpis.churnRisk}</dd>
             </div>
+            {snap.live?.has_subscription != null ? (
+              <div>
+                <dt>{t.kpiSubscription}</dt>
+                <dd data-testid="kpi-subscription">
+                  {snap.live.has_subscription ? "on" : "off"}
+                </dd>
+              </div>
+            ) : null}
           </dl>
 
           <div className="nx-chart-grid">

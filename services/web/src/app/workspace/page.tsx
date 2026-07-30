@@ -3,13 +3,18 @@
 import { Suspense, useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
+import { AccountPanel } from "@/components/AccountPanel";
+import { AccountsPanel } from "@/components/AccountsPanel";
+import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
+import { TeamPanel } from "@/components/TeamPanel";
+import { TicketsPanel } from "@/components/TicketsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
-import { ApiError, fetchMe, logout, type TenantSummary } from "@/lib/api";
+import { ApiError, canManageTenant, fetchMe, logout, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
   clearSession,
@@ -19,14 +24,14 @@ import {
   setTenantId,
 } from "@/lib/session";
 
-type Me = {
-  tenant_id: string;
-  user_id: number;
-  email: string;
-  name: string;
-  service: string;
-};
-type Tab = "dashboard" | "services" | "session";
+type Tab =
+  | "dashboard"
+  | "accounts"
+  | "tickets"
+  | "team"
+  | "billing"
+  | "account"
+  | "diagnostics";
 
 export default function WorkspacePage() {
   const router = useRouter();
@@ -35,11 +40,9 @@ export default function WorkspacePage() {
   const [tab, setTab] = useState<Tab>("dashboard");
   const [tenantId, setTenantIdState] = useState<string | null>(null);
   const [tenants, setTenantsState] = useState<TenantSummary[]>([]);
-  const [me, setMe] = useState<Me | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [role, setRole] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
-  const [copied, setCopied] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   const leave = useCallback(() => {
@@ -51,25 +54,15 @@ export default function WorkspacePage() {
     }
   }, [router]);
 
-  const copyValue = useCallback(async (label: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopied(label);
-      window.setTimeout(() => setCopied(null), 1330);
-    } catch {
-      setCopied(null);
-    }
-  }, []);
-
   const switchTenant = useCallback((nextId: string) => {
     if (!nextId || nextId === getTenantId()) return;
     setTenantId(nextId);
     setTenantIdState(nextId);
-    setMe(null);
-    setError(null);
+    setRole(getTenants().find((row) => row.id === nextId)?.role ?? null);
     setRoomStatus("idle");
     setRoomOk(false);
     setReloadKey((k) => k + 1);
+    setTab("dashboard");
   }, []);
 
   useEffect(() => {
@@ -82,6 +75,7 @@ export default function WorkspacePage() {
     }
     setTenantIdState(activeTenant);
     setTenantsState(knownTenants);
+    setRole(knownTenants.find((row) => row.id === activeTenant)?.role ?? null);
   }, [router]);
 
   useEffect(() => {
@@ -98,7 +92,7 @@ export default function WorkspacePage() {
       try {
         const profile = await fetchMe({ token, tenantId: activeTenant });
         if (cancelled) return;
-        setMe(profile);
+        setRole(profile.role);
 
         if (!process.env.NEXT_PUBLIC_REVERB_KEY) {
           setRoomStatus(t.roomReverbMissing);
@@ -126,14 +120,10 @@ export default function WorkspacePage() {
           });
       } catch (err) {
         if (cancelled) return;
-        if (err instanceof ApiError) {
-          setError(err.code ? `${err.message} (${err.code})` : err.message);
-          if (err.status === 401 || err.status === 403) {
-            clearSession();
-          }
-          return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          clearSession();
+          router.replace("/");
         }
-        setError(t.workspaceLoadFail);
       }
     })();
 
@@ -143,7 +133,16 @@ export default function WorkspacePage() {
     };
   }, [router, tenantId, reloadKey, t]);
 
-  const activeTenant = tenants.find((row) => row.id === tenantId) ?? null;
+  useEffect(() => {
+    if (tab === "diagnostics" && !canManageTenant(role)) {
+      setTab("dashboard");
+    }
+    if (tab === "team" && !canManageTenant(role)) {
+      setTab("dashboard");
+    }
+  }, [tab, role]);
+
+  const showAdmin = canManageTenant(role);
 
   return (
     <div className="nx-shell nx-fade">
@@ -159,33 +158,30 @@ export default function WorkspacePage() {
             Nexus <span>One</span>
           </p>
           <nav className="nx-nav" aria-label="Workspace">
-            <button
-              type="button"
-              className="nx-nav__item"
-              data-active={tab === "dashboard"}
-              data-testid="nav-dashboard"
-              onClick={() => setTab("dashboard")}
-            >
-              {t.navDashboard}
-            </button>
-            <button
-              type="button"
-              className="nx-nav__item"
-              data-active={tab === "services"}
-              data-testid="nav-services"
-              onClick={() => setTab("services")}
-            >
-              {t.navServices}
-            </button>
-            <button
-              type="button"
-              className="nx-nav__item"
-              data-active={tab === "session"}
-              data-testid="nav-session"
-              onClick={() => setTab("session")}
-            >
-              {t.navSession}
-            </button>
+            {(
+              [
+                ["dashboard", t.navDashboard],
+                ["accounts", t.navAccounts],
+                ["tickets", t.navTickets],
+                ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
+                ["billing", t.navBilling],
+                ["account", t.navAccount],
+                ...(showAdmin
+                  ? ([["diagnostics", t.navDiagnostics]] as const)
+                  : []),
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                className="nx-nav__item"
+                data-active={tab === id}
+                data-testid={`nav-${id}`}
+                onClick={() => setTab(id)}
+              >
+                {label}
+              </button>
+            ))}
           </nav>
         </div>
         <div className="nx-topbar-actions">
@@ -211,7 +207,7 @@ export default function WorkspacePage() {
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
-            onClick={leave}
+            onClick={() => startTransition(() => leave())}
             disabled={pending}
           >
             {t.leave}
@@ -219,89 +215,17 @@ export default function WorkspacePage() {
         </div>
       </header>
 
-      <main className="nx-main nx-main--wide nx-rise" key={tenantId ?? reloadKey}>
+      <main className="nx-main nx-main--wide nx-rise" key={`${tenantId}-${reloadKey}`}>
         <div className="nx-main__frame">
-        {tab === "dashboard" ? <DashboardPanel /> : null}
-        {tab === "services" ? (
-          <ServicesHubPanel tenantId={tenantId} />
-        ) : null}
-
-        {tab === "session" ? (
-          <section className="nx-session">
-            <p className="nx-dash-badge">{t.navSession}</p>
-            <h1>{t.workspaceTitle}</h1>
-            <p className="nx-lede">{t.workspaceLede}</p>
-
-            {error ? (
-              <p className="nx-error" role="alert" style={{ marginTop: "1.25rem" }}>
-                {error}
-              </p>
-            ) : null}
-
-            {me ? (
-              <dl className="nx-metrics">
-                <div className="nx-metric">
-                  <dt>{t.tenantLabel}</dt>
-                  <dd>
-                    {activeTenant
-                      ? `${activeTenant.name} (${me.tenant_id})`
-                      : me.tenant_id}
-                  </dd>
-                  <button
-                    type="button"
-                    className="nx-copy"
-                    onClick={() => copyValue("tenant", me.tenant_id)}
-                  >
-                    {copied === "tenant" ? t.copied : t.copy}
-                  </button>
-                </div>
-                <div className="nx-metric">
-                  <dt>{t.userLabel}</dt>
-                  <dd>
-                    {me.name || "—"} ({me.user_id})
-                  </dd>
-                  <button
-                    type="button"
-                    className="nx-copy"
-                    onClick={() => copyValue("user", String(me.user_id))}
-                  >
-                    {copied === "user" ? t.copied : t.copy}
-                  </button>
-                </div>
-                <div className="nx-metric">
-                  <dt>{t.emailLabel}</dt>
-                  <dd data-plain="true">{me.email || "—"}</dd>
-                  <button
-                    type="button"
-                    className="nx-copy"
-                    onClick={() => copyValue("email", me.email)}
-                  >
-                    {copied === "email" ? t.copied : t.copy}
-                  </button>
-                </div>
-                <div className="nx-metric">
-                  <dt>Service</dt>
-                  <dd data-plain="true">{me.service}</dd>
-                  <span />
-                </div>
-                <div className="nx-metric">
-                  <dt>Realtime</dt>
-                  <dd data-plain="true">{roomStatus}</dd>
-                  <span />
-                </div>
-                {activeTenant ? (
-                  <div className="nx-metric">
-                    <dt>Role</dt>
-                    <dd data-plain="true">{activeTenant.role}</dd>
-                    <span />
-                  </div>
-                ) : null}
-              </dl>
-            ) : !error ? (
-              <p className="nx-loading">{t.loadingContext}</p>
-            ) : null}
-          </section>
-        ) : null}
+          {tab === "dashboard" ? <DashboardPanel /> : null}
+          {tab === "accounts" ? <AccountsPanel /> : null}
+          {tab === "tickets" ? <TicketsPanel /> : null}
+          {tab === "team" ? <TeamPanel /> : null}
+          {tab === "billing" ? <BillingPanel /> : null}
+          {tab === "account" ? (
+            <AccountPanel onOpenDiagnostics={() => setTab("diagnostics")} />
+          ) : null}
+          {tab === "diagnostics" ? <ServicesHubPanel tenantId={tenantId} /> : null}
         </div>
       </main>
 

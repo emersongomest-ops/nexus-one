@@ -34,6 +34,18 @@ class DatabaseSeeder extends Seeder
 
         $this->upsertMembership($primary->id, (int) $user->id, MembershipRole::Owner);
         $this->upsertMembership($secondary->id, (int) $user->id, MembershipRole::Admin);
+
+        $memberAttrs = User::factory()->state([
+            'name' => 'Partner Member',
+            'email' => 'member@nexus.local',
+            'password' => env('NEXUS_DEMO_PASSWORD', 'demo123456'),
+            'email_verified_at' => now(),
+        ])->make()->getAttributes();
+        $member = User::query()->updateOrCreate(
+            ['email' => $memberAttrs['email']],
+            $memberAttrs,
+        );
+        $this->upsertMembership($secondary->id, (int) $member->id, MembershipRole::Member);
     }
 
     /**

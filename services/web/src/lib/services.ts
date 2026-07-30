@@ -47,6 +47,7 @@ export function newCorrelationId(): string {
 export type SsoHeaderInput = {
   token?: string;
   tenantId?: string;
+  tenantSlug?: string;
   correlationId?: string;
   /** Extra headers (e.g. X-User-Id only if a gateway needs them — prefer Core introspect). */
   extra?: Record<string, string>;
@@ -63,6 +64,9 @@ export function ssoHeaders(input: SsoHeaderInput = {}): Record<string, string> {
   }
   if (input.tenantId) {
     headers['X-Tenant-Id'] = input.tenantId;
+  }
+  if (input.tenantSlug) {
+    headers['X-Tenant-Slug'] = input.tenantSlug;
   }
 
   return { ...headers, ...input.extra };

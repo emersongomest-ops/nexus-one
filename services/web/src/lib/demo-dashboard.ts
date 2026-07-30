@@ -31,6 +31,10 @@ export type DashboardSnapshot = {
     churnRisk: number;
     touches: number;
   };
+  live?: {
+    open_tickets: number | null;
+    has_subscription: boolean | null;
+  };
 };
 
 export type AnalyticsOverviewApi = {
@@ -54,6 +58,10 @@ export type AnalyticsOverviewApi = {
     owner: string;
     touches: number;
   }>;
+  live?: {
+    open_tickets: number | null;
+    has_subscription: boolean | null;
+  };
 };
 
 export function mapAnalyticsOverview(api: AnalyticsOverviewApi): DashboardSnapshot {
@@ -81,6 +89,7 @@ export function mapAnalyticsOverview(api: AnalyticsOverviewApi): DashboardSnapsh
       churnRisk: api.kpis.churn_risk,
       touches: api.kpis.touches,
     },
+    live: api.live,
   };
 }
 

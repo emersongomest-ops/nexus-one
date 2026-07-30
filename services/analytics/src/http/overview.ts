@@ -64,7 +64,12 @@ export async function resolveLive(
 export function registerOverviewRoutes(app: FastifyInstance, metrics: MetricsRegistry): void {
   app.get('/api/v1/analytics/overview', async (request, reply) => {
     const periodRaw = Number((request.query as { period?: string }).period ?? 30);
-    const overview = buildOverview(normalizePeriod(periodRaw));
+    const slugHeader = request.headers['x-tenant-slug'];
+    const tenantSlug = typeof slugHeader === 'string' ? slugHeader : undefined;
+    const overview = buildOverview(normalizePeriod(periodRaw), {
+      tenantSlug,
+      tenantId: request.principal?.tenantId,
+    });
     const live = await resolveLive(app, {
       headers: request.headers as Record<string, string | string[] | undefined>,
       correlationId: request.correlationId,
