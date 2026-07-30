@@ -48,7 +48,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | DOM-AN | — | analytics-live | `23f81de` | overview.live open_tickets + has_subscription |
 | RNF-NX-005 / security | — | vuln-suite | `96b05af` | Playwright security + headers + allowlist |
 | RNF-NX-004 / perf | — | micro-perf | `0aff462` | load suite + IntrospectGate + php-fpm |
-| ADR-NX-008 §5 | — | introspect-default | — | `NEXUS_AUTH_MODE=introspect` compose default |
-| dual-write / notif | — | notification-outbox | — | SQLite outbox + Rabbit publish/consume |
-| contracts | — | zod-json-schema | — | `packages/contracts` + e2e/contracts (Pact GAP) |
+| ADR-NX-008 §5 | — | introspect-default | `439f2d9` | `NEXUS_AUTH_MODE=introspect` compose default |
+| dual-write / notif | — | notification-outbox | `2c31dc7` | SQLite outbox + Rabbit publish/consume |
+| contracts | — | zod-json-schema | `7da9438` | `packages/contracts` + e2e/contracts (Pact GAP) |
 
