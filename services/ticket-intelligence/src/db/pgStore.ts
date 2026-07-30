@@ -1,6 +1,6 @@
 import postgres from 'postgres';
 import { ulid } from 'ulid';
-import type { TicketRow, TicketStatus } from './types.js';
+import type { TicketMessage, TicketRow, TicketStatus, TicketTheme } from './types.js';
 import type { TicketStore } from './ticketStore.js';
 
 const DDL = `
@@ -9,6 +9,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   tenant_id TEXT NOT NULL,
   created_by INTEGER NOT NULL,
   subject TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  theme TEXT NOT NULL DEFAULT 'general',
   status TEXT NOT NULL DEFAULT 'open',
   sla_due_at TIMESTAMPTZ,
   sla_breached_at TIMESTAMPTZ,
@@ -16,11 +18,27 @@ CREATE TABLE IF NOT EXISTS tickets (
   updated_at TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tickets_tenant_status_idx ON tickets (tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id TEXT PRIMARY KEY NOT NULL,
+  ticket_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  author_id INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ticket_messages_ticket_idx ON ticket_messages (tenant_id, ticket_id, created_at);
+`;
+
+const MIGRATE = `
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT 'general';
 `;
 
 export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
   const sql = postgres(databaseUrl, { max: 10 });
   await sql.unsafe(DDL);
+  await sql.unsafe(MIGRATE);
 
   return {
     async create(input) {
@@ -30,6 +48,8 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         tenant_id: input.tenantId,
         created_by: input.userId,
         subject: input.subject,
+        description: input.description,
+        theme: input.theme,
         status: 'open',
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
@@ -38,10 +58,10 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
       };
       await sql`
         INSERT INTO tickets
-          (id, tenant_id, created_by, subject, status, sla_due_at, sla_breached_at, created_at, updated_at)
+          (id, tenant_id, created_by, subject, description, theme, status, sla_due_at, sla_breached_at, created_at, updated_at)
         VALUES
-          (${row.id}, ${row.tenant_id}, ${row.created_by}, ${row.subject}, ${row.status},
-           ${row.sla_due_at}, ${row.sla_breached_at}, ${row.created_at}, ${row.updated_at})
+          (${row.id}, ${row.tenant_id}, ${row.created_by}, ${row.subject}, ${row.description}, ${row.theme},
+           ${row.status}, ${row.sla_due_at}, ${row.sla_breached_at}, ${row.created_at}, ${row.updated_at})
       `;
       return row;
     },
@@ -52,13 +72,13 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         ORDER BY created_at DESC
         LIMIT ${limit}
       `;
-      return rows.map(normalizeRow);
+      return rows.map(normalizeTicket);
     },
     async findForTenant(tenantId, ticketId) {
       const rows = await sql<TicketRow[]>`
         SELECT * FROM tickets WHERE tenant_id = ${tenantId} AND id = ${ticketId}
       `;
-      return rows[0] ? normalizeRow(rows[0]) : null;
+      return rows[0] ? normalizeTicket(rows[0]) : null;
     },
     async updateStatus(ticketId, status: TicketStatus, slaBreachedAt) {
       const updatedAt = new Date().toISOString();
@@ -68,7 +88,41 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         WHERE id = ${ticketId}
       `;
       const rows = await sql<TicketRow[]>`SELECT * FROM tickets WHERE id = ${ticketId}`;
-      return normalizeRow(rows[0]!);
+      return normalizeTicket(rows[0]!);
+    },
+    async listMessages(tenantId, ticketId) {
+      const rows = await sql<TicketMessage[]>`
+        SELECT * FROM ticket_messages
+        WHERE tenant_id = ${tenantId} AND ticket_id = ${ticketId}
+        ORDER BY created_at ASC
+      `;
+      return rows.map(normalizeMessage);
+    },
+    async addMessage(input) {
+      const ticket = await this.findForTenant(input.tenantId, input.ticketId);
+      if (!ticket) {
+        throw Object.assign(new Error('Ticket not found.'), {
+          statusCode: 404,
+          code: 'NOT_FOUND',
+        });
+      }
+      const now = new Date().toISOString();
+      const row: TicketMessage = {
+        id: ulid(),
+        ticket_id: input.ticketId,
+        tenant_id: input.tenantId,
+        author_id: input.authorId,
+        body: input.body,
+        created_at: now,
+      };
+      await sql`
+        INSERT INTO ticket_messages (id, ticket_id, tenant_id, author_id, body, created_at)
+        VALUES (${row.id}, ${row.ticket_id}, ${row.tenant_id}, ${row.author_id}, ${row.body}, ${row.created_at})
+      `;
+      await sql`
+        UPDATE tickets SET updated_at = ${now} WHERE id = ${input.ticketId}
+      `;
+      return row;
     },
     async close() {
       await sql.end({ timeout: 5 });
@@ -76,12 +130,21 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
   };
 }
 
-function normalizeRow(row: TicketRow): TicketRow {
+function normalizeTicket(row: TicketRow): TicketRow {
   return {
     ...row,
+    description: row.description ?? '',
+    theme: (row.theme ?? 'general') as TicketTheme,
     sla_due_at: row.sla_due_at ? new Date(row.sla_due_at).toISOString() : null,
     sla_breached_at: row.sla_breached_at ? new Date(row.sla_breached_at).toISOString() : null,
     created_at: new Date(row.created_at).toISOString(),
     updated_at: new Date(row.updated_at).toISOString(),
+  };
+}
+
+function normalizeMessage(row: TicketMessage): TicketMessage {
+  return {
+    ...row,
+    created_at: new Date(row.created_at).toISOString(),
   };
 }

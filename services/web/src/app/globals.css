@@ -2119,6 +2119,175 @@ a {
   padding: 0;
 }
 
+.nx-lede--soft {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.85;
+}
+
+.nx-field-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.72rem;
+  color: var(--nx-mute);
+}
+
+.nx-textarea {
+  resize: vertical;
+  min-height: 4.5rem;
+  line-height: 1.45;
+}
+
+.nx-ticket-compose {
+  margin-top: 1.25rem;
+  padding: 1rem 1.1rem 1.15rem;
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--nx-surface) 88%, transparent);
+}
+
+.nx-ticket-compose__title {
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+}
+
+.nx-ticket-compose__grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr minmax(10rem, 12rem);
+}
+
+.nx-ticket-compose__subject {
+  grid-column: 1;
+}
+
+.nx-ticket-compose__desc {
+  grid-column: 1 / -1;
+}
+
+.nx-ticket-compose label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--nx-mute);
+}
+
+.nx-ticket-compose .nx-btn {
+  margin-top: 0.85rem;
+}
+
+.nx-ticket-desk {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+  grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.9fr);
+  align-items: start;
+}
+
+.nx-ticket-desk__detail {
+  position: sticky;
+  top: 1rem;
+  padding: 1rem;
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  min-height: 12rem;
+}
+
+.nx-ticket-detail__head h2 {
+  margin: 0.35rem 0 0.25rem;
+  font-size: 1.15rem;
+}
+
+.nx-ticket-detail__body {
+  margin: 1rem 0;
+}
+
+.nx-ticket-detail__body h3,
+.nx-ticket-thread h3 {
+  margin: 0 0 0.4rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nx-mute);
+}
+
+.nx-ticket-thread {
+  margin-top: 1.15rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--nx-line);
+}
+
+.nx-ticket-thread__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.nx-ticket-thread__list li {
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--nx-surface) 70%, transparent);
+  border: 1px solid var(--nx-line);
+}
+
+.nx-ticket-thread__list p {
+  margin: 0 0 0.35rem;
+}
+
+.nx-ticket-reply {
+  margin-top: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.nx-ticket-reply label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--nx-mute);
+}
+
+.nx-linkish {
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.nx-table tr[data-selected="true"] td {
+  background: color-mix(in srgb, var(--nx-accent, #1a2333) 8%, transparent);
+}
+
+@media (max-width: 960px) {
+  .nx-ticket-compose__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nx-ticket-desk {
+    grid-template-columns: 1fr;
+  }
+
+  .nx-ticket-desk__detail {
+    position: static;
+  }
+}
+
 .nx-billing-plan {
   display: flex;
   align-items: center;

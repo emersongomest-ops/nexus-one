@@ -11,6 +11,34 @@ import {
   type Segment,
 } from "@/lib/demo-dashboard";
 
+function exportAccountsCsv(
+  rows: DashboardSnapshot["accounts"],
+  money: (n: number) => string,
+): void {
+  const header = ["id", "name", "segment", "channel", "mrr", "health", "owner"];
+  const lines = [
+    header.join(","),
+    ...rows.map((r) =>
+      [
+        r.id,
+        JSON.stringify(r.name),
+        r.segment,
+        r.channel,
+        JSON.stringify(money(r.mrrMinor)),
+        r.health,
+        JSON.stringify(r.owner),
+      ].join(","),
+    ),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `nexus-accounts-${Date.now()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function AccountsPanel() {
   const { t, money } = usePrefs();
   const [snap, setSnap] = useState<DashboardSnapshot | null>(null);
@@ -60,6 +88,18 @@ export function AccountsPanel() {
           <p className="nx-dash-badge">{t.navAccounts}</p>
           <h1>{t.accountsTitle}</h1>
           <p className="nx-lede">{t.accountsLede}</p>
+          <p className="nx-lede nx-lede--soft">{t.accountsScopeNote}</p>
+        </div>
+        <div className="nx-dash-actions">
+          <button
+            type="button"
+            className="nx-btn nx-btn-ghost"
+            disabled={!snap || rows.length === 0}
+            data-testid="accounts-export"
+            onClick={() => snap && exportAccountsCsv(rows, money)}
+          >
+            {t.accountsExport}
+          </button>
         </div>
       </div>
       {error ? (
@@ -97,50 +137,57 @@ export function AccountsPanel() {
                 </select>
               </label>
               <label className="nx-filters__search">
-                <span className="nx-sr-only">{t.searchPlaceholder}</span>
+                <span>{t.accountsSearchLabel}</span>
                 <input
                   className="nx-input-plain"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
+                  data-testid="accounts-search"
                 />
               </label>
             </div>
           </div>
-          <div className="nx-table-wrap">
-            <table className="nx-table">
-              <thead>
-                <tr>
-                  <th>{t.colAccount}</th>
-                  <th>{t.colSegment}</th>
-                  <th>{t.colChannel}</th>
-                  <th>{t.colMrr}</th>
-                  <th>{t.colHealth}</th>
-                  <th>{t.colOwner}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.id}>
-                    <td>{row.name}</td>
-                    <td>
-                      {row.segment === "enterprise"
-                        ? t.segmentEnterprise
-                        : t.segmentSmb}
-                    </td>
-                    <td>
-                      {row.channel === "direct"
-                        ? t.channelDirect
-                        : t.channelPartner}
-                    </td>
-                    <td>{money(row.mrrMinor)}</td>
-                    <td data-health={row.health}>{healthLabel[row.health]}</td>
-                    <td>{row.owner}</td>
+          {rows.length === 0 ? (
+            <p className="nx-lede" data-testid="accounts-empty">
+              {t.accountsEmpty}
+            </p>
+          ) : (
+            <div className="nx-table-wrap">
+              <table className="nx-table" data-testid="accounts-table">
+                <thead>
+                  <tr>
+                    <th>{t.colAccount}</th>
+                    <th>{t.colSegment}</th>
+                    <th>{t.colChannel}</th>
+                    <th>{t.colMrr}</th>
+                    <th>{t.colHealth}</th>
+                    <th>{t.colOwner}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.id}>
+                      <td>{row.name}</td>
+                      <td>
+                        {row.segment === "enterprise"
+                          ? t.segmentEnterprise
+                          : t.segmentSmb}
+                      </td>
+                      <td>
+                        {row.channel === "direct"
+                          ? t.channelDirect
+                          : t.channelPartner}
+                      </td>
+                      <td>{money(row.mrrMinor)}</td>
+                      <td data-health={row.health}>{healthLabel[row.health]}</td>
+                      <td>{row.owner}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </>
       ) : null}
     </section>

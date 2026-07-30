@@ -329,15 +329,40 @@ export type BillingSubscription = {
   plan?: BillingPlan | null;
 };
 
+export type TicketTheme =
+  | 'general'
+  | 'billing'
+  | 'technical'
+  | 'onboarding'
+  | 'other';
+
 export type TicketRow = {
   id: string;
+  number?: string;
   tenant_id: string;
   subject?: string;
   title?: string;
+  description?: string;
+  theme?: TicketTheme | string;
   status: string;
   created_at?: string;
+  updated_at?: string;
   sla_due_at?: string | null;
   sla_breached_at?: string | null;
+};
+
+export type TicketMessage = {
+  id: string;
+  ticket_id: string;
+  tenant_id: string;
+  author_id: number;
+  body: string;
+  created_at: string;
+};
+
+export type TicketDetail = {
+  ticket: TicketRow;
+  messages: TicketMessage[];
 };
 
 async function authTenant(): Promise<{ token: string; tenantId: string }> {
@@ -530,7 +555,26 @@ export async function fetchTickets(): Promise<TicketRow[]> {
   return unwrapList<TicketRow>(body);
 }
 
-export async function createTicket(subject: string): Promise<TicketRow> {
+export async function fetchTicketDetail(ticketId: string): Promise<TicketDetail> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TicketDetail;
+  if (!res.ok || !body.ticket?.id) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    ticket: body.ticket,
+    messages: Array.isArray(body.messages) ? body.messages : [],
+  };
+}
+
+export async function createTicket(input: {
+  subject: string;
+  description?: string;
+  theme?: TicketTheme;
+}): Promise<TicketRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/tickets`, {
     method: 'POST',
@@ -538,9 +582,30 @@ export async function createTicket(subject: string): Promise<TicketRow> {
       ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ subject }),
+    body: JSON.stringify({
+      subject: input.subject,
+      description: input.description ?? '',
+      theme: input.theme ?? 'general',
+    }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function replyToTicket(ticketId: string, bodyText: string): Promise<TicketMessage> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}/replies`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ body: bodyText }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TicketMessage;
   if (!res.ok || !body.id) {
     throw new ApiError(res.status, body);
   }
@@ -563,21 +628,56 @@ export async function markTicketSlaBreach(ticketId: string): Promise<TicketRow> 
   return body;
 }
 
-/** Subjects distintos por tenant (RN-TI-001 demo operacional). */
-export function demoTicketSubjectsForSlug(slug?: string | null): string[] {
+export type DemoTicketSeed = {
+  subject: string;
+  description: string;
+  theme: TicketTheme;
+};
+
+/** Seeds distintos por tenant (RN-TI-001 demo operacional). */
+export function demoTicketSeedsForSlug(slug?: string | null): DemoTicketSeed[] {
   const partner = (slug ?? '').toLowerCase().includes('partner');
   if (partner) {
     return [
-      'Canal Sul — onboarding lento',
-      'Parceiro sem acesso ao portal',
-      'Disputa de comissão Q2',
+      {
+        subject: 'Canal Sul — onboarding lento',
+        description: 'Parceiro reporta demora no kickoff comercial.',
+        theme: 'onboarding',
+      },
+      {
+        subject: 'Parceiro sem acesso ao portal',
+        description: 'Usuário do canal não consegue autenticar no portal.',
+        theme: 'technical',
+      },
+      {
+        subject: 'Disputa de comissão Q2',
+        description: 'Divergência nos valores de comissão do trimestre.',
+        theme: 'billing',
+      },
     ];
   }
   return [
-    'POS fora do ar — loja Aurora',
-    'Falha na emissão de boleto',
-    'Integração ERP timeout',
+    {
+      subject: 'POS fora do ar — loja Aurora',
+      description: 'Terminais sem rede desde 09:40. Impacto em caixa.',
+      theme: 'technical',
+    },
+    {
+      subject: 'Falha na emissão de boleto',
+      description: 'Retorno 422 no gateway ao gerar boleto de renovação.',
+      theme: 'billing',
+    },
+    {
+      subject: 'Integração ERP timeout',
+      description: 'Sync de pedidos estoura após 30s no conector.',
+      theme: 'technical',
+    },
   ];
+}
+
+/** @deprecated use demoTicketSeedsForSlug */
+export function demoTicketSubjectsForSlug(slug?: string | null): string[] {
+  return demoTicketSeedsForSlug(slug).map((s) => s.subject);
 }
 
 /**
@@ -613,8 +713,8 @@ export async function ensureDemoTicketsForTenant(slug?: string | null): Promise<
       }
       return existing;
     }
-    for (const subject of demoTicketSubjectsForSlug(slug)) {
-      await createTicket(subject);
+    for (const seed of demoTicketSeedsForSlug(slug)) {
+      await createTicket(seed);
     }
     if (typeof sessionStorage !== 'undefined') {
       sessionStorage.setItem(flagKey, '1');

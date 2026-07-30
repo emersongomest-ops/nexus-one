@@ -124,21 +124,48 @@ export type Messages = {
   footerNavLabel: string;
   accountsTitle: string;
   accountsLede: string;
+  accountsScopeNote: string;
+  accountsEmpty: string;
+  accountsExport: string;
+  accountsSearchLabel: string;
   ticketsTitle: string;
   ticketsLede: string;
+  ticketsScopeNote: string;
   ticketsEmpty: string;
   ticketsLoadFail: string;
   ticketsSubject: string;
   ticketsSubjectPlaceholder: string;
+  ticketsDescription: string;
+  ticketsDescriptionPlaceholder: string;
+  ticketsNoDescription: string;
+  ticketsTheme: string;
+  ticketThemeGeneral: string;
+  ticketThemeBilling: string;
+  ticketThemeTechnical: string;
+  ticketThemeOnboarding: string;
+  ticketThemeOther: string;
+  ticketsComposeTitle: string;
   ticketsCreate: string;
   ticketsCreating: string;
   ticketsCreateFail: string;
   ticketsSlaBreach: string;
   ticketsSlaFail: string;
+  ticketsColNumber: string;
   ticketsColSubject: string;
   ticketsColStatus: string;
   ticketsColSla: string;
   ticketsColActions: string;
+  ticketsOpen: string;
+  ticketsExport: string;
+  ticketsDetailHint: string;
+  ticketsThread: string;
+  ticketsThreadEmpty: string;
+  ticketsReply: string;
+  ticketsReplyPlaceholder: string;
+  ticketsReplySend: string;
+  ticketsReplying: string;
+  ticketsReplyFail: string;
+  ticketsRealtimeNote: string;
   teamTitle: string;
   teamLede: string;
   teamInvite: string;
@@ -159,6 +186,9 @@ export type Messages = {
   billingForbidden: string;
   accountTitle: string;
   accountLede: string;
+  accountScopeNote: string;
+  accountEmailHint: string;
+  accountTeamHint: string;
   accountSave: string;
   accountSaving: string;
   accountSaved: string;
@@ -313,22 +343,52 @@ const ptBR: Messages = {
   footerNavLabel: "Legal e políticas",
   accountsTitle: "Contas",
   accountsLede: "Carteira do tenant ativo — filtre por segmento, canal ou busca.",
+  accountsScopeNote:
+    "Somente leitura (catálogo analytics). Cadastro/edição de contas ainda não existe neste MVP.",
+  accountsEmpty: "Nenhuma conta neste filtro. Ajuste segmento/canal ou limpe a busca.",
+  accountsExport: "Exportar CSV",
+  accountsSearchLabel: "Busca",
   ticketsTitle: "Tickets",
   ticketsLede:
-    "Abra e acompanhe chamados do tenant ativo. A fila Demo ≠ Partner — troque a organização na topbar.",
+    "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
+  ticketsScopeNote:
+    "Fora deste MVP: chat ao vivo, upload de documentos e assistente de IA.",
   ticketsEmpty: "Nenhum ticket neste tenant ainda.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
   ticketsSubjectPlaceholder: "Ex.: POS fora do ar",
+  ticketsDescription: "Descrição",
+  ticketsDescriptionPlaceholder: "Contexto, impacto e passos já tentados…",
+  ticketsNoDescription: "Sem descrição.",
+  ticketsTheme: "Tema",
+  ticketThemeGeneral: "Geral",
+  ticketThemeBilling: "Billing",
+  ticketThemeTechnical: "Técnico",
+  ticketThemeOnboarding: "Onboarding",
+  ticketThemeOther: "Outro",
+  ticketsComposeTitle: "Abrir chamado",
   ticketsCreate: "Abrir ticket",
   ticketsCreating: "Abrindo…",
   ticketsCreateFail: "Falha ao criar ticket.",
   ticketsSlaBreach: "Marcar SLA breach",
   ticketsSlaFail: "Falha ao marcar SLA breach.",
+  ticketsColNumber: "Nº",
   ticketsColSubject: "Assunto",
   ticketsColStatus: "Status",
   ticketsColSla: "SLA até",
   ticketsColActions: "Ações",
+  ticketsOpen: "Abrir",
+  ticketsExport: "Exportar CSV",
+  ticketsDetailHint: "Selecione um ticket na lista para ver descrição e responder.",
+  ticketsThread: "Respostas",
+  ticketsThreadEmpty: "Ainda não há respostas neste chamado.",
+  ticketsReply: "Responder",
+  ticketsReplyPlaceholder: "Escreva a atualização para o cliente/equipe…",
+  ticketsReplySend: "Enviar resposta",
+  ticketsReplying: "Enviando…",
+  ticketsReplyFail: "Falha ao enviar resposta.",
+  ticketsRealtimeNote:
+    "Atualizações desta tela não são push em tempo real — recarregue ou reabra o ticket após ações.",
   teamTitle: "Equipe",
   teamLede: "Memberships deste ambiente. Owner e admin convidam e alteram papéis.",
   teamInvite: "Convidar",
@@ -349,6 +409,10 @@ const ptBR: Messages = {
   billingForbidden: "Só owner/admin alteram a assinatura.",
   accountTitle: "Conta",
   accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
+  accountScopeNote:
+    "Aqui você edita só o nome. Email é fixo. Novos usuários: aba Equipe (convidar membership).",
+  accountEmailHint: "Email não é editável nesta tela.",
+  accountTeamHint: "Para cadastrar colegas, use Equipe (owner/admin).",
   accountSave: "Salvar nome",
   accountSaving: "Salvando…",
   accountSaved: "Nome atualizado.",
@@ -504,22 +568,52 @@ const en: Messages = {
   footerNavLabel: "Legal & policies",
   accountsTitle: "Accounts",
   accountsLede: "Portfolio for the active tenant — filter by segment, channel or search.",
+  accountsScopeNote:
+    "Read-only (analytics catalog). Creating/editing accounts is not in this MVP.",
+  accountsEmpty: "No accounts for this filter. Adjust segment/channel or clear search.",
+  accountsExport: "Export CSV",
+  accountsSearchLabel: "Search",
   ticketsTitle: "Tickets",
   ticketsLede:
-    "Open and track tickets for the active tenant. Demo ≠ Partner queues — switch org in the topbar.",
+    "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
+  ticketsScopeNote:
+    "Out of this MVP: live chat, document upload, and AI assistant.",
   ticketsEmpty: "No tickets for this tenant yet.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
   ticketsSubjectPlaceholder: "E.g. POS offline",
+  ticketsDescription: "Description",
+  ticketsDescriptionPlaceholder: "Context, impact, and steps already tried…",
+  ticketsNoDescription: "No description.",
+  ticketsTheme: "Theme",
+  ticketThemeGeneral: "General",
+  ticketThemeBilling: "Billing",
+  ticketThemeTechnical: "Technical",
+  ticketThemeOnboarding: "Onboarding",
+  ticketThemeOther: "Other",
+  ticketsComposeTitle: "Open ticket",
   ticketsCreate: "Open ticket",
   ticketsCreating: "Opening…",
   ticketsCreateFail: "Failed to create ticket.",
   ticketsSlaBreach: "Mark SLA breach",
   ticketsSlaFail: "Failed to mark SLA breach.",
+  ticketsColNumber: "No.",
   ticketsColSubject: "Subject",
   ticketsColStatus: "Status",
   ticketsColSla: "SLA due",
   ticketsColActions: "Actions",
+  ticketsOpen: "Open",
+  ticketsExport: "Export CSV",
+  ticketsDetailHint: "Select a ticket in the list to view description and reply.",
+  ticketsThread: "Replies",
+  ticketsThreadEmpty: "No replies on this ticket yet.",
+  ticketsReply: "Reply",
+  ticketsReplyPlaceholder: "Write an update for the customer/team…",
+  ticketsReplySend: "Send reply",
+  ticketsReplying: "Sending…",
+  ticketsReplyFail: "Failed to send reply.",
+  ticketsRealtimeNote:
+    "This screen is not push-realtime — refresh or reopen the ticket after actions.",
   teamTitle: "Team",
   teamLede: "Memberships for this environment. Owners and admins invite and change roles.",
   teamInvite: "Invite",
@@ -540,6 +634,10 @@ const en: Messages = {
   billingForbidden: "Only owners/admins can change the subscription.",
   accountTitle: "Account",
   accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
+  accountScopeNote:
+    "You can edit the name only. Email is fixed. New users: Team tab (invite membership).",
+  accountEmailHint: "Email cannot be edited on this screen.",
+  accountTeamHint: "To add teammates, use Team (owner/admin).",
   accountSave: "Save name",
   accountSaving: "Saving…",
   accountSaved: "Name updated.",
@@ -695,22 +793,52 @@ const es: Messages = {
   footerNavLabel: "Legal y políticas",
   accountsTitle: "Cuentas",
   accountsLede: "Cartera del tenant activo — filtra por segmento, canal o búsqueda.",
+  accountsScopeNote:
+    "Solo lectura (catálogo analytics). Alta/edición de cuentas aún no está en este MVP.",
+  accountsEmpty: "Ninguna cuenta en este filtro. Ajusta segmento/canal o limpia la búsqueda.",
+  accountsExport: "Exportar CSV",
+  accountsSearchLabel: "Búsqueda",
   ticketsTitle: "Tickets",
   ticketsLede:
-    "Abre y sigue tickets del tenant activo. Cola Demo ≠ Partner — cambia la organización en la barra.",
+    "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
+  ticketsScopeNote:
+    "Fuera de este MVP: chat en vivo, subida de documentos y asistente de IA.",
   ticketsEmpty: "Aún no hay tickets en este tenant.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",
   ticketsSubjectPlaceholder: "Ej.: POS fuera de línea",
+  ticketsDescription: "Descripción",
+  ticketsDescriptionPlaceholder: "Contexto, impacto y pasos ya intentados…",
+  ticketsNoDescription: "Sin descripción.",
+  ticketsTheme: "Tema",
+  ticketThemeGeneral: "General",
+  ticketThemeBilling: "Billing",
+  ticketThemeTechnical: "Técnico",
+  ticketThemeOnboarding: "Onboarding",
+  ticketThemeOther: "Otro",
+  ticketsComposeTitle: "Abrir ticket",
   ticketsCreate: "Abrir ticket",
   ticketsCreating: "Abriendo…",
   ticketsCreateFail: "Error al crear ticket.",
   ticketsSlaBreach: "Marcar SLA breach",
   ticketsSlaFail: "Error al marcar SLA breach.",
+  ticketsColNumber: "Nº",
   ticketsColSubject: "Asunto",
   ticketsColStatus: "Estado",
   ticketsColSla: "SLA hasta",
   ticketsColActions: "Acciones",
+  ticketsOpen: "Abrir",
+  ticketsExport: "Exportar CSV",
+  ticketsDetailHint: "Selecciona un ticket de la lista para ver descripción y responder.",
+  ticketsThread: "Respuestas",
+  ticketsThreadEmpty: "Aún no hay respuestas en este ticket.",
+  ticketsReply: "Responder",
+  ticketsReplyPlaceholder: "Escribe una actualización para el cliente/equipo…",
+  ticketsReplySend: "Enviar respuesta",
+  ticketsReplying: "Enviando…",
+  ticketsReplyFail: "Error al enviar respuesta.",
+  ticketsRealtimeNote:
+    "Esta pantalla no es push en tiempo real — recarga o reabre el ticket tras las acciones.",
   teamTitle: "Equipo",
   teamLede: "Memberships de este entorno. Owner y admin invitan y cambian roles.",
   teamInvite: "Invitar",
@@ -731,6 +859,10 @@ const es: Messages = {
   billingForbidden: "Solo owner/admin cambian la suscripción.",
   accountTitle: "Cuenta",
   accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
+  accountScopeNote:
+    "Aquí solo editas el nombre. El email es fijo. Nuevos usuarios: pestaña Equipo (invitar).",
+  accountEmailHint: "El email no se edita en esta pantalla.",
+  accountTeamHint: "Para dar de alta colegas, usa Equipo (owner/admin).",
   accountSave: "Guardar nombre",
   accountSaving: "Guardando…",
   accountSaved: "Nombre actualizado.",

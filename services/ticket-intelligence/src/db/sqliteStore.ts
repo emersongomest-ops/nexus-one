@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ulid } from 'ulid';
-import type { TicketRow, TicketStatus } from './types.js';
+import type { TicketMessage, TicketRow, TicketStatus, TicketTheme } from './types.js';
 import type { TicketStore } from './ticketStore.js';
 
 const DDL = `
@@ -11,6 +11,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   tenant_id TEXT NOT NULL,
   created_by INTEGER NOT NULL,
   subject TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  theme TEXT NOT NULL DEFAULT 'general',
   status TEXT NOT NULL DEFAULT 'open',
   sla_due_at TEXT,
   sla_breached_at TEXT,
@@ -18,7 +20,28 @@ CREATE TABLE IF NOT EXISTS tickets (
   updated_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS tickets_tenant_status_idx ON tickets (tenant_id, status);
+
+CREATE TABLE IF NOT EXISTS ticket_messages (
+  id TEXT PRIMARY KEY NOT NULL,
+  ticket_id TEXT NOT NULL,
+  tenant_id TEXT NOT NULL,
+  author_id INTEGER NOT NULL,
+  body TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS ticket_messages_ticket_idx ON ticket_messages (tenant_id, ticket_id, created_at);
 `;
+
+function migrateColumns(db: Database.Database): void {
+  const cols = db.prepare(`PRAGMA table_info(tickets)`).all() as Array<{ name: string }>;
+  const names = new Set(cols.map((c) => c.name));
+  if (!names.has('description')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN description TEXT NOT NULL DEFAULT ''`);
+  }
+  if (!names.has('theme')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN theme TEXT NOT NULL DEFAULT 'general'`);
+  }
+}
 
 export function openSqliteStore(databasePath: string): TicketStore {
   if (databasePath !== ':memory:') {
@@ -28,6 +51,7 @@ export function openSqliteStore(databasePath: string): TicketStore {
   const db = new Database(databasePath);
   db.pragma('journal_mode = WAL');
   db.exec(DDL);
+  migrateColumns(db);
 
   return {
     async create(input) {
@@ -37,6 +61,8 @@ export function openSqliteStore(databasePath: string): TicketStore {
         tenant_id: input.tenantId,
         created_by: input.userId,
         subject: input.subject,
+        description: input.description,
+        theme: input.theme,
         status: 'open',
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
@@ -45,34 +71,75 @@ export function openSqliteStore(databasePath: string): TicketStore {
       };
       db.prepare(
         `INSERT INTO tickets
-          (id, tenant_id, created_by, subject, status, sla_due_at, sla_breached_at, created_at, updated_at)
+          (id, tenant_id, created_by, subject, description, theme, status, sla_due_at, sla_breached_at, created_at, updated_at)
          VALUES
-          (@id, @tenant_id, @created_by, @subject, @status, @sla_due_at, @sla_breached_at, @created_at, @updated_at)`,
+          (@id, @tenant_id, @created_by, @subject, @description, @theme, @status, @sla_due_at, @sla_breached_at, @created_at, @updated_at)`,
       ).run(row);
       return row;
     },
     async listByTenant(tenantId, limit = 100) {
-      return db
+      return (db
         .prepare(
           `SELECT * FROM tickets WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?`,
         )
-        .all(tenantId, limit) as TicketRow[];
+        .all(tenantId, limit) as TicketRow[]).map(normalizeTicket);
     },
     async findForTenant(tenantId, ticketId) {
       const row = db
         .prepare(`SELECT * FROM tickets WHERE tenant_id = ? AND id = ?`)
         .get(tenantId, ticketId) as TicketRow | undefined;
-      return row ?? null;
+      return row ? normalizeTicket(row) : null;
     },
     async updateStatus(ticketId, status: TicketStatus, slaBreachedAt) {
       const updatedAt = new Date().toISOString();
       db.prepare(
         `UPDATE tickets SET status = ?, sla_breached_at = ?, updated_at = ? WHERE id = ?`,
       ).run(status, slaBreachedAt, updatedAt, ticketId);
-      return db.prepare(`SELECT * FROM tickets WHERE id = ?`).get(ticketId) as TicketRow;
+      return normalizeTicket(
+        db.prepare(`SELECT * FROM tickets WHERE id = ?`).get(ticketId) as TicketRow,
+      );
+    },
+    async listMessages(tenantId, ticketId) {
+      return db
+        .prepare(
+          `SELECT * FROM ticket_messages WHERE tenant_id = ? AND ticket_id = ? ORDER BY created_at ASC`,
+        )
+        .all(tenantId, ticketId) as TicketMessage[];
+    },
+    async addMessage(input) {
+      const ticket = await this.findForTenant(input.tenantId, input.ticketId);
+      if (!ticket) {
+        throw Object.assign(new Error('Ticket not found.'), {
+          statusCode: 404,
+          code: 'NOT_FOUND',
+        });
+      }
+      const now = new Date().toISOString();
+      const row: TicketMessage = {
+        id: ulid(),
+        ticket_id: input.ticketId,
+        tenant_id: input.tenantId,
+        author_id: input.authorId,
+        body: input.body,
+        created_at: now,
+      };
+      db.prepare(
+        `INSERT INTO ticket_messages (id, ticket_id, tenant_id, author_id, body, created_at)
+         VALUES (@id, @ticket_id, @tenant_id, @author_id, @body, @created_at)`,
+      ).run(row);
+      db.prepare(`UPDATE tickets SET updated_at = ? WHERE id = ?`).run(now, input.ticketId);
+      return row;
     },
     async close() {
       db.close();
     },
+  };
+}
+
+function normalizeTicket(row: TicketRow): TicketRow {
+  return {
+    ...row,
+    description: row.description ?? '',
+    theme: (row.theme ?? 'general') as TicketTheme,
   };
 }

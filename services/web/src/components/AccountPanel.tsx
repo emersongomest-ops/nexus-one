@@ -65,6 +65,7 @@ export function AccountPanel({
           <p className="nx-dash-badge">{t.navAccount}</p>
           <h1>{t.accountTitle}</h1>
           <p className="nx-lede">{t.accountLede}</p>
+          <p className="nx-lede nx-lede--soft">{t.accountScopeNote}</p>
         </div>
       </div>
       {error ? (
@@ -92,10 +93,12 @@ export function AccountPanel({
         <label className="nx-field">
           <span>{t.emailLabel}</span>
           <input className="nx-input-plain" value={email} disabled readOnly />
+          <span className="nx-field-hint">{t.accountEmailHint}</span>
         </label>
         <p className="nx-lede">
           {t.teamRole}: {role ?? "—"}
         </p>
+        <p className="nx-lede nx-lede--soft">{t.accountTeamHint}</p>
         <button
           type="submit"
           className="nx-btn nx-btn-primary"

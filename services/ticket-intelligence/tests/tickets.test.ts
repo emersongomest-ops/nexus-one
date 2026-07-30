@@ -72,10 +72,13 @@ describe('ticket-intelligence API', () => {
     expect(created.statusCode).toBe(201);
     expect(created.json()).toMatchObject({
       subject: 'Printer offline',
+      description: '',
+      theme: 'general',
       status: 'open',
       created_by: 7,
       tenant_id: '01TENANT000000000000000000',
     });
+    expect(created.json().number).toMatch(/^#[A-Z0-9]{8}$/);
     expect(created.json().sla_due_at).toBeTruthy();
 
     const listed = await app.inject({
@@ -86,6 +89,48 @@ describe('ticket-intelligence API', () => {
 
     expect(listed.statusCode).toBe(200);
     expect(listed.json().data).toHaveLength(1);
+  });
+
+  it('creates ticket with description/theme and accepts replies', async () => {
+    app = await makeApp();
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: {
+        subject: 'ERP timeout',
+        description: 'Sync fails after 30s',
+        theme: 'technical',
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const ticketId = created.json().id as string;
+    expect(created.json()).toMatchObject({
+      description: 'Sync fails after 30s',
+      theme: 'technical',
+    });
+
+    const reply = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${ticketId}/replies`,
+      headers: authHeaders(),
+      payload: { body: 'Investigando logs do conector.' },
+    });
+    expect(reply.statusCode).toBe(201);
+    expect(reply.json()).toMatchObject({
+      body: 'Investigando logs do conector.',
+      author_id: 7,
+    });
+
+    const detail = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${ticketId}`,
+      headers: authHeaders(),
+    });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().messages).toHaveLength(1);
+    expect(detail.json().ticket.theme).toBe('technical');
   });
 
   it('sla breach emits domain event and metric (RN-TI-001)', async () => {

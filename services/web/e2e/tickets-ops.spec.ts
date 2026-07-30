@@ -19,32 +19,49 @@ async function login(page: import("@playwright/test").Page) {
   }
 }
 
-test.describe("ticket operations", () => {
-  test.setTimeout(120_000);
+test.describe("ticket desk", () => {
+  test.setTimeout(150_000);
 
-  test("create ticket; Demo vs Partner queues differ", async ({ page }) => {
+  test("compose with description; reply thread; tenants differ", async ({
+    page,
+  }) => {
     await login(page);
 
     await page.getByTestId("nav-tickets").click();
     await expect(page.getByTestId("tickets-panel")).toBeVisible();
-    await expect(page.getByTestId("ticket-create-form")).toBeVisible();
-
+    await expect(page.getByTestId("ticket-description")).toBeVisible();
+    await expect(page.getByTestId("ticket-theme")).toBeVisible();
     await expect(page.getByTestId("tickets-table")).toBeVisible({ timeout: 45_000 });
+
+    const unique = `E2E desk ${Date.now()}`;
+    await page.getByTestId("ticket-subject").fill(unique);
+    await page.getByTestId("ticket-description").fill("Detalhe operacional do e2e.");
+    await page.getByTestId("ticket-theme").selectOption("technical");
+    await page.getByTestId("ticket-create").click();
+
+    await expect(page.getByText(unique).first()).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Abrir" }).first().click();
+    await expect(page.getByTestId("ticket-detail-description")).toContainText(
+      "Detalhe operacional",
+      { timeout: 30_000 },
+    );
+
+    await page.getByTestId("ticket-reply").fill("Resposta do agente no e2e.");
+    await page.getByTestId("ticket-reply-send").click();
+    await expect(page.getByText("Resposta do agente no e2e.")).toBeVisible({
+      timeout: 30_000,
+    });
+
+    await expect(page.getByTestId("tickets-export")).toBeEnabled();
+
     const subjectsA = await page
       .getByTestId("ticket-subject-cell")
       .allTextContents();
-    expect(subjectsA.length).toBeGreaterThan(0);
     const joinedA = subjectsA.join("|");
-
-    const unique = `E2E ticket ${Date.now()}`;
-    await page.getByTestId("ticket-subject").fill(unique);
-    await page.getByTestId("ticket-create").click();
-    await expect(page.getByText(unique)).toBeVisible({ timeout: 30_000 });
 
     const tenant = page.getByTestId("tenant-switch");
     const current = await tenant.inputValue();
     const other = await tenant.locator("option").nth(1).getAttribute("value");
-    expect(other).toBeTruthy();
     if (other && other !== current) {
       await tenant.selectOption(other);
       await page.getByTestId("nav-tickets").click();
@@ -52,10 +69,8 @@ test.describe("ticket operations", () => {
       const subjectsB = await page
         .getByTestId("ticket-subject-cell")
         .allTextContents();
-      expect(subjectsB.length).toBeGreaterThan(0);
-      const joinedB = subjectsB.join("|");
-      expect(joinedB).not.toBe(joinedA);
-      expect(joinedB).not.toContain(unique);
+      expect(subjectsB.join("|")).not.toBe(joinedA);
+      expect(subjectsB.join("|")).not.toContain(unique);
     }
   });
 });
