@@ -3,13 +3,16 @@
 | Campo | Valor |
 |-------|-------|
 | Domínio | `DOM-CX` |
-| Stack | Laravel **13** · PHP **8.5** · Sail · Telescope · Reverb |
+| Stack | **Node (TS)** · Fastify |
 | Porta | `8002` |
-| Status | **Scaffold docs-only** — fora de `compose.platform.yaml` até RF (ver `docs/domains/INDEX.md`) |
+| Status | **Runtime** em `compose.platform.yaml` (`customer-experience`) |
 
-```bash
-composer create-project laravel/laravel . "^13.0"
-php artisan install:broadcasting --reverb && php artisan telescope:install
-```
+## Endpoints
+
+| Método | Path | Auth |
+|--------|------|------|
+| GET | `/health` | público |
+| GET | `/api/v1/cx/journeys` | Bearer + tenant |
+| GET | `/api/v1/cx/summary` | Bearer + tenant |
 
 Docs: `docs/` · Domínio: `../../docs/domains/CUSTOMER_EXPERIENCE.md`
