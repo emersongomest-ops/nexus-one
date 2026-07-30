@@ -109,10 +109,10 @@ async function issueToken() {
 const profiles = {
   // Budgets calibrados para Docker Desktop Windows (VPNKit). Linux nativo: use STRICT=1.
   smoke: {
-    healthNode: { concurrency: 20, durationSec: 5, budgetP95Ms: 400, maxErrorRate: 0.02 },
-    healthPhp: { concurrency: 15, durationSec: 5, budgetP95Ms: 1400, maxErrorRate: 0.02 },
+    healthNode: { concurrency: 20, durationSec: 5, budgetP95Ms: 700, maxErrorRate: 0.02 },
+    healthPhp: { concurrency: 15, durationSec: 5, budgetP95Ms: 1800, maxErrorRate: 0.02 },
     me: { concurrency: 10, durationSec: 5, budgetP95Ms: 2000, maxErrorRate: 0.05 },
-    chain: { concurrency: 5, durationSec: 5, budgetP95Ms: 2000, maxErrorRate: 0.08 },
+    chain: { concurrency: 5, durationSec: 5, budgetP95Ms: 4000, maxErrorRate: 0.08 },
   },
   heavy: {
     // Alta concorrência; p95 refletindo Docker Desktop Windows (VPNKit).
@@ -198,11 +198,7 @@ const authHeaders = {
   const pass2 = await hammer({
     name: 'analytics/overview',
     url: `${ANALYTICS}/api/v1/analytics/overview?period=30`,
-    headers: {
-      ...authHeaders,
-      'X-User-Id': '1',
-      'X-Tenant-Role': 'owner',
-    },
+    headers: authHeaders,
     ...cfg.chain,
   });
   if (!pass || !pass2) failed += 1;

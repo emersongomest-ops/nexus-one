@@ -47,29 +47,37 @@ test.describe("SSO analytics", () => {
       test.info().annotations.push({
         type: "note",
         description:
-          "Core /up unreachable — using NEXUS_AUTH_MODE=dev headers (compose default on Windows)",
+          "Core /up unreachable — skip SSO introspect (start compose platform)",
       });
+      test.skip();
     }
 
-    const overview = await request.get(
-      `${analyticsBase}/api/v1/analytics/overview?period=30`,
-      {
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "X-Tenant-Id": tenantId,
-          "X-Correlation-Id": corr,
-          Accept: "application/json",
-          "X-User-Id": "1",
-          "X-Tenant-Role": "owner",
+    let overview;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      overview = await request.get(
+        `${analyticsBase}/api/v1/analytics/overview?period=30`,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "X-Tenant-Id": tenantId,
+            "X-Correlation-Id": corr,
+            Accept: "application/json",
+          },
+          timeout: 15_000,
         },
-        timeout: 15_000,
-      },
-    );
+      );
+      if (overview.status() === 200) break;
+      if (overview.status() === 502 || overview.status() === 503) {
+        await new Promise((r) => setTimeout(r, 2_000 * (attempt + 1)));
+        continue;
+      }
+      break;
+    }
 
-    expect(overview.status(), await overview.text()).toBe(200);
-    expect(overview.headers()["x-correlation-id"]).toBe(corr);
-    expect(overview.headers()["x-service"]).toBe("analytics");
-    const body = await overview.json();
+    expect(overview!.status(), await overview!.text()).toBe(200);
+    expect(overview!.headers()["x-correlation-id"]).toBe(corr);
+    expect(overview!.headers()["x-service"]).toBe("analytics");
+    const body = await overview!.json();
     expect(body.source).toBe("demo_catalog");
     expect(Number.isInteger(body.kpis.revenue_minor)).toBeTruthy();
   });

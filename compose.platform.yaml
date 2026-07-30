@@ -149,7 +149,7 @@ services:
       PORT: 8003
       SERVICE_NAME: ticket-intelligence
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-ti:5432/ticket_intelligence
-      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       LOG_LEVEL: info
     ports:
@@ -178,7 +178,7 @@ services:
       DB_USERNAME: nexus
       DB_PASSWORD: ${POSTGRES_PASSWORD:-nexus}
       NEXUS_SERVICE: billing
-      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       SESSION_DRIVER: array
       CACHE_STORE: array
@@ -200,7 +200,7 @@ services:
       PORT: 8008
       SERVICE_NAME: analytics
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-analytics:5432/analytics
-      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-dev}
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       TICKET_INTELLIGENCE_URL: http://ticket-intelligence:8003
       BILLING_URL: http://billing:8007
@@ -246,6 +246,8 @@ services:
       PORT: 8010
       SERVICE_NAME: notification
       RABBITMQ_URL: amqp://nexus:${RABBITMQ_PASSWORD:-nexus}@rabbitmq:5672
+      DATABASE_PATH: /app/data/notification.sqlite
+      ALLOW_TEST_ENDPOINTS: "1"
       LOG_LEVEL: info
     ports:
       - "8010:8010"

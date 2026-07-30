@@ -15,7 +15,7 @@ docker compose -f compose.platform.yaml --env-file .env.platform up -d --build
 docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d
 ```
 
-Um único projeto Compose (`nexus-platform`). Core **não** usa mais `services/core-platform/compose.yaml` no fluxo do portfólio (Sail legado só se precisar debug isolado).
+Um único projeto Compose (`nexus-platform`). Core **não** usa `services/core-platform/compose.yaml` no fluxo do portfólio (Sail legado só debug isolado).
 
 ## Portas
 
@@ -34,7 +34,7 @@ Um único projeto Compose (`nexus-platform`). Core **não** usa mais `services/c
 
 Node imagens: **24** LTS. Next 16: Node ≥20.9.
 
-## SSO introspect
+## SSO introspect (default)
 
 Na mesma rede `nexus`:
 
@@ -42,14 +42,18 @@ Na mesma rede `nexus`:
 
 | Mode | Quando |
 |------|--------|
-| `dev` (default) | Local rápido / Core ainda aquecendo. Bearer + `X-User-Id` / `X-Tenant-Id`. |
-| `introspect` | SSO real contra o serviço `core` no mesmo compose. |
+| `introspect` (**default**) | SSO real: Bearer Sanctum + `X-Tenant-Id` → Core `/api/v1/me`. **Sem** `X-User-Id`. |
+| `dev` | Override local rápido. Bearer + `X-User-Id` / `X-Tenant-Id`. |
 
 ```bash
-NEXUS_AUTH_MODE=introspect docker compose -f compose.platform.yaml up -d
+# default já é introspect
+docker compose -f compose.platform.yaml --env-file .env.platform up -d
+
+# só se precisar headers de desenvolvimento:
+NEXUS_AUTH_MODE=dev docker compose -f compose.platform.yaml up -d
 ```
 
-Billing: `php8.5-pgsql` via apt. Core: `Dockerfile.platform` (imagem, **sem** bind mount — evita `artisan` STAT=D no Docker Desktop Windows).
+Billing: `php8.5-pgsql` via apt. Core: `Dockerfile.platform` + **nginx/php-fpm** (sem bind mount — evita `artisan` STAT=D no Docker Desktop Windows).
 
 ## Neo4j
 
