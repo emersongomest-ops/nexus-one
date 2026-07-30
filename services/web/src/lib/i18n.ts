@@ -113,6 +113,8 @@ export type Messages = {
   termsTitle: string;
   termsBody: string;
   legalClose: string;
+  footerTagline: string;
+  footerNavLabel: string;
 };
 
 const ptBR: Messages = {
@@ -239,6 +241,8 @@ const ptBR: Messages = {
   termsBody:
     "Ambiente demo do Portfólio. Uso sujeito a membership ativa no tenant, ABAC deny-by-default (RN-AUTH-001) e ausência de regra de negócio no browser (RN-FE-001).",
   legalClose: "Fechar",
+  footerTagline: "Customer success platform",
+  footerNavLabel: "Legal e políticas",
 };
 
 const en: Messages = {
@@ -365,6 +369,8 @@ const en: Messages = {
   termsBody:
     "Portfolio demo environment. Use requires active tenant membership, ABAC deny-by-default (RN-AUTH-001) and no domain business rules in the browser (RN-FE-001).",
   legalClose: "Close",
+  footerTagline: "Customer success platform",
+  footerNavLabel: "Legal & policies",
 };
 
 const es: Messages = {
@@ -491,6 +497,8 @@ const es: Messages = {
   termsBody:
     "Entorno demo del Portafolio. El uso exige membership activa, ABAC deny-by-default (RN-AUTH-001) y cero reglas de negocio en el browser (RN-FE-001).",
   legalClose: "Cerrar",
+  footerTagline: "Customer success platform",
+  footerNavLabel: "Legal y políticas",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

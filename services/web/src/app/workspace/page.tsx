@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState, useTransition } from "react";
+import { Suspense, useCallback, useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
+import { WorkspaceFooter } from "@/components/WorkspaceFooter";
 import { ApiError, fetchMe, logout, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
@@ -188,9 +189,6 @@ export default function WorkspacePage() {
               </select>
             </label>
           ) : null}
-          <p className="nx-room-status" data-ok={roomOk}>
-            {roomOk ? t.roomOnline : t.roomIdle} {roomStatus}
-          </p>
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
@@ -281,6 +279,10 @@ export default function WorkspacePage() {
           </>
         ) : null}
       </main>
+
+      <Suspense fallback={null}>
+        <WorkspaceFooter roomStatus={roomStatus} roomOk={roomOk} />
+      </Suspense>
     </div>
   );
 }

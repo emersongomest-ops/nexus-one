@@ -87,7 +87,7 @@ function LineChart({ labels, values }: { labels: string[]; values: number[] }) {
         const y = h - pad - ((h - pad * 1.6) * v) / max;
         return (
           <g key={labels[i]}>
-            <circle cx={x} cy={y} r="3.2" fill="var(--nx-ink)" />
+            <circle cx={x} cy={y} r="3.2" fill="var(--nx-signal)" />
             <text
               x={x}
               y={h - 8}
@@ -241,8 +241,8 @@ export function DashboardPanel() {
 
       {snap ? (
         <>
-          <div className="nx-filters">
-            <label>
+          <div className="nx-dash-toolbar">
+            <label className="nx-dash-period">
               <span>{t.filterPeriod}</span>
               <select
                 className="nx-select"
@@ -254,39 +254,6 @@ export function DashboardPanel() {
                 <option value="90">{t.period90}</option>
               </select>
             </label>
-            <label>
-              <span>{t.filterSegment}</span>
-              <select
-                className="nx-select"
-                value={segment}
-                onChange={(e) => setSegment(e.target.value as Segment | "all")}
-              >
-                <option value="all">{t.segmentAll}</option>
-                <option value="enterprise">{t.segmentEnterprise}</option>
-                <option value="smb">{t.segmentSmb}</option>
-              </select>
-            </label>
-            <label>
-              <span>{t.filterChannel}</span>
-              <select
-                className="nx-select"
-                value={channel}
-                onChange={(e) => setChannel(e.target.value as Channel | "all")}
-              >
-                <option value="all">{t.channelAll}</option>
-                <option value="direct">{t.channelDirect}</option>
-                <option value="partner">{t.channelPartner}</option>
-              </select>
-            </label>
-            <label className="nx-filters__search">
-              <span>{t.tableTitle}</span>
-              <input
-                className="nx-input-plain"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t.searchPlaceholder}
-              />
-            </label>
           </div>
 
           <dl className="nx-kpi-strip">
@@ -296,7 +263,7 @@ export function DashboardPanel() {
             </div>
             <div>
               <dt>{t.kpiAccounts}</dt>
-              <dd>{rows.length}</dd>
+              <dd>{snap.kpis.accounts}</dd>
             </div>
             <div>
               <dt>{t.kpiNps}</dt>
@@ -326,9 +293,48 @@ export function DashboardPanel() {
             </figure>
           </div>
 
+          <div className="nx-table-toolbar">
+            <h2 className="nx-table-toolbar__title">{t.tableTitle}</h2>
+            <div className="nx-filters">
+              <label>
+                <span>{t.filterSegment}</span>
+                <select
+                  className="nx-select"
+                  value={segment}
+                  onChange={(e) => setSegment(e.target.value as Segment | "all")}
+                >
+                  <option value="all">{t.segmentAll}</option>
+                  <option value="enterprise">{t.segmentEnterprise}</option>
+                  <option value="smb">{t.segmentSmb}</option>
+                </select>
+              </label>
+              <label>
+                <span>{t.filterChannel}</span>
+                <select
+                  className="nx-select"
+                  value={channel}
+                  onChange={(e) => setChannel(e.target.value as Channel | "all")}
+                >
+                  <option value="all">{t.channelAll}</option>
+                  <option value="direct">{t.channelDirect}</option>
+                  <option value="partner">{t.channelPartner}</option>
+                </select>
+              </label>
+              <label className="nx-filters__search">
+                <span>{t.searchPlaceholder}</span>
+                <input
+                  className="nx-input-plain"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder={t.searchPlaceholder}
+                />
+              </label>
+            </div>
+          </div>
+
           <div className="nx-table-wrap">
             <table className="nx-table">
-              <caption>{t.tableTitle}</caption>
+              <caption className="nx-sr-only">{t.tableTitle}</caption>
               <thead>
                 <tr>
                   <th>{t.colAccount}</th>
