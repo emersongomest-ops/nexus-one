@@ -23,7 +23,11 @@ Um único projeto Compose (`nexus-platform`). Core **não** usa `services/core-p
 |---------|------|
 | **core** | **8001** |
 | mysql-core / redis-core | 3307 / 6380 |
+| customer-experience | 8002 |
 | ticket-intelligence | 8003 |
+| knowledge-intelligence | 8004 |
+| ai-gateway | 8005 |
+| workflow-engine | 8006 |
 | billing | 8007 |
 | analytics | 8008 |
 | web | 3002 (host; container :3000) |

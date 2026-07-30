@@ -51,4 +51,8 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | ADR-NX-008 §5 | — | introspect-default | `439f2d9` | `NEXUS_AUTH_MODE=introspect` compose default |
 | dual-write / notif | — | notification-outbox | `2c31dc7` | SQLite outbox + Rabbit publish/consume |
 | contracts | — | zod-json-schema | `7da9438` | `packages/contracts` + e2e/contracts (Pact GAP) |
+| DOM-AIG / ADR-NX-005 | — | ai-gateway-runtime | — | stub provider + compose :8005 |
+| DOM-CX | — | cx-runtime | — | journeys/summary :8002 |
+| DOM-WF | — | wf-runtime | — | rules/executions :8006 |
+| DOM-KI | — | ki-runtime-memory | — | search in-memory; Neo4j adiado |
 

@@ -30,3 +30,4 @@
 | 2026-07-29 | Notification | Outbox SQLite + Rabbit publish/consume (log sink); dual-write parcial | MICRO_PERF GAP |
 | 2026-07-29 | Scaffold CX/KI/AIG/WF | **docs-only** — fora do compose até RF; sem nanoservice vazio | ADR-NX-008 |
 | 2026-07-29 | Contratos | JSON Schema + Zod em `packages/contracts` (Pact formal ainda GAP) | MICRO_PERF |
+| 2026-07-30 | CX/KI/AIG/WF runtime | Node Fastify mínimo + `packages/satellite-kit`; AIG stub (ADR-NX-005); KI sem Neo4j | pedido usuário |
