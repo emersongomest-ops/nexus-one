@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
@@ -24,12 +24,22 @@ const THEMES: TicketTheme[] = [
   "other",
 ];
 
+const STATUSES = ["open", "sla_breached", "closed"] as const;
+
 function ticketNumber(row: TicketRow): string {
   return row.number ?? `#${row.id.slice(-8).toUpperCase()}`;
 }
 
 function exportTicketsCsv(rows: TicketRow[]): void {
-  const header = ["number", "id", "subject", "theme", "status", "description", "sla_due_at"];
+  const header = [
+    "number",
+    "id",
+    "subject",
+    "theme",
+    "status",
+    "description",
+    "sla_due_at",
+  ];
   const lines = [
     header.join(","),
     ...rows.map((r) =>
@@ -61,6 +71,12 @@ export function TicketsPanel() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [theme, setTheme] = useState<TicketTheme>("general");
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | (typeof STATUSES)[number]>(
+    "all",
+  );
+  const [themeFilter, setThemeFilter] = useState<"all" | TicketTheme>("all");
+  const [query, setQuery] = useState("");
   const [pending, setPending] = useState(false);
   const [slaPending, setSlaPending] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -77,6 +93,15 @@ export function TicketsPanel() {
       technical: t.ticketThemeTechnical,
       onboarding: t.ticketThemeOnboarding,
       other: t.ticketThemeOther,
+    };
+    return map[value] ?? value;
+  };
+
+  const statusLabel = (value: string) => {
+    const map: Record<string, string> = {
+      open: t.statusOpen,
+      sla_breached: t.statusSlaBreached,
+      closed: t.statusClosed,
     };
     return map[value] ?? value;
   };
@@ -112,6 +137,26 @@ export function TicketsPanel() {
     void reload();
   }, [reload]);
 
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return rows.filter((row) => {
+      if (statusFilter !== "all" && row.status !== statusFilter) return false;
+      if (themeFilter !== "all" && (row.theme ?? "general") !== themeFilter) {
+        return false;
+      }
+      if (!q) return true;
+      const hay = [
+        ticketNumber(row),
+        row.subject ?? "",
+        row.title ?? "",
+        row.description ?? "",
+      ]
+        .join(" ")
+        .toLowerCase();
+      return hay.includes(q);
+    });
+  }, [rows, statusFilter, themeFilter, query]);
+
   const openDetail = useCallback(
     async (ticketId: string) => {
       setSelectedId(ticketId);
@@ -130,6 +175,13 @@ export function TicketsPanel() {
     [t],
   );
 
+  function resetCompose() {
+    setSubject("");
+    setDescription("");
+    setTheme("general");
+    setComposeOpen(false);
+  }
+
   async function onCreate(e: FormEvent) {
     e.preventDefault();
     const value = subject.trim();
@@ -141,9 +193,7 @@ export function TicketsPanel() {
         description: description.trim(),
         theme,
       });
-      setSubject("");
-      setDescription("");
-      setTheme("general");
+      resetCompose();
       setSelectedId(created.id);
       setDetail(created);
       setMessages([]);
@@ -198,11 +248,19 @@ export function TicketsPanel() {
           <button
             type="button"
             className="nx-btn nx-btn-ghost"
-            disabled={rows.length === 0}
+            disabled={filtered.length === 0}
             data-testid="tickets-export"
-            onClick={() => exportTicketsCsv(rows)}
+            onClick={() => exportTicketsCsv(filtered)}
           >
             {t.ticketsExport}
+          </button>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            data-testid="tickets-new"
+            onClick={() => setComposeOpen(true)}
+          >
+            {t.ticketsComposeTitle}
           </button>
         </div>
       </div>
@@ -212,34 +270,39 @@ export function TicketsPanel() {
         </p>
       ) : null}
 
-      <form
-        className="nx-ticket-compose"
-        onSubmit={onCreate}
-        data-testid="ticket-create-form"
-      >
-        <h2 className="nx-ticket-compose__title">{t.ticketsComposeTitle}</h2>
-        <div className="nx-ticket-compose__grid">
-          <label className="nx-ticket-compose__subject">
-            <span>{t.ticketsSubject}</span>
-            <input
-              className="nx-input-plain"
-              type="text"
-              required
-              maxLength={255}
-              value={subject}
-              onChange={(e) => setSubject(e.target.value)}
-              placeholder={t.ticketsSubjectPlaceholder}
-              data-testid="ticket-subject"
-            />
+      <div className="nx-panel-toolbar" data-testid="tickets-toolbar">
+        <div className="nx-filters">
+          <label>
+            <span>{t.filterStatus}</span>
+            <select
+              className="nx-select"
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(
+                  e.target.value as "all" | (typeof STATUSES)[number],
+                )
+              }
+              data-testid="tickets-filter-status"
+            >
+              <option value="all">{t.statusAll}</option>
+              {STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {statusLabel(value)}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             <span>{t.ticketsTheme}</span>
             <select
               className="nx-select"
-              value={theme}
-              onChange={(e) => setTheme(e.target.value as TicketTheme)}
-              data-testid="ticket-theme"
+              value={themeFilter}
+              onChange={(e) =>
+                setThemeFilter(e.target.value as "all" | TicketTheme)
+              }
+              data-testid="tickets-filter-theme"
             >
+              <option value="all">{t.themeAll}</option>
               {THEMES.map((value) => (
                 <option key={value} value={value}>
                   {themeLabel(value)}
@@ -247,38 +310,114 @@ export function TicketsPanel() {
               ))}
             </select>
           </label>
-          <label className="nx-ticket-compose__desc">
-            <span>{t.ticketsDescription}</span>
-            <textarea
-              className="nx-input-plain nx-textarea"
-              rows={3}
-              maxLength={4000}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder={t.ticketsDescriptionPlaceholder}
-              data-testid="ticket-description"
+          <label className="nx-filters__search">
+            <span>{t.ticketsSearchLabel}</span>
+            <input
+              className="nx-input-plain"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.ticketsSearchPlaceholder}
+              data-testid="tickets-search"
             />
           </label>
         </div>
-        <button
-          type="submit"
-          className="nx-btn nx-btn-primary"
-          disabled={pending}
-          data-testid="ticket-create"
+        <p className="nx-panel-meta" data-testid="tickets-count">
+          {t.resultsCount.replace("{n}", String(filtered.length))}
+        </p>
+      </div>
+
+      <details
+        className="nx-ticket-compose"
+        open={composeOpen}
+        onToggle={(e) => {
+          const next = (e.target as HTMLDetailsElement).open;
+          setComposeOpen(next);
+          if (!next) {
+            setSubject("");
+            setDescription("");
+            setTheme("general");
+          }
+        }}
+        data-testid="ticket-create-compose"
+      >
+        <summary>{t.ticketsComposeTitle}</summary>
+        <form
+          className="nx-ticket-compose__body"
+          onSubmit={onCreate}
+          data-testid="ticket-create-form"
         >
-          {pending ? t.ticketsCreating : t.ticketsCreate}
-        </button>
-      </form>
+          <div className="nx-ticket-compose__grid">
+            <label className="nx-ticket-compose__subject">
+              <span>{t.ticketsSubject}</span>
+              <input
+                className="nx-input-plain"
+                type="text"
+                required
+                maxLength={255}
+                value={subject}
+                onChange={(e) => setSubject(e.target.value)}
+                placeholder={t.ticketsSubjectPlaceholder}
+                data-testid="ticket-subject"
+              />
+            </label>
+            <label>
+              <span>{t.ticketsTheme}</span>
+              <select
+                className="nx-select"
+                value={theme}
+                onChange={(e) => setTheme(e.target.value as TicketTheme)}
+                data-testid="ticket-theme"
+              >
+                {THEMES.map((value) => (
+                  <option key={value} value={value}>
+                    {themeLabel(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="nx-ticket-compose__desc">
+              <span>{t.ticketsDescription}</span>
+              <textarea
+                className="nx-input-plain nx-textarea"
+                rows={3}
+                maxLength={4000}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder={t.ticketsDescriptionPlaceholder}
+                data-testid="ticket-description"
+              />
+            </label>
+          </div>
+          <div className="nx-ticket-compose__actions">
+            <button
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending}
+              data-testid="ticket-create"
+            >
+              {pending ? t.ticketsCreating : t.ticketsCreate}
+            </button>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={resetCompose}
+              data-testid="ticket-create-cancel"
+            >
+              {t.accountsCancel}
+            </button>
+          </div>
+        </form>
+      </details>
 
       <div className="nx-ticket-desk">
         <div className="nx-ticket-desk__list">
           {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
-          {!loading && rows.length === 0 ? (
+          {!loading && filtered.length === 0 ? (
             <p className="nx-lede" data-testid="tickets-empty">
               {t.ticketsEmpty}
             </p>
           ) : null}
-          {rows.length > 0 ? (
+          {filtered.length > 0 ? (
             <div className="nx-table-wrap">
               <table className="nx-table" data-testid="tickets-table">
                 <thead>
@@ -291,7 +430,7 @@ export function TicketsPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((row) => (
+                  {filtered.map((row) => (
                     <tr
                       key={row.id}
                       data-testid={`ticket-row-${row.id}`}
@@ -313,7 +452,7 @@ export function TicketsPanel() {
                       <td>{themeLabel(String(row.theme ?? "general"))}</td>
                       <td>
                         <span data-testid={`ticket-status-${row.status}`}>
-                          {row.status}
+                          {statusLabel(row.status)}
                         </span>
                       </td>
                       <td>
@@ -345,7 +484,8 @@ export function TicketsPanel() {
                 <p className="nx-dash-badge">{ticketNumber(detail)}</p>
                 <h2>{detail.subject}</h2>
                 <p className="nx-mute">
-                  {themeLabel(String(detail.theme ?? "general"))} · {detail.status}
+                  {themeLabel(String(detail.theme ?? "general"))} ·{" "}
+                  {statusLabel(detail.status)}
                 </p>
               </header>
               <div className="nx-ticket-detail__body">

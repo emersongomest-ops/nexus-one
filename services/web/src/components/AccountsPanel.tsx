@@ -69,9 +69,13 @@ export function AccountsPanel() {
   const [loading, setLoading] = useState(true);
   const [segment, setSegment] = useState<"all" | "enterprise" | "smb">("all");
   const [channel, setChannel] = useState<"all" | "direct" | "partner">("all");
+  const [health, setHealth] = useState<"all" | "healthy" | "watch" | "risk">(
+    "all",
+  );
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<CxAccountInput>(emptyForm);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [composeOpen, setComposeOpen] = useState(false);
   const [pending, setPending] = useState(false);
 
   const activeSlug = () => {
@@ -110,6 +114,7 @@ export function AccountsPanel() {
     return rows.filter((row) => {
       if (segment !== "all" && row.segment !== segment) return false;
       if (channel !== "all" && row.channel !== channel) return false;
+      if (health !== "all" && row.health !== health) return false;
       if (!q) return true;
       return (
         row.name.toLowerCase().includes(q) ||
@@ -117,13 +122,19 @@ export function AccountsPanel() {
         (row.primary_contact_email ?? "").toLowerCase().includes(q)
       );
     });
-  }, [rows, segment, channel, query]);
+  }, [rows, segment, channel, health, query]);
 
   const healthLabel = {
     healthy: t.healthHealthy,
     watch: t.healthWatch,
     risk: t.healthRisk,
   } as const;
+
+  function startCreate() {
+    setEditingId(null);
+    setForm(emptyForm);
+    setComposeOpen(true);
+  }
 
   function startEdit(row: CxAccount) {
     setEditingId(row.id);
@@ -136,11 +147,13 @@ export function AccountsPanel() {
       touches: row.touches,
       primary_contact_email: row.primary_contact_email ?? "",
     });
+    setComposeOpen(true);
   }
 
   function resetForm() {
     setEditingId(null);
     setForm(emptyForm);
+    setComposeOpen(false);
   }
 
   async function onSubmit(e: FormEvent) {
@@ -197,6 +210,14 @@ export function AccountsPanel() {
           >
             {t.accountsExport}
           </button>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            data-testid="accounts-new"
+            onClick={startCreate}
+          >
+            {t.accountsCreateTitle}
+          </button>
         </div>
       </div>
       {error ? (
@@ -205,140 +226,7 @@ export function AccountsPanel() {
         </p>
       ) : null}
 
-      <form
-        className="nx-ticket-compose"
-        onSubmit={onSubmit}
-        data-testid="account-form"
-      >
-        <h2 className="nx-ticket-compose__title">
-          {editingId ? t.accountsEditTitle : t.accountsCreateTitle}
-        </h2>
-        <div className="nx-ticket-compose__grid">
-          <label className="nx-ticket-compose__subject">
-            <span>{t.colAccount}</span>
-            <input
-              className="nx-input-plain"
-              required
-              minLength={2}
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              data-testid="account-form-name"
-            />
-          </label>
-          <label>
-            <span>{t.filterSegment}</span>
-            <select
-              className="nx-select"
-              value={form.segment}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  segment: e.target.value as "enterprise" | "smb",
-                }))
-              }
-              data-testid="account-form-segment"
-            >
-              <option value="enterprise">{t.segmentEnterprise}</option>
-              <option value="smb">{t.segmentSmb}</option>
-            </select>
-          </label>
-          <label>
-            <span>{t.filterChannel}</span>
-            <select
-              className="nx-select"
-              value={form.channel}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  channel: e.target.value as "direct" | "partner",
-                }))
-              }
-              data-testid="account-form-channel"
-            >
-              <option value="direct">{t.channelDirect}</option>
-              <option value="partner">{t.channelPartner}</option>
-            </select>
-          </label>
-          <label>
-            <span>{t.colMrr}</span>
-            <input
-              className="nx-input-plain"
-              type="number"
-              min={0}
-              step={100}
-              value={form.mrr_minor}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, mrr_minor: Number(e.target.value) }))
-              }
-              data-testid="account-form-mrr"
-            />
-          </label>
-          <label>
-            <span>{t.colOwner}</span>
-            <input
-              className="nx-input-plain"
-              required
-              value={form.owner}
-              onChange={(e) => setForm((f) => ({ ...f, owner: e.target.value }))}
-              data-testid="account-form-owner"
-            />
-          </label>
-          <label>
-            <span>{t.accountsTouches}</span>
-            <input
-              className="nx-input-plain"
-              type="number"
-              min={0}
-              value={form.touches ?? 0}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, touches: Number(e.target.value) }))
-              }
-              data-testid="account-form-touches"
-            />
-          </label>
-          <label className="nx-ticket-compose__desc">
-            <span>{t.accountsContactEmail}</span>
-            <input
-              className="nx-input-plain"
-              type="email"
-              value={form.primary_contact_email ?? ""}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  primary_contact_email: e.target.value,
-                }))
-              }
-              data-testid="account-form-email"
-            />
-          </label>
-        </div>
-        <div className="nx-dash-actions" style={{ marginTop: "0.85rem", gap: "0.5rem" }}>
-          <button
-            type="submit"
-            className="nx-btn nx-btn-primary"
-            disabled={pending}
-            data-testid="account-form-save"
-          >
-            {pending
-              ? t.accountsSaving
-              : editingId
-                ? t.accountsUpdate
-                : t.accountsCreate}
-          </button>
-          {editingId ? (
-            <button
-              type="button"
-              className="nx-btn nx-btn-ghost"
-              onClick={resetForm}
-              data-testid="account-form-cancel"
-            >
-              {t.accountsCancel}
-            </button>
-          ) : null}
-        </div>
-      </form>
-
-      <div className="nx-table-toolbar">
+      <div className="nx-panel-toolbar" data-testid="accounts-toolbar">
         <div className="nx-filters">
           <label>
             <span>{t.filterSegment}</span>
@@ -348,6 +236,7 @@ export function AccountsPanel() {
               onChange={(e) =>
                 setSegment(e.target.value as "all" | "enterprise" | "smb")
               }
+              data-testid="accounts-filter-segment"
             >
               <option value="all">{t.segmentAll}</option>
               <option value="enterprise">{t.segmentEnterprise}</option>
@@ -362,10 +251,29 @@ export function AccountsPanel() {
               onChange={(e) =>
                 setChannel(e.target.value as "all" | "direct" | "partner")
               }
+              data-testid="accounts-filter-channel"
             >
               <option value="all">{t.channelAll}</option>
               <option value="direct">{t.channelDirect}</option>
               <option value="partner">{t.channelPartner}</option>
+            </select>
+          </label>
+          <label>
+            <span>{t.filterHealth}</span>
+            <select
+              className="nx-select"
+              value={health}
+              onChange={(e) =>
+                setHealth(
+                  e.target.value as "all" | "healthy" | "watch" | "risk",
+                )
+              }
+              data-testid="accounts-filter-health"
+            >
+              <option value="all">{t.healthAll}</option>
+              <option value="healthy">{t.healthHealthy}</option>
+              <option value="watch">{t.healthWatch}</option>
+              <option value="risk">{t.healthRisk}</option>
             </select>
           </label>
           <label className="nx-filters__search">
@@ -379,6 +287,9 @@ export function AccountsPanel() {
             />
           </label>
         </div>
+        <p className="nx-panel-meta" data-testid="accounts-count">
+          {t.resultsCount.replace("{n}", String(filtered.length))}
+        </p>
       </div>
 
       {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
@@ -444,6 +355,155 @@ export function AccountsPanel() {
           </table>
         </div>
       ) : null}
+
+      <details
+        className="nx-ticket-compose"
+        open={composeOpen}
+        onToggle={(e) => {
+          const next = (e.target as HTMLDetailsElement).open;
+          setComposeOpen(next);
+          if (!next) {
+            setEditingId(null);
+            setForm(emptyForm);
+          }
+        }}
+        data-testid="account-form-compose"
+      >
+        <summary>
+          {editingId ? t.accountsEditTitle : t.accountsCreateTitle}
+        </summary>
+        <form
+          className="nx-ticket-compose__body"
+          onSubmit={onSubmit}
+          data-testid="account-form"
+        >
+          <div className="nx-ticket-compose__grid">
+            <label className="nx-ticket-compose__subject">
+              <span>{t.colAccount}</span>
+              <input
+                className="nx-input-plain"
+                required
+                minLength={2}
+                value={form.name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
+                data-testid="account-form-name"
+              />
+            </label>
+            <label>
+              <span>{t.filterSegment}</span>
+              <select
+                className="nx-select"
+                value={form.segment}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    segment: e.target.value as "enterprise" | "smb",
+                  }))
+                }
+                data-testid="account-form-segment"
+              >
+                <option value="enterprise">{t.segmentEnterprise}</option>
+                <option value="smb">{t.segmentSmb}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t.filterChannel}</span>
+              <select
+                className="nx-select"
+                value={form.channel}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    channel: e.target.value as "direct" | "partner",
+                  }))
+                }
+                data-testid="account-form-channel"
+              >
+                <option value="direct">{t.channelDirect}</option>
+                <option value="partner">{t.channelPartner}</option>
+              </select>
+            </label>
+            <label>
+              <span>{t.colMrr}</span>
+              <input
+                className="nx-input-plain"
+                type="number"
+                min={0}
+                step={100}
+                value={form.mrr_minor}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, mrr_minor: Number(e.target.value) }))
+                }
+                data-testid="account-form-mrr"
+              />
+            </label>
+            <label>
+              <span>{t.colOwner}</span>
+              <input
+                className="nx-input-plain"
+                required
+                value={form.owner}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, owner: e.target.value }))
+                }
+                data-testid="account-form-owner"
+              />
+            </label>
+            <label>
+              <span>{t.accountsTouches}</span>
+              <input
+                className="nx-input-plain"
+                type="number"
+                min={0}
+                value={form.touches ?? 0}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, touches: Number(e.target.value) }))
+                }
+                data-testid="account-form-touches"
+              />
+            </label>
+            <label className="nx-ticket-compose__desc">
+              <span>{t.accountsContactEmail}</span>
+              <input
+                className="nx-input-plain"
+                type="email"
+                value={form.primary_contact_email ?? ""}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    primary_contact_email: e.target.value,
+                  }))
+                }
+                data-testid="account-form-email"
+              />
+            </label>
+          </div>
+          <div className="nx-ticket-compose__actions">
+            <button
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending}
+              data-testid="account-form-save"
+            >
+              {pending
+                ? t.accountsSaving
+                : editingId
+                  ? t.accountsUpdate
+                  : t.accountsCreate}
+            </button>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={resetForm}
+              data-testid="account-form-cancel"
+            >
+              {t.accountsCancel}
+            </button>
+          </div>
+        </form>
+      </details>
     </section>
   );
 }

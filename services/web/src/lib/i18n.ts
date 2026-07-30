@@ -110,6 +110,17 @@ export type Messages = {
   healthHealthy: string;
   healthWatch: string;
   healthRisk: string;
+  filterHealth: string;
+  healthAll: string;
+  filterStatus: string;
+  statusAll: string;
+  statusOpen: string;
+  statusSlaBreached: string;
+  statusClosed: string;
+  themeAll: string;
+  resultsCount: string;
+  ticketsSearchLabel: string;
+  ticketsSearchPlaceholder: string;
   privacyRegion: string;
   privacyBannerBody: string;
   privacyLink: string;
@@ -339,6 +350,17 @@ const ptBR: Messages = {
   healthHealthy: "Saudável",
   healthWatch: "Atenção",
   healthRisk: "Risco",
+  filterHealth: "Health",
+  healthAll: "Todos",
+  filterStatus: "Status",
+  statusAll: "Todos",
+  statusOpen: "Aberto",
+  statusSlaBreached: "SLA estourado",
+  statusClosed: "Fechado",
+  themeAll: "Todos",
+  resultsCount: "{n} resultados",
+  ticketsSearchLabel: "Busca",
+  ticketsSearchPlaceholder: "Nº, assunto ou descrição…",
   privacyRegion: "Aviso de captura de dados e privacidade",
   privacyBannerBody:
     "Usamos dados técnicos de sessão (token, preferências) para autenticar e operar o workspace. Sem marketing third-party.",
@@ -358,7 +380,7 @@ const ptBR: Messages = {
   accountsLede: "CRM do tenant ativo — cadastre, edite e filtre contas persistidas no CX.",
   accountsScopeNote:
     "Health score calculado no servidor (RN-CX-001). Contatos completos / timeline / lead score versionado: fases seguintes.",
-  accountsEmpty: "Nenhuma conta neste filtro. Cadastre acima ou limpe a busca.",
+  accountsEmpty: "Nenhuma conta neste filtro. Ajuste filtros ou cadastre uma nova.",
   accountsExport: "Exportar CSV",
   accountsSearchLabel: "Busca",
   accountsLoadFail: "Falha ao carregar contas do CX.",
@@ -379,7 +401,7 @@ const ptBR: Messages = {
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
   ticketsScopeNote:
     "Fora deste MVP: chat ao vivo, upload de documentos e assistente de IA.",
-  ticketsEmpty: "Nenhum ticket neste tenant ainda.",
+  ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
   ticketsSubjectPlaceholder: "Ex.: POS fora do ar",
@@ -577,6 +599,17 @@ const en: Messages = {
   healthHealthy: "Healthy",
   healthWatch: "Watch",
   healthRisk: "Risk",
+  filterHealth: "Health",
+  healthAll: "All",
+  filterStatus: "Status",
+  statusAll: "All",
+  statusOpen: "Open",
+  statusSlaBreached: "SLA breached",
+  statusClosed: "Closed",
+  themeAll: "All",
+  resultsCount: "{n} results",
+  ticketsSearchLabel: "Search",
+  ticketsSearchPlaceholder: "No., subject or description…",
   privacyRegion: "Data capture and privacy notice",
   privacyBannerBody:
     "We use technical session data (token, preferences) to authenticate and run the workspace. No third-party marketing.",
@@ -596,7 +629,7 @@ const en: Messages = {
   accountsLede: "CRM for the active tenant — create, edit and filter accounts persisted in CX.",
   accountsScopeNote:
     "Health score is computed on the server (RN-CX-001). Full contacts / timeline / versioned lead score: later phases.",
-  accountsEmpty: "No accounts for this filter. Create one above or clear search.",
+  accountsEmpty: "No accounts for this filter. Adjust filters or create a new one.",
   accountsExport: "Export CSV",
   accountsSearchLabel: "Search",
   accountsLoadFail: "Failed to load CX accounts.",
@@ -617,7 +650,7 @@ const en: Messages = {
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
   ticketsScopeNote:
     "Out of this MVP: live chat, document upload, and AI assistant.",
-  ticketsEmpty: "No tickets for this tenant yet.",
+  ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
   ticketsSubjectPlaceholder: "E.g. POS offline",
@@ -815,6 +848,17 @@ const es: Messages = {
   healthHealthy: "Saludable",
   healthWatch: "Atención",
   healthRisk: "Riesgo",
+  filterHealth: "Health",
+  healthAll: "Todos",
+  filterStatus: "Estado",
+  statusAll: "Todos",
+  statusOpen: "Abierto",
+  statusSlaBreached: "SLA incumplido",
+  statusClosed: "Cerrado",
+  themeAll: "Todos",
+  resultsCount: "{n} resultados",
+  ticketsSearchLabel: "Búsqueda",
+  ticketsSearchPlaceholder: "Nº, asunto o descripción…",
   privacyRegion: "Aviso de captura de datos y privacidad",
   privacyBannerBody:
     "Usamos datos técnicos de sesión (token, preferencias) para autenticar y operar el workspace. Sin marketing de terceros.",
@@ -834,7 +878,7 @@ const es: Messages = {
   accountsLede: "CRM del tenant activo — crea, edita y filtra cuentas persistidas en CX.",
   accountsScopeNote:
     "Health score calculado en servidor (RN-CX-001). Contactos completos / timeline / lead score versionado: fases siguientes.",
-  accountsEmpty: "Ninguna cuenta en este filtro. Crea arriba o limpia la búsqueda.",
+  accountsEmpty: "Ninguna cuenta en este filtro. Ajusta filtros o crea una nueva.",
   accountsExport: "Exportar CSV",
   accountsSearchLabel: "Búsqueda",
   accountsLoadFail: "Error al cargar cuentas de CX.",
@@ -855,7 +899,7 @@ const es: Messages = {
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
   ticketsScopeNote:
     "Fuera de este MVP: chat en vivo, subida de documentos y asistente de IA.",
-  ticketsEmpty: "Aún no hay tickets en este tenant.",
+  ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",
   ticketsSubjectPlaceholder: "Ej.: POS fuera de línea",

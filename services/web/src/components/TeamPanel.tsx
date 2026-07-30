@@ -68,6 +68,13 @@ export function TeamPanel() {
           <h1>{t.teamTitle}</h1>
           <p className="nx-lede">{t.teamLede}</p>
         </div>
+        {manage ? (
+          <div className="nx-dash-actions">
+            <p className="nx-panel-meta">
+              {t.resultsCount.replace("{n}", String(rows.length))}
+            </p>
+          </div>
+        ) : null}
       </div>
       {error ? (
         <p className="nx-error" role="alert">
@@ -75,42 +82,50 @@ export function TeamPanel() {
         </p>
       ) : null}
       {manage ? (
-        <form className="nx-team-invite" onSubmit={onInvite}>
-          <label>
-            <span>{t.teamEmail}</span>
-            <input
-              className="nx-input-plain"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              data-testid="team-invite-email"
-            />
-          </label>
-          <label>
-            <span>{t.teamRole}</span>
-            <select
-              className="nx-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              data-testid="team-invite-role"
-            >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            type="submit"
-            className="nx-btn nx-btn-primary"
-            disabled={pending}
-            data-testid="team-invite-submit"
+        <details className="nx-ticket-compose" data-testid="team-invite-compose">
+          <summary>{t.teamInvite}</summary>
+          <form
+            className="nx-ticket-compose__body nx-team-invite"
+            onSubmit={onInvite}
           >
-            {pending ? t.teamInviting : t.teamInvite}
-          </button>
-        </form>
+            <label>
+              <span>{t.teamEmail}</span>
+              <input
+                className="nx-input-plain"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                data-testid="team-invite-email"
+              />
+            </label>
+            <label>
+              <span>{t.teamRole}</span>
+              <select
+                className="nx-select"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                data-testid="team-invite-role"
+              >
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <div className="nx-ticket-compose__actions">
+              <button
+                type="submit"
+                className="nx-btn nx-btn-primary"
+                disabled={pending}
+                data-testid="team-invite-submit"
+              >
+                {pending ? t.teamInviting : t.teamInvite}
+              </button>
+            </div>
+          </form>
+        </details>
       ) : null}
       {rows.length > 0 ? (
         <div className="nx-table-wrap">
