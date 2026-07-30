@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus.local/schemas/auth-token-response.json",
+  "title": "AuthTokenResponse",
+  "type": "object",
+  "required": ["token", "token_type", "default_tenant_id"],
+  "properties": {
+    "token": { "type": "string", "minLength": 20 },
+    "token_type": { "type": "string", "const": "Bearer" },
+    "default_tenant_id": { "type": "string", "minLength": 1 },
+    "tenants": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["id", "name", "role"],
+        "properties": {
+          "id": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string" }
+        }
+      }
+    }
+  },
+  "additionalProperties": true
+}

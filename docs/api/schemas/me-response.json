@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus.local/schemas/me-response.json",
+  "title": "MeResponse",
+  "type": "object",
+  "required": ["user_id", "tenant_id"],
+  "properties": {
+    "user_id": { "type": "integer", "minimum": 1 },
+    "tenant_id": { "type": "string", "minLength": 1 },
+    "role": { "type": "string" },
+    "email": { "type": "string" },
+    "correlation_id": { "type": "string" }
+  },
+  "additionalProperties": true
+}

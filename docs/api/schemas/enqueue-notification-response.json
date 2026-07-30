@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://nexus.local/schemas/enqueue-notification-response.json",
+  "title": "EnqueueNotificationResponse",
+  "type": "object",
+  "required": ["accepted", "id", "channel", "status"],
+  "properties": {
+    "accepted": { "type": "boolean", "const": true },
+    "id": { "type": "string", "minLength": 1 },
+    "channel": { "type": "string", "enum": ["email", "sms", "push"] },
+    "template": { "type": "string" },
+    "status": { "type": "string", "enum": ["pending", "published", "failed"] },
+    "idempotency_key": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}
