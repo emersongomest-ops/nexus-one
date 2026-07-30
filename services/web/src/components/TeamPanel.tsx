@@ -191,62 +191,72 @@ export function TeamPanel() {
         open={modalOpen}
         title={t.teamInvite}
         onClose={closeModal}
+        size="sm"
         testId="team-invite-modal"
       >
         <form className="nx-modal-form" onSubmit={onInvite}>
-          <label>
-            <span>{t.teamEmail}</span>
-            <input
-              className="nx-input-plain"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              data-testid="team-invite-email"
-            />
-          </label>
-          <label>
-            <span>{t.teamRole}</span>
-            <select
-              className="nx-select"
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              data-testid="team-invite-role"
+          <div className="nx-modal-grid">
+            <label className="nx-modal-grid__full">
+              <span>{t.teamEmail}</span>
+              <input
+                className="nx-input-plain"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                data-testid="team-invite-email"
+              />
+            </label>
+            <label className="nx-modal-grid__full">
+              <span>{t.teamRole}</span>
+              <select
+                className="nx-select"
+                value={role}
+                onChange={(e) => setRole(e.target.value)}
+                data-testid="team-invite-role"
+              >
+                {ROLES.map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t.teamPassword}</span>
+              <input
+                className="nx-input-plain"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                data-testid="team-invite-password"
+              />
+            </label>
+            <label>
+              <span>{t.teamPasswordConfirm}</span>
+              <input
+                className="nx-input-plain"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                value={passwordConfirm}
+                onChange={(e) => setPasswordConfirm(e.target.value)}
+                data-testid="team-invite-password-confirm"
+              />
+            </label>
+          </div>
+          <div className="nx-modal__footer">
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={closeModal}
             >
-              {ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>{t.teamPassword}</span>
-            <input
-              className="nx-input-plain"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              data-testid="team-invite-password"
-            />
-          </label>
-          <label>
-            <span>{t.teamPasswordConfirm}</span>
-            <input
-              className="nx-input-plain"
-              type="password"
-              required
-              minLength={8}
-              autoComplete="new-password"
-              value={passwordConfirm}
-              onChange={(e) => setPasswordConfirm(e.target.value)}
-              data-testid="team-invite-password-confirm"
-            />
-          </label>
-          <div className="nx-ticket-compose__actions">
+              {t.accountsCancel}
+            </button>
             <button
               type="submit"
               className="nx-btn nx-btn-primary"
@@ -254,13 +264,6 @@ export function TeamPanel() {
               data-testid="team-invite-submit"
             >
               {pending ? t.teamInviting : t.teamInvite}
-            </button>
-            <button
-              type="button"
-              className="nx-btn nx-btn-ghost"
-              onClick={closeModal}
-            >
-              {t.accountsCancel}
             </button>
           </div>
         </form>

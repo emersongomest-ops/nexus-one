@@ -1,24 +1,33 @@
 "use client";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 
 type NxModalProps = {
   open: boolean;
   title: string;
+  description?: string;
   onClose: () => void;
   children: ReactNode;
+  size?: "sm" | "md" | "lg";
   testId?: string;
 };
 
 export function NxModal({
   open,
   title,
+  description,
   onClose,
   children,
+  size = "md",
   testId,
 }: NxModalProps) {
+  const titleId = useId();
+  const descId = useId();
+  const closeRef = useRef<HTMLButtonElement>(null);
+
   useEffect(() => {
     if (!open) return;
+    closeRef.current?.focus();
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
     };
@@ -35,7 +44,7 @@ export function NxModal({
 
   return (
     <div
-      className="nx-modal"
+      className="nx-modal nx-modal--workspace"
       role="presentation"
       data-testid={testId}
       onMouseDown={(e) => {
@@ -43,21 +52,30 @@ export function NxModal({
       }}
     >
       <div
-        className="nx-modal__dialog"
+        className={`nx-modal__panel nx-modal__panel--${size} nx-modal__panel--workspace`}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="nx-modal-title"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descId : undefined}
       >
         <header className="nx-modal__head">
-          <h2 id="nx-modal-title">{title}</h2>
+          <div className="nx-modal__titles">
+            <h2 id={titleId}>{title}</h2>
+            {description ? (
+              <p id={descId} className="nx-modal__desc">
+                {description}
+              </p>
+            ) : null}
+          </div>
           <button
+            ref={closeRef}
             type="button"
-            className="nx-btn nx-btn-ghost"
+            className="nx-modal__close"
             aria-label="Close"
             data-testid="modal-close"
             onClick={onClose}
           >
-            ×
+            <span aria-hidden>×</span>
           </button>
         </header>
         <div className="nx-modal__body">{children}</div>

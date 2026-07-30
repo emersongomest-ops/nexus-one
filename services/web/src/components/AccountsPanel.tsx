@@ -374,6 +374,7 @@ export function AccountsPanel() {
         open={composeOpen && canMutate}
         title={editingId ? t.accountsEditTitle : t.accountsCreateTitle}
         onClose={resetForm}
+        size="md"
         testId="account-form-modal"
       >
         <form
@@ -381,8 +382,8 @@ export function AccountsPanel() {
           onSubmit={onSubmit}
           data-testid="account-form"
         >
-          <div className="nx-ticket-compose__grid">
-            <label className="nx-ticket-compose__subject">
+          <div className="nx-modal-grid">
+            <label className="nx-modal-grid__full">
               <span>{t.colAccount}</span>
               <input
                 className="nx-input-plain"
@@ -468,7 +469,7 @@ export function AccountsPanel() {
                 data-testid="account-form-touches"
               />
             </label>
-            <label className="nx-ticket-compose__desc">
+            <label>
               <span>{t.accountsContactEmail}</span>
               <input
                 className="nx-input-plain"
@@ -484,7 +485,15 @@ export function AccountsPanel() {
               />
             </label>
           </div>
-          <div className="nx-ticket-compose__actions">
+          <div className="nx-modal__footer">
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={resetForm}
+              data-testid="account-form-cancel"
+            >
+              {t.accountsCancel}
+            </button>
             <button
               type="submit"
               className="nx-btn nx-btn-primary"
@@ -496,14 +505,6 @@ export function AccountsPanel() {
                 : editingId
                   ? t.accountsUpdate
                   : t.accountsCreate}
-            </button>
-            <button
-              type="button"
-              className="nx-btn nx-btn-ghost"
-              onClick={resetForm}
-              data-testid="account-form-cancel"
-            >
-              {t.accountsCancel}
             </button>
           </div>
         </form>

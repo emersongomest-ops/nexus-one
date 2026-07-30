@@ -370,6 +370,7 @@ export function TicketsPanel() {
         open={composeOpen}
         title={t.ticketsComposeTitle}
         onClose={resetCompose}
+        size="md"
         testId="ticket-create-modal"
       >
         <form
@@ -377,8 +378,8 @@ export function TicketsPanel() {
           onSubmit={onCreate}
           data-testid="ticket-create-form"
         >
-          <div className="nx-ticket-compose__grid">
-            <label className="nx-ticket-compose__subject">
+          <div className="nx-modal-grid">
+            <label className="nx-modal-grid__full">
               <span>{t.ticketsSubject}</span>
               <input
                 className="nx-input-plain"
@@ -406,11 +407,11 @@ export function TicketsPanel() {
                 ))}
               </select>
             </label>
-            <label className="nx-ticket-compose__desc">
+            <label className="nx-modal-grid__full">
               <span>{t.ticketsDescription}</span>
               <textarea
                 className="nx-input-plain nx-textarea"
-                rows={3}
+                rows={4}
                 maxLength={4000}
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
@@ -419,15 +420,7 @@ export function TicketsPanel() {
               />
             </label>
           </div>
-          <div className="nx-ticket-compose__actions">
-            <button
-              type="submit"
-              className="nx-btn nx-btn-primary"
-              disabled={pending}
-              data-testid="ticket-create"
-            >
-              {pending ? t.ticketsCreating : t.ticketsCreate}
-            </button>
+          <div className="nx-modal__footer">
             <button
               type="button"
               className="nx-btn nx-btn-ghost"
@@ -435,6 +428,14 @@ export function TicketsPanel() {
               data-testid="ticket-create-cancel"
             >
               {t.accountsCancel}
+            </button>
+            <button
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending}
+              data-testid="ticket-create"
+            >
+              {pending ? t.ticketsCreating : t.ticketsCreate}
             </button>
           </div>
         </form>
