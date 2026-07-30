@@ -2,11 +2,13 @@ import Fastify, { type FastifyInstance } from 'fastify';
 import type { Logger } from 'pino';
 import { registerAuth, type SatelliteAuthConfig } from './auth.js';
 import { registerCorrelation } from './correlation.js';
+import { parseAllowedOrigins, registerBrowserCors } from './cors.js';
 import { MetricsRegistry } from './metrics.js';
 
 export type SatelliteConfig = SatelliteAuthConfig & {
   port: number;
   logLevel: string;
+  corsAllowedOrigins?: string[];
 };
 
 declare module 'fastify' {
@@ -27,6 +29,7 @@ export async function createSatelliteApp(
 ): Promise<FastifyInstance> {
   const { config, logger } = options;
   const metrics = new MetricsRegistry();
+  const corsOrigins = config.corsAllowedOrigins ?? parseAllowedOrigins();
 
   const app = Fastify({
     loggerInstance: logger,
@@ -38,6 +41,8 @@ export async function createSatelliteApp(
 
   app.decorate('satelliteConfig', config);
   app.decorate('metrics', metrics);
+
+  registerBrowserCors(app, corsOrigins);
 
   app.addHook('onRequest', async () => {
     metrics.incHttpRequest();

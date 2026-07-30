@@ -9,6 +9,7 @@ import { DomainEvents } from './observability/events.js';
 import { MetricsRegistry } from './observability/metrics.js';
 import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
+import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerTicketRoutes } from './http/tickets.js';
 
 declare module 'fastify' {
@@ -48,6 +49,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.decorate('config', config);
   app.decorate('metrics', metrics);
   app.decorate('tickets', tickets);
+
+  registerBrowserCors(app, parseAllowedOrigins());
 
   app.addHook('onRequest', async () => {
     metrics.incHttpRequest();

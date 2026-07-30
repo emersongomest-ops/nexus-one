@@ -95,7 +95,7 @@ export function registerAuth(app: FastifyInstance, config: SatelliteAuthConfig):
   app.decorateRequest('principal', undefined);
 
   app.addHook('preHandler', async (request) => {
-    if (isPublicPath(request.url)) {
+    if (request.method === 'OPTIONS' || isPublicPath(request.url)) {
       return;
     }
     request.principal =

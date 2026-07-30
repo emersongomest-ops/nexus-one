@@ -91,6 +91,8 @@ export type Messages = {
   emailOpened: string;
   demoBadge: string;
   dashboardLoadFail: string;
+  dashboardLoadHint: string;
+  dashboardRetry: string;
   localeLabel: string;
   currencyLabel: string;
   themeLabel: string;
@@ -211,6 +213,9 @@ const ptBR: Messages = {
   emailOpened: "Cliente de email aberto.",
   demoBadge: "Dados demo",
   dashboardLoadFail: "Falha ao carregar analytics.",
+  dashboardLoadHint:
+    "O usuário demo já tem acesso (owner/admin nos tenants). Se falhar no browser, costuma ser CORS ou Analytics fora do ar — tente de novo.",
+  dashboardRetry: "Tentar de novo",
   localeLabel: "Idioma",
   currencyLabel: "Moeda",
   themeLabel: "Tema",
@@ -334,6 +339,9 @@ const en: Messages = {
   emailOpened: "Mail client opened.",
   demoBadge: "Demo data",
   dashboardLoadFail: "Failed to load analytics.",
+  dashboardLoadHint:
+    "The demo user already has access (owner/admin on tenants). Browser failures are usually CORS or Analytics down — retry.",
+  dashboardRetry: "Try again",
   localeLabel: "Language",
   currencyLabel: "Currency",
   themeLabel: "Theme",
@@ -457,6 +465,9 @@ const es: Messages = {
   emailOpened: "Cliente de email abierto.",
   demoBadge: "Datos demo",
   dashboardLoadFail: "Error al cargar analytics.",
+  dashboardLoadHint:
+    "El usuario demo ya tiene acceso (owner/admin). Si falla en el navegador, suele ser CORS o Analytics caído — reintenta.",
+  dashboardRetry: "Reintentar",
   localeLabel: "Idioma",
   currencyLabel: "Moneda",
   themeLabel: "Tema",

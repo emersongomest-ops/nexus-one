@@ -115,6 +115,7 @@ export function DashboardPanel() {
   const [snap, setSnap] = useState<DashboardSnapshot | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [reloadToken, setReloadToken] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -146,7 +147,7 @@ export function DashboardPanel() {
     return () => {
       cancelled = true;
     };
-  }, [period, t.dashboardLoadFail, t.rateLimited]);
+  }, [period, reloadToken, t.dashboardLoadFail, t.rateLimited]);
 
   const rows = useMemo(
     () =>
@@ -222,9 +223,18 @@ export function DashboardPanel() {
       </div>
 
       {loadError ? (
-        <p className="nx-error" role="alert" style={{ marginTop: "1rem" }}>
-          {loadError}
-        </p>
+        <div className="nx-empty" role="alert">
+          <p className="nx-empty__title">{t.dashboardLoadFail}</p>
+          <p className="nx-empty__body">{loadError}</p>
+          <p className="nx-empty__hint">{t.dashboardLoadHint}</p>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            onClick={() => setReloadToken((n) => n + 1)}
+          >
+            {t.dashboardRetry}
+          </button>
+        </div>
       ) : null}
 
       {loading && !snap ? <p className="nx-loading">{t.loadingContext}</p> : null}

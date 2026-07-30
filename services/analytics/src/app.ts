@@ -5,6 +5,7 @@ import { openDatabase, type SqliteDb } from './db/client.js';
 import { MetricsRegistry } from './observability/metrics.js';
 import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
+import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerOverviewRoutes } from './http/overview.js';
 
 declare module 'fastify' {
@@ -37,6 +38,8 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.decorate('config', config);
   app.decorate('metrics', metrics);
   app.decorate('db', db);
+
+  registerBrowserCors(app, parseAllowedOrigins());
 
   app.addHook('onRequest', async () => {
     metrics.incHttpRequest();

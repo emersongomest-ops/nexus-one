@@ -152,10 +152,10 @@ export default function ResetPasswordPage() {
   return (
     <main className="nx-login nx-login--solo">
       <section className="nx-auth-pane">
+        <div className="nx-auth-toolbar">
+          <PrefsControls compact />
+        </div>
         <div className="nx-auth-block nx-rise">
-          <div className="nx-auth-toolbar">
-            <PrefsControls compact />
-          </div>
           <Suspense fallback={<p className="nx-loading">…</p>}>
             <ResetPasswordForm />
           </Suspense>

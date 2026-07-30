@@ -39,10 +39,10 @@ export default function ForgotPasswordPage() {
   return (
     <main className="nx-login nx-login--solo">
       <section className="nx-auth-pane">
+        <div className="nx-auth-toolbar">
+          <PrefsControls compact />
+        </div>
         <div className="nx-auth-block nx-rise">
-          <div className="nx-auth-toolbar">
-            <PrefsControls compact />
-          </div>
           <p className="nx-auth-kicker">{t.loginKicker}</p>
           {done ? (
             <>
