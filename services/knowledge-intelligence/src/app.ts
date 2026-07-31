@@ -4,10 +4,12 @@ import {
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
 import { loadConfig } from './config.js';
+import { openDocStore } from './db/openStore.js';
 import { registerKiRoutes } from './routes.js';
 
 export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   const cfg = loadConfig(env);
+  const store = await openDocStore({ databaseUrl: cfg.databaseUrl });
   const config: SatelliteConfig = {
     port: cfg.port,
     serviceName: cfg.serviceName,
@@ -16,9 +18,17 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     logLevel: cfg.logLevel,
   };
   const logger = createLogger(config.serviceName, config.logLevel);
-  return createSatelliteApp({
+  const app = await createSatelliteApp({
     config,
     logger,
-    registerRoutes: registerKiRoutes,
+    registerRoutes: (fastify, metrics) => {
+      registerKiRoutes(fastify, metrics, store);
+    },
   });
+  app.addHook('onClose', async () => {
+    await store.close();
+  });
+  // Expose for tests
+  (app as typeof app & { knowledgeStore: typeof store }).knowledgeStore = store;
+  return app;
 }

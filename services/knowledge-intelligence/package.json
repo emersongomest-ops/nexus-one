@@ -8,11 +8,14 @@
     "start": "npx tsx src/index.ts",
     "test": "vitest run"
   },
-  "engines": { "node": ">=20.9" },
+  "engines": {
+    "node": ">=20.9"
+  },
   "dependencies": {
     "@nexus-one/satellite-kit": "file:../../packages/satellite-kit",
     "fastify": "^5.4.0",
     "pino": "^9.7.0",
+    "postgres": "^3.4.9",
     "zod": "^3.25.76"
   },
   "devDependencies": {
