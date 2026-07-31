@@ -84,4 +84,47 @@ describe('knowledge-intelligence', () => {
     expect(mem.backend).toBe('memory');
     await mem.close();
   });
+
+  it('RN-KI-001: search excludes unapproved and expired docs', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Draft boleto',
+        body: 'Boleto draft não indexa.',
+        approved: false,
+      },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Expired boleto',
+        body: 'Boleto expirado não indexa.',
+        approved: true,
+        expires_at: '2020-01-01T00:00:00.000Z',
+      },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Live boleto',
+        body: 'Boleto aprovado e vigente.',
+        approved: true,
+      },
+    });
+
+    const search = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/search?q=boleto',
+      headers: auth,
+    });
+    expect(search.statusCode).toBe(200);
+    expect(search.json().data).toHaveLength(1);
+    expect(search.json().data[0].title).toBe('Live boleto');
+  });
 });

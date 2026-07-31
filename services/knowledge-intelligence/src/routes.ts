@@ -6,6 +6,8 @@ import type { KnowledgeDocStore } from './db/docStore.js';
 const ingestBody = z.object({
   title: z.string().trim().min(1).max(200),
   body: z.string().trim().min(1).max(20_000),
+  approved: z.boolean().optional(),
+  expires_at: z.string().datetime().nullable().optional(),
 });
 
 export function registerKiRoutes(
@@ -28,11 +30,15 @@ export function registerKiRoutes(
       tenantId: request.principal!.tenantId,
       title: parsed.data.title,
       body: parsed.data.body,
+      approved: parsed.data.approved,
+      expiresAt: parsed.data.expires_at,
     });
     metrics.incDomainOp();
     return reply.status(201).send({
       id: doc.id,
       title: doc.title,
+      approved: doc.approved,
+      expires_at: doc.expires_at,
       indexed: true,
       backend: store.backend,
       correlation_id: request.correlationId,

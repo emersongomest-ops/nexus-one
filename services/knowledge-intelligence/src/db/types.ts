@@ -3,6 +3,8 @@ export type KnowledgeDoc = {
   tenant_id: string;
   title: string;
   body: string;
+  approved: boolean;
+  expires_at: string | null;
   created_at: string;
 };
 

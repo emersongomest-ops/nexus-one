@@ -9,15 +9,23 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
   tenant_id TEXT NOT NULL,
   title TEXT NOT NULL,
   body TEXT NOT NULL,
+  approved BOOLEAN NOT NULL DEFAULT TRUE,
+  expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL
 );
 CREATE INDEX IF NOT EXISTS knowledge_documents_tenant_idx
   ON knowledge_documents (tenant_id, created_at DESC);
 `;
 
+const MIGRATE = `
+ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT TRUE;
+ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
+`;
+
 export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStore> {
   const sql = postgres(databaseUrl, { max: 10 });
   await sql.unsafe(DDL);
+  await sql.unsafe(MIGRATE);
 
   return {
     backend: 'postgres',
@@ -27,20 +35,28 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
         tenant_id: input.tenantId,
         title: input.title,
         body: input.body,
+        approved: input.approved ?? true,
+        expires_at: input.expiresAt ?? null,
         created_at: new Date().toISOString(),
       };
       await sql`
-        INSERT INTO knowledge_documents (id, tenant_id, title, body, created_at)
-        VALUES (${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.body}, ${doc.created_at})
+        INSERT INTO knowledge_documents
+          (id, tenant_id, title, body, approved, expires_at, created_at)
+        VALUES
+          (${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.body},
+           ${doc.approved}, ${doc.expires_at}, ${doc.created_at})
       `;
       return doc;
     },
     async search(tenantId, query, limit = 20) {
       const q = `%${query.toLowerCase()}%`;
+      const now = new Date().toISOString();
       const rows = await sql<KnowledgeDoc[]>`
-        SELECT id, tenant_id, title, body, created_at
+        SELECT id, tenant_id, title, body, approved, expires_at, created_at
         FROM knowledge_documents
         WHERE tenant_id = ${tenantId}
+          AND approved = TRUE
+          AND (expires_at IS NULL OR expires_at > ${now})
           AND (LOWER(title) LIKE ${q} OR LOWER(body) LIKE ${q})
         ORDER BY created_at DESC
         LIMIT ${limit}
