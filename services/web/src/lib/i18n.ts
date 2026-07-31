@@ -248,6 +248,16 @@ export type Messages = {
   knowledgeIngestOk: string;
   knowledgeIngestFail: string;
   knowledgeReadonly: string;
+  knowledgeLimitsHint: string;
+  knowledgeFileLabel: string;
+  knowledgeFileHint: string;
+  knowledgeFileImageDesc: string;
+  knowledgeFileTooLarge: string;
+  knowledgeFileUnsupported: string;
+  knowledgeFileEmpty: string;
+  knowledgeFileReadFail: string;
+  knowledgeFileLoaded: string;
+  knowledgeBodyTooLong: string;
   workflowsTitle: string;
   workflowsLede: string;
   workflowsRules: string;
@@ -258,8 +268,17 @@ export type Messages = {
   workflowsRunFail: string;
   workflowsLoadFail: string;
   workflowsEmpty: string;
+  workflowsWhen: string;
+  workflowsThen: string;
+  workflowsNotifyOk: string;
   notificationsTitle: string;
   notificationsLede: string;
+  ticketsKbSearch: string;
+  ticketsKbSearching: string;
+  ticketsKbEmpty: string;
+  ticketsKbFail: string;
+  ticketsCitations: string;
+  ticketsCitationSource: string;
   notificationsRabbit: string;
   notificationsEnqueue: string;
   notificationsEnqueuePending: string;
@@ -350,8 +369,8 @@ const ptBR: Messages = {
   navTickets: "Tickets",
   navTeam: "Equipe",
   navBilling: "Assinatura",
-  navKnowledge: "Knowledge",
-  navWorkflows: "Workflows",
+  navKnowledge: "Conhecimento",
+  navWorkflows: "Automações",
   navNotifications: "Notificações",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
@@ -555,20 +574,35 @@ const ptBR: Messages = {
   billingLoadFail: "Falha ao carregar billing.",
   billingForbidden: "Só owner/admin alteram a assinatura.",
   knowledgeTitle: "Base de conhecimento",
-  knowledgeLede: "Busca e ingestão no Knowledge Intelligence (Postgres).",
+  knowledgeLede:
+    "Alimenta a sugestão de resposta nos Tickets (citações via AI Gateway). Indexe playbooks que o time usa de verdade.",
   knowledgeSearch: "Buscar",
   knowledgeSearchPlaceholder: "ex.: boleto, SLA, onboarding",
   knowledgeSearchFail: "Falha ao buscar no Knowledge.",
   knowledgeEmpty: "Nenhum documento aprovado para esta busca.",
   knowledgeIngestTitle: "Ingerir documento",
   knowledgeDocTitle: "Título",
-  knowledgeDocBody: "Corpo",
+  knowledgeDocBody: "Corpo / texto extraído",
   knowledgeIngest: "Indexar",
-  knowledgeIngestOk: "Documento indexado.",
+  knowledgeIngestOk: "Documento indexado — já entra nas buscas e nas citações da IA.",
   knowledgeIngestFail: "Falha ao indexar documento.",
   knowledgeReadonly: "Neste tenant você só consulta a base (sem ingestão).",
-  workflowsTitle: "Workflows",
-  workflowsLede: "Regras do Workflow Engine — execute e audite no tenant.",
+  knowledgeLimitsHint:
+    "Limites: título ≤200 caracteres · corpo ≤20.000 · arquivo ≤512 KB (txt, md, csv, tsv, json; imagens com descrição).",
+  knowledgeFileLabel: "Anexar arquivo",
+  knowledgeFileHint:
+    "Planilha: exporte CSV do Excel. PDF/DOCX/XLSX nativos ainda não — cole o texto. Imagem: sem OCR; descreva o conteúdo.",
+  knowledgeFileImageDesc: "Descrição da imagem (obrigatória)",
+  knowledgeFileTooLarge: "Arquivo acima de 512 KB.",
+  knowledgeFileUnsupported:
+    "Formato não suportado. Use txt/md/csv/tsv/json ou imagem (png/jpg/webp/gif) com descrição.",
+  knowledgeFileEmpty: "Arquivo vazio ou descrição da imagem ausente.",
+  knowledgeFileReadFail: "Não foi possível ler o arquivo.",
+  knowledgeFileLoaded: "Arquivo carregado no corpo ({name}).",
+  knowledgeBodyTooLong: "Corpo acima de 20.000 caracteres — encurte antes de indexar.",
+  workflowsTitle: "Automações",
+  workflowsLede:
+    "Regras do Workflow Engine. Ao executar uma regra com notificação, o outbox do Notification é alimentado de verdade.",
   workflowsRules: "Regras",
   workflowsExecutions: "Execuções recentes",
   workflowsRun: "Executar",
@@ -577,8 +611,18 @@ const ptBR: Messages = {
   workflowsRunFail: "Falha ao executar workflow.",
   workflowsLoadFail: "Falha ao carregar workflows.",
   workflowsEmpty: "Nenhuma execução ainda.",
+  workflowsWhen: "quando",
+  workflowsThen: "então",
+  workflowsNotifyOk: "Notificação enfileirada ({template}) — veja Notificações.",
   notificationsTitle: "Notificações",
-  notificationsLede: "Outbox do serviço Notification (enqueue → Rabbit quando disponível).",
+  notificationsLede:
+    "Outbox real: SLA de ticket, execução de automação e envio manual. Rabbit quando disponível.",
+  ticketsKbSearch: "Buscar na base",
+  ticketsKbSearching: "Buscando…",
+  ticketsKbEmpty: "Nada na base para este ticket — indexe em Conhecimento.",
+  ticketsKbFail: "Falha ao buscar na base de conhecimento.",
+  ticketsCitations: "Citações da base",
+  ticketsCitationSource: "fonte",
   notificationsRabbit: "RabbitMQ",
   notificationsEnqueue: "Enfileirar",
   notificationsEnqueuePending: "Enfileirando…",
@@ -672,7 +716,7 @@ const en: Messages = {
   navTeam: "Team",
   navBilling: "Subscription",
   navKnowledge: "Knowledge",
-  navWorkflows: "Workflows",
+  navWorkflows: "Automations",
   navNotifications: "Notifications",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
@@ -876,20 +920,35 @@ const en: Messages = {
   billingLoadFail: "Failed to load billing.",
   billingForbidden: "Only owners/admins can change the subscription.",
   knowledgeTitle: "Knowledge base",
-  knowledgeLede: "Search and ingest via Knowledge Intelligence (Postgres).",
+  knowledgeLede:
+    "Feeds ticket reply suggestions (citations via AI Gateway). Index playbooks the team actually uses.",
   knowledgeSearch: "Search",
   knowledgeSearchPlaceholder: "e.g. boleto, SLA, onboarding",
   knowledgeSearchFail: "Knowledge search failed.",
   knowledgeEmpty: "No approved documents for this query.",
   knowledgeIngestTitle: "Ingest document",
   knowledgeDocTitle: "Title",
-  knowledgeDocBody: "Body",
+  knowledgeDocBody: "Body / extracted text",
   knowledgeIngest: "Index",
-  knowledgeIngestOk: "Document indexed.",
+  knowledgeIngestOk: "Document indexed — available in search and AI citations.",
   knowledgeIngestFail: "Failed to index document.",
   knowledgeReadonly: "This tenant can search only (no ingest).",
-  workflowsTitle: "Workflows",
-  workflowsLede: "Workflow Engine rules — run and audit in the tenant.",
+  knowledgeLimitsHint:
+    "Limits: title ≤200 chars · body ≤20,000 · file ≤512 KB (txt, md, csv, tsv, json; images with description).",
+  knowledgeFileLabel: "Attach file",
+  knowledgeFileHint:
+    "Spreadsheet: export CSV from Excel. Native PDF/DOCX/XLSX not yet — paste text. Image: no OCR; describe content.",
+  knowledgeFileImageDesc: "Image description (required)",
+  knowledgeFileTooLarge: "File larger than 512 KB.",
+  knowledgeFileUnsupported:
+    "Unsupported format. Use txt/md/csv/tsv/json or an image (png/jpg/webp/gif) with a description.",
+  knowledgeFileEmpty: "Empty file or missing image description.",
+  knowledgeFileReadFail: "Could not read the file.",
+  knowledgeFileLoaded: "File loaded into body ({name}).",
+  knowledgeBodyTooLong: "Body over 20,000 characters — shorten before indexing.",
+  workflowsTitle: "Automations",
+  workflowsLede:
+    "Workflow Engine rules. Running a notify rule enqueues a real Notification outbox row.",
   workflowsRules: "Rules",
   workflowsExecutions: "Recent executions",
   workflowsRun: "Run",
@@ -898,8 +957,18 @@ const en: Messages = {
   workflowsRunFail: "Failed to run workflow.",
   workflowsLoadFail: "Failed to load workflows.",
   workflowsEmpty: "No executions yet.",
+  workflowsWhen: "when",
+  workflowsThen: "then",
+  workflowsNotifyOk: "Notification enqueued ({template}) — see Notifications.",
   notificationsTitle: "Notifications",
-  notificationsLede: "Notification service outbox (enqueue → Rabbit when available).",
+  notificationsLede:
+    "Real outbox: ticket SLA, automation runs, and manual enqueue. Rabbit when available.",
+  ticketsKbSearch: "Search knowledge",
+  ticketsKbSearching: "Searching…",
+  ticketsKbEmpty: "Nothing in the base for this ticket — index under Knowledge.",
+  ticketsKbFail: "Knowledge search failed.",
+  ticketsCitations: "Knowledge citations",
+  ticketsCitationSource: "source",
   notificationsRabbit: "RabbitMQ",
   notificationsEnqueue: "Enqueue",
   notificationsEnqueuePending: "Enqueueing…",
@@ -992,8 +1061,8 @@ const es: Messages = {
   navTickets: "Tickets",
   navTeam: "Equipo",
   navBilling: "Suscripción",
-  navKnowledge: "Knowledge",
-  navWorkflows: "Workflows",
+  navKnowledge: "Conocimiento",
+  navWorkflows: "Automatizaciones",
   navNotifications: "Notificaciones",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
@@ -1197,20 +1266,35 @@ const es: Messages = {
   billingLoadFail: "Error al cargar billing.",
   billingForbidden: "Solo owner/admin cambian la suscripción.",
   knowledgeTitle: "Base de conocimiento",
-  knowledgeLede: "Búsqueda e ingesta en Knowledge Intelligence (Postgres).",
+  knowledgeLede:
+    "Alimenta la sugerencia de respuesta en Tickets (citas vía AI Gateway). Indexa playbooks que el equipo usa de verdad.",
   knowledgeSearch: "Buscar",
   knowledgeSearchPlaceholder: "ej.: boleto, SLA, onboarding",
   knowledgeSearchFail: "Error al buscar en Knowledge.",
   knowledgeEmpty: "No hay documentos aprobados para esta búsqueda.",
   knowledgeIngestTitle: "Ingerir documento",
   knowledgeDocTitle: "Título",
-  knowledgeDocBody: "Cuerpo",
+  knowledgeDocBody: "Cuerpo / texto extraído",
   knowledgeIngest: "Indexar",
-  knowledgeIngestOk: "Documento indexado.",
+  knowledgeIngestOk: "Documento indexado — ya entra en búsquedas y citas de la IA.",
   knowledgeIngestFail: "Error al indexar documento.",
   knowledgeReadonly: "En este tenant solo consultas (sin ingesta).",
-  workflowsTitle: "Workflows",
-  workflowsLede: "Reglas del Workflow Engine — ejecuta y audita en el tenant.",
+  knowledgeLimitsHint:
+    "Límites: título ≤200 caracteres · cuerpo ≤20.000 · archivo ≤512 KB (txt, md, csv, tsv, json; imágenes con descripción).",
+  knowledgeFileLabel: "Adjuntar archivo",
+  knowledgeFileHint:
+    "Hoja: exporta CSV desde Excel. PDF/DOCX/XLSX nativos aún no — pega el texto. Imagen: sin OCR; describe el contenido.",
+  knowledgeFileImageDesc: "Descripción de la imagen (obligatoria)",
+  knowledgeFileTooLarge: "Archivo mayor de 512 KB.",
+  knowledgeFileUnsupported:
+    "Formato no soportado. Usa txt/md/csv/tsv/json o imagen (png/jpg/webp/gif) con descripción.",
+  knowledgeFileEmpty: "Archivo vacío o falta la descripción de la imagen.",
+  knowledgeFileReadFail: "No se pudo leer el archivo.",
+  knowledgeFileLoaded: "Archivo cargado en el cuerpo ({name}).",
+  knowledgeBodyTooLong: "Cuerpo sobre 20.000 caracteres — acorta antes de indexar.",
+  workflowsTitle: "Automatizaciones",
+  workflowsLede:
+    "Reglas del Workflow Engine. Al ejecutar una regla con notificación, el outbox de Notification se alimenta de verdad.",
   workflowsRules: "Reglas",
   workflowsExecutions: "Ejecuciones recientes",
   workflowsRun: "Ejecutar",
@@ -1219,8 +1303,18 @@ const es: Messages = {
   workflowsRunFail: "Error al ejecutar workflow.",
   workflowsLoadFail: "Error al cargar workflows.",
   workflowsEmpty: "Aún no hay ejecuciones.",
+  workflowsWhen: "cuando",
+  workflowsThen: "entonces",
+  workflowsNotifyOk: "Notificación encolada ({template}) — ver Notificaciones.",
   notificationsTitle: "Notificaciones",
-  notificationsLede: "Outbox del servicio Notification (enqueue → Rabbit si está disponible).",
+  notificationsLede:
+    "Outbox real: SLA de ticket, ejecución de automatización y envío manual. Rabbit si está disponible.",
+  ticketsKbSearch: "Buscar en la base",
+  ticketsKbSearching: "Buscando…",
+  ticketsKbEmpty: "Nada en la base para este ticket — indexa en Conocimiento.",
+  ticketsKbFail: "Error al buscar en la base de conocimiento.",
+  ticketsCitations: "Citas de la base",
+  ticketsCitationSource: "fuente",
   notificationsRabbit: "RabbitMQ",
   notificationsEnqueue: "Encolar",
   notificationsEnqueuePending: "Encolando…",

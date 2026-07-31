@@ -26,7 +26,46 @@ const completionBody = z.object({
   prompt: z.string().trim().min(1).max(4000),
   prompt_id: z.string().trim().min(1).max(120).optional(),
   conversation_id: z.string().trim().min(1).max(120).optional(),
+  locale: z.enum(['pt-BR', 'en', 'es']).optional(),
 });
+
+function stubTicketReply(prompt: string, locale: 'pt-BR' | 'en' | 'es'): string {
+  const snippet = prompt.slice(0, 120);
+  if (locale === 'en') {
+    return [
+      'Hi — thanks for reaching out.',
+      '',
+      'I understood the ticket context and prioritized analysis in the active tenant.',
+      'While we validate, can you confirm: incident time, impact (users/store), and any workaround?',
+      '',
+      'Once we have a diagnosis, I will update this ticket with next steps.',
+      '',
+      `[stub · prompt snippet: ${snippet}]`,
+    ].join('\n');
+  }
+  if (locale === 'es') {
+    return [
+      'Hola — gracias por contactarnos.',
+      '',
+      'Entendí el contexto del ticket y prioricé el análisis en el tenant activo.',
+      'Mientras validamos, ¿puedes confirmar: horario del incidente, impacto (usuarios/tienda) y si hay workaround?',
+      '',
+      'Cuando tengamos el diagnóstico, actualizo este ticket con los próximos pasos.',
+      '',
+      `[stub · fragmento del prompt: ${snippet}]`,
+    ].join('\n');
+  }
+  return [
+    'Olá — obrigado pelo contato.',
+    '',
+    'Entendi o contexto do chamado e já priorizei a análise no tenant ativo.',
+    'Enquanto validamos, pode confirmar: horário do incidente, impacto (usuários/loja) e se há workaround?',
+    '',
+    'Assim que tivermos o diagnóstico, atualizo este ticket com próximos passos.',
+    '',
+    `[stub · trecho do prompt: ${snippet}]`,
+  ].join('\n');
+}
 
 /** Stub LLM — citations from KI when available (honest empty if none). */
 export function registerAiRoutes(
@@ -50,26 +89,22 @@ export function registerAiRoutes(
       });
     }
 
-    const { prompt, prompt_id, conversation_id } = parsed.data;
+    const { prompt, prompt_id, conversation_id, locale } = parsed.data;
     const promptMeta =
       PROMPT_REGISTRY.find((p) => p.id === (prompt_id ?? 'nx.generic.assist')) ??
       PROMPT_REGISTRY[1];
+    const replyLocale = locale ?? 'pt-BR';
 
     metrics.incDomainOp();
 
     const answer =
       promptMeta.id === 'nx.tickets.suggest_reply'
-        ? [
-            'Olá — obrigado pelo contato.',
-            '',
-            'Entendi o contexto do chamado e já priorizei a análise no tenant ativo.',
-            'Enquanto validamos, pode confirmar: horário do incidente, impacto (usuários/loja) e se há workaround?',
-            '',
-            'Assim que tivermos o diagnóstico, atualizo este ticket com próximos passos.',
-            '',
-            `[stub · trecho do prompt: ${prompt.slice(0, 120)}]`,
-          ].join('\n')
-        : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
+        ? stubTicketReply(prompt, replyLocale)
+        : replyLocale === 'en'
+          ? `Stub reply (no external provider): ${prompt.slice(0, 200)}`
+          : replyLocale === 'es'
+            ? `Respuesta stub (sin provider externo): ${prompt.slice(0, 200)}`
+            : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
 
     const citations = await searchKnowledge({
       query: prompt,
@@ -90,6 +125,7 @@ export function registerAiRoutes(
       confidence: promptMeta.id === 'nx.tickets.suggest_reply' ? 0.55 : 0.42,
       citations,
       citations_source: 'knowledge-intelligence',
+      locale: replyLocale,
       correlation_id: request.correlationId,
       tenant_id: request.principal?.tenantId,
     };

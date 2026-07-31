@@ -9,6 +9,13 @@ import {
   searchKnowledge,
   type KnowledgeHit,
 } from "@/lib/api";
+import {
+  KI_BODY_MAX,
+  KI_FILE_MAX_BYTES,
+  KI_TITLE_MAX,
+  classifyKnowledgeFile,
+  extractKnowledgeFromFile,
+} from "@/lib/knowledgeFile";
 
 export function KnowledgePanel() {
   const { t } = usePrefs();
@@ -18,6 +25,10 @@ export function KnowledgePanel() {
   const [backend, setBackend] = useState<string>("");
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
+  const [imageDesc, setImageDesc] = useState("");
+  const [pendingFileKind, setPendingFileKind] = useState<"text" | "image" | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -50,21 +61,97 @@ export function KnowledgePanel() {
     await runSearch(query);
   }
 
+  async function onFileChange(file: File | null) {
+    setError(null);
+    setNotice(null);
+    if (!file) {
+      setPendingFileKind(null);
+      return;
+    }
+    if (file.size > KI_FILE_MAX_BYTES) {
+      setError(t.knowledgeFileTooLarge);
+      setPendingFileKind(null);
+      return;
+    }
+    const kind = classifyKnowledgeFile(file.name);
+    if (kind === "unsupported") {
+      setError(t.knowledgeFileUnsupported);
+      setPendingFileKind(null);
+      return;
+    }
+    if (kind === "image") {
+      setPendingFileKind("image");
+      if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, KI_TITLE_MAX));
+      return;
+    }
+    const extracted = await extractKnowledgeFromFile(file);
+    if (!extracted.ok) {
+      setError(
+        extracted.code === "too_large"
+          ? t.knowledgeFileTooLarge
+          : extracted.code === "unsupported"
+            ? t.knowledgeFileUnsupported
+            : extracted.code === "empty"
+              ? t.knowledgeFileEmpty
+              : t.knowledgeFileReadFail,
+      );
+      setPendingFileKind(null);
+      return;
+    }
+    setPendingFileKind("text");
+    if (!title.trim()) setTitle(extracted.titleSuggestion);
+    setBody(extracted.body);
+    setNotice(t.knowledgeFileLoaded.replace("{name}", extracted.fileName));
+  }
+
   async function onIngest(e: FormEvent) {
     e.preventDefault();
     if (!manage) return;
     setPending(true);
     setNotice(null);
+    setError(null);
     try {
+      const fileInput = (e.target as HTMLFormElement).elements.namedItem(
+        "knowledge-file",
+      ) as HTMLInputElement | null;
+      const file = fileInput?.files?.[0] ?? null;
+      let nextTitle = title.trim();
+      let nextBody = body.trim();
+
+      if (file && classifyKnowledgeFile(file.name) === "image") {
+        const extracted = await extractKnowledgeFromFile(file, imageDesc);
+        if (!extracted.ok) {
+          setError(
+            extracted.code === "empty"
+              ? t.knowledgeFileEmpty
+              : t.knowledgeFileReadFail,
+          );
+          setPending(false);
+          return;
+        }
+        if (!nextTitle) nextTitle = extracted.titleSuggestion;
+        nextBody = extracted.body;
+        setTitle(nextTitle);
+        setBody(nextBody);
+      }
+
+      if (nextBody.length > KI_BODY_MAX) {
+        setError(t.knowledgeBodyTooLong);
+        setPending(false);
+        return;
+      }
       await ingestKnowledgeDocument({
-        title: title.trim(),
-        body: body.trim(),
+        title: nextTitle.slice(0, KI_TITLE_MAX),
+        body: nextBody,
         approved: true,
       });
       setTitle("");
       setBody("");
+      setImageDesc("");
+      setPendingFileKind(null);
+      if (fileInput) fileInput.value = "";
       setNotice(t.knowledgeIngestOk);
-      await runSearch(query || title);
+      await runSearch(query || nextTitle);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.knowledgeIngestFail);
     } finally {
@@ -79,6 +166,7 @@ export function KnowledgePanel() {
           <p className="nx-dash-badge">{t.navKnowledge}</p>
           <h1>{t.knowledgeTitle}</h1>
           <p className="nx-lede">{t.knowledgeLede}</p>
+          <p className="nx-lede nx-lede--soft">{t.knowledgeLimitsHint}</p>
         </div>
       </div>
       {error ? (
@@ -98,6 +186,7 @@ export function KnowledgePanel() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.knowledgeSearchPlaceholder}
+          maxLength={200}
           data-testid="knowledge-search"
         />
         <button
@@ -134,21 +223,53 @@ export function KnowledgePanel() {
         >
           <h2 className="nx-account-form__title">{t.knowledgeIngestTitle}</h2>
           <label className="nx-field">
-            <span>{t.knowledgeDocTitle}</span>
+            <span>{t.knowledgeFileLabel}</span>
+            <input
+              type="file"
+              name="knowledge-file"
+              accept=".txt,.md,.csv,.tsv,.json,.log,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/csv,text/markdown,image/png,image/jpeg,image/webp,image/gif"
+              className="nx-input-plain"
+              data-testid="knowledge-file"
+              onChange={(e) => void onFileChange(e.target.files?.[0] ?? null)}
+            />
+            <span className="nx-lede nx-lede--soft">{t.knowledgeFileHint}</span>
+          </label>
+          {pendingFileKind === "image" ? (
+            <label className="nx-field">
+              <span>{t.knowledgeFileImageDesc}</span>
+              <textarea
+                className="nx-input-plain"
+                required
+                rows={3}
+                maxLength={KI_BODY_MAX}
+                value={imageDesc}
+                onChange={(e) => setImageDesc(e.target.value)}
+                data-testid="knowledge-file-image-desc"
+              />
+            </label>
+          ) : null}
+          <label className="nx-field">
+            <span>
+              {t.knowledgeDocTitle} ({title.length}/{KI_TITLE_MAX})
+            </span>
             <input
               className="nx-input-plain"
               required
+              maxLength={KI_TITLE_MAX}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               data-testid="knowledge-doc-title"
             />
           </label>
           <label className="nx-field">
-            <span>{t.knowledgeDocBody}</span>
+            <span>
+              {t.knowledgeDocBody} ({body.length}/{KI_BODY_MAX})
+            </span>
             <textarea
               className="nx-input-plain"
               required
               rows={5}
+              maxLength={KI_BODY_MAX}
               value={body}
               onChange={(e) => setBody(e.target.value)}
               data-testid="knowledge-doc-body"

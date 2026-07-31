@@ -4,12 +4,21 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
+  enqueueNotification,
   fetchWorkflowExecutions,
   fetchWorkflowRules,
   runWorkflowExecution,
   type WorkflowExecution,
   type WorkflowRule,
 } from "@/lib/api";
+
+function notifyTemplateForRule(rule: WorkflowRule): string | null {
+  const then = rule.then.toLowerCase();
+  if (then.includes("enqueue_notification") || then.includes("notify")) {
+    return `workflow_${rule.id}`;
+  }
+  return null;
+}
 
 export function WorkflowsPanel() {
   const { t } = usePrefs();
@@ -37,15 +46,25 @@ export function WorkflowsPanel() {
     void reload();
   }, [reload]);
 
-  async function onRun(ruleId: string) {
-    setPending(ruleId);
+  async function onRun(rule: WorkflowRule) {
+    setPending(rule.id);
     setNotice(null);
     try {
-      const exec = await runWorkflowExecution(ruleId, {
+      const exec = await runWorkflowExecution(rule.id, {
         source: "workspace",
         at: new Date().toISOString(),
       });
-      setNotice(t.workflowsRunOk.replace("{id}", exec.id.slice(0, 8)));
+      let msg = t.workflowsRunOk.replace("{id}", exec.id.slice(0, 8));
+      const template = notifyTemplateForRule(rule);
+      if (template) {
+        const outbox = await enqueueNotification({
+          channel: "email",
+          template,
+          idempotencyKey: `wf-${exec.id}`,
+        });
+        msg = `${msg} ${t.workflowsNotifyOk.replace("{template}", outbox.template)}`;
+      }
+      setNotice(msg);
       await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.workflowsRunFail);
@@ -85,13 +104,17 @@ export function WorkflowsPanel() {
                 className="nx-btn nx-btn-primary"
                 disabled={pending === rule.id}
                 data-testid={`workflow-run-${rule.id}`}
-                onClick={() => void onRun(rule.id)}
+                onClick={() => void onRun(rule)}
               >
                 {pending === rule.id ? t.workflowsRunning : t.workflowsRun}
               </button>
             </div>
-            <p className="nx-lede nx-lede--soft">when: {rule.when}</p>
-            <p className="nx-lede nx-lede--soft">then: {rule.then}</p>
+            <p className="nx-lede nx-lede--soft">
+              {t.workflowsWhen}: {rule.when}
+            </p>
+            <p className="nx-lede nx-lede--soft">
+              {t.workflowsThen}: {rule.then}
+            </p>
           </li>
         ))}
       </ul>

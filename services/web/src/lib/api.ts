@@ -720,13 +720,24 @@ export async function updateTicket(
   return body;
 }
 
+export type AiCitation = {
+  source?: string;
+  title?: string;
+  excerpt?: string;
+};
+
 export type AiCompletion = {
   answer: string;
   provider: string;
   prompt_id: string;
+  citations?: AiCitation[];
+  citations_source?: string;
 };
 
-export async function suggestTicketReply(prompt: string): Promise<AiCompletion> {
+export async function suggestTicketReply(
+  prompt: string,
+  locale?: string,
+): Promise<AiCompletion> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/ai/completions', {
     method: 'POST',
@@ -737,6 +748,7 @@ export async function suggestTicketReply(prompt: string): Promise<AiCompletion> 
     body: JSON.stringify({
       prompt,
       prompt_id: 'nx.tickets.suggest_reply',
+      locale: locale ?? 'pt-BR',
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & AiCompletion;

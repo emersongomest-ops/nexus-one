@@ -96,6 +96,27 @@ describe('ai-gateway', () => {
     expect(res.json().citations).toEqual([]);
   });
 
+  it('stub ticket reply respects locale', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: {
+        prompt: 'billing issue',
+        prompt_id: 'nx.tickets.suggest_reply',
+        locale: 'en',
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.locale).toBe('en');
+    expect(body.answer).toMatch(/Hi — thanks for reaching out/);
+  });
+
   it('rejects empty prompt', async () => {
     const res = await app.inject({
       method: 'POST',

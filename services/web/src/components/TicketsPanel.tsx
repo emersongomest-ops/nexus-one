@@ -14,9 +14,11 @@ import {
   markTicketSlaBreach,
   enqueueNotification,
   replyToTicket,
+  searchKnowledge,
   suggestTicketReply,
   updateTicketStatus,
   updateTicket,
+  type AiCitation,
   type TicketMessage,
   type TicketRow,
   type TicketTheme,
@@ -73,7 +75,7 @@ function exportTicketsCsv(rows: TicketRow[]): void {
 }
 
 export function TicketsPanel() {
-  const { t } = usePrefs();
+  const { t, locale } = usePrefs();
   const [rows, setRows] = useState<TicketRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,6 +97,8 @@ export function TicketsPanel() {
   const [reply, setReply] = useState("");
   const [replyPending, setReplyPending] = useState(false);
   const [aiPending, setAiPending] = useState(false);
+  const [kbPending, setKbPending] = useState(false);
+  const [citations, setCitations] = useState<AiCitation[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [presenceCount, setPresenceCount] = useState<number | null>(null);
   const [presenceLabel, setPresenceLabel] = useState<string>("");
@@ -246,6 +250,8 @@ export function TicketsPanel() {
   const openDetail = useCallback(
     async (ticketId: string) => {
       setSelectedId(ticketId);
+      setReply("");
+      setCitations([]);
       setDetailLoading(true);
       try {
         const payload = await fetchTicketDetail(ticketId);
@@ -391,12 +397,47 @@ export function TicketsPanel() {
         `Status: ${detail.status}`,
         `Descrição: ${detail.description ?? ""}`,
       ].join("\n");
-      const completion = await suggestTicketReply(prompt);
+      const completion = await suggestTicketReply(prompt, locale);
       setReply(completion.answer);
+      setCitations(completion.citations ?? []);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.ticketsAiFail);
     } finally {
       setAiPending(false);
+    }
+  }
+
+  async function onKbSearch() {
+    if (!detail) return;
+    setKbPending(true);
+    try {
+      const q = [detail.subject, detail.theme, detail.description]
+        .filter(Boolean)
+        .join(" ")
+        .slice(0, 200);
+      const res = await searchKnowledge(q || "boleto");
+      if (res.data.length === 0) {
+        setError(t.ticketsKbEmpty);
+        setCitations([]);
+        return;
+      }
+      setError(null);
+      const top = res.data.slice(0, 3);
+      setCitations(
+        top.map((hit) => ({
+          source: `knowledge://${hit.id}`,
+          title: hit.title,
+          excerpt: hit.excerpt,
+        })),
+      );
+      const block = top
+        .map((hit, i) => `[${i + 1}] ${hit.title}\n${hit.excerpt}`)
+        .join("\n\n");
+      setReply((prev) => (prev.trim() ? `${prev.trim()}\n\n---\n${block}` : block));
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsKbFail);
+    } finally {
+      setKbPending(false);
     }
   }
 
@@ -682,6 +723,15 @@ export function TicketsPanel() {
                       />
                     </label>
                     <div className="nx-modal__footer">
+                      <button
+                        type="button"
+                        className="nx-btn nx-btn-ghost"
+                        disabled={kbPending}
+                        data-testid="ticket-kb-search"
+                        onClick={() => void onKbSearch()}
+                      >
+                        {kbPending ? t.ticketsKbSearching : t.ticketsKbSearch}
+                      </button>
                       {showAi ? (
                         <button
                           type="button"
@@ -704,6 +754,21 @@ export function TicketsPanel() {
                         {replyPending ? t.ticketsReplying : t.ticketsReplySend}
                       </button>
                     </div>
+                    {citations.length > 0 ? (
+                      <div data-testid="ticket-citations">
+                        <p className="nx-lede nx-lede--soft">{t.ticketsCitations}</p>
+                        <ul className="nx-list">
+                          {citations.map((c, i) => (
+                            <li key={`${c.source ?? i}-${i}`} className="nx-list__item">
+                              <strong>{c.title ?? c.source ?? t.ticketsCitationSource}</strong>
+                              {c.excerpt ? (
+                                <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
+                              ) : null}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    ) : null}
                     {showAi ? (
                       <p className="nx-lede nx-lede--soft">
                         {t.ticketsAiStubNote}

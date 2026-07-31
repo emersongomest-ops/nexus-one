@@ -19,7 +19,8 @@ export function registerKiRoutes(
     const parsed = ingestBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
-        message: 'Invalid document payload.',
+        message:
+          'Invalid document payload (title 1–200 chars, body 1–20000 chars).',
         error: 'VALIDATION_ERROR',
         details: parsed.error.flatten(),
         correlation_id: request.correlationId,
