@@ -214,6 +214,38 @@ describe('ticket-intelligence API', () => {
     expect(reopened.json()).toMatchObject({ status: 'open', sla_breached_at: null });
   });
 
+  it('PATCH updates priority and assignee_user_id', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: {
+        subject: 'Priority flow',
+        priority: 'high',
+        assignee_user_id: 42,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({
+      priority: 'high',
+      assignee_user_id: 42,
+    });
+    const id = created.json().id as string;
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+      payload: { priority: 'urgent', assignee_user_id: null },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json()).toMatchObject({
+      priority: 'urgent',
+      assignee_user_id: null,
+    });
+  });
+
   it('requires auth on ticket routes', async () => {
     app = await makeApp();
     const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });

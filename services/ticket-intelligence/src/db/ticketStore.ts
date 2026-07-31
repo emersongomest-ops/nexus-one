@@ -1,4 +1,10 @@
-import type { TicketMessage, TicketRow, TicketStatus, TicketTheme } from './types.js';
+import type {
+  TicketMessage,
+  TicketPriority,
+  TicketRow,
+  TicketStatus,
+  TicketTheme,
+} from './types.js';
 
 export type TicketStore = {
   create(input: {
@@ -7,6 +13,8 @@ export type TicketStore = {
     subject: string;
     description: string;
     theme: TicketTheme;
+    priority: TicketPriority;
+    assigneeUserId: number | null;
     slaDueAt: string;
   }): Promise<TicketRow>;
   listByTenant(tenantId: string, limit?: number): Promise<TicketRow[]>;
@@ -15,6 +23,15 @@ export type TicketStore = {
     ticketId: string,
     status: TicketStatus,
     slaBreachedAt: string | null,
+  ): Promise<TicketRow>;
+  updateFields(
+    ticketId: string,
+    fields: {
+      status?: TicketStatus;
+      slaBreachedAt?: string | null;
+      priority?: TicketPriority;
+      assigneeUserId?: number | null;
+    },
   ): Promise<TicketRow>;
   listMessages(tenantId: string, ticketId: string): Promise<TicketMessage[]>;
   addMessage(input: {

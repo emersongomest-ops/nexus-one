@@ -7,6 +7,8 @@ export type TicketTheme =
   | 'onboarding'
   | 'other';
 
+export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
+
 export type TicketRow = {
   id: string;
   tenant_id: string;
@@ -15,6 +17,8 @@ export type TicketRow = {
   description: string;
   theme: TicketTheme;
   status: TicketStatus;
+  priority: TicketPriority;
+  assignee_user_id: number | null;
   sla_due_at: string | null;
   sla_breached_at: string | null;
   created_at: string;

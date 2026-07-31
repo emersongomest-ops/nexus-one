@@ -14,6 +14,7 @@ import {
   replyToTicket,
   suggestTicketReply,
   updateTicketStatus,
+  updateTicket,
   type TicketMessage,
   type TicketRow,
   type TicketTheme,
@@ -29,6 +30,7 @@ const THEMES: TicketTheme[] = [
 ];
 
 const STATUSES = ["open", "sla_breached", "closed"] as const;
+const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
 function ticketNumber(row: TicketRow): string {
   return row.number ?? `#${row.id.slice(-8).toUpperCase()}`;
@@ -231,6 +233,43 @@ export function TicketsPanel() {
     setStatusPending(true);
     try {
       const updated = await updateTicketStatus(selectedId, next);
+      setDetail(updated);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+    } finally {
+      setStatusPending(false);
+    }
+  }
+
+  async function onPriorityChange(next: (typeof PRIORITIES)[number]) {
+    if (!selectedId || !detail) return;
+    setStatusPending(true);
+    try {
+      const updated = await updateTicket(selectedId, { priority: next });
+      setDetail(updated);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+    } finally {
+      setStatusPending(false);
+    }
+  }
+
+  async function onAssigneeChange(raw: string) {
+    if (!selectedId || !detail) return;
+    const trimmed = raw.trim();
+    const assignee =
+      trimmed === "" ? null : Number.parseInt(trimmed, 10);
+    if (trimmed !== "" && (!Number.isFinite(assignee) || (assignee ?? 0) < 1)) {
+      setError(t.ticketsAssigneePlaceholder);
+      return;
+    }
+    setStatusPending(true);
+    try {
+      const updated = await updateTicket(selectedId, {
+        assignee_user_id: assignee,
+      });
       setDetail(updated);
       await reload();
     } catch (err) {
@@ -609,6 +648,47 @@ export function TicketsPanel() {
                       </option>
                     ))}
                   </select>
+                </label>
+                <label className="nx-ticket-status-field">
+                  <span>{t.ticketsPriority}</span>
+                  <select
+                    className="nx-select"
+                    value={detail.priority ?? "normal"}
+                    disabled={statusPending}
+                    data-testid="ticket-priority-select"
+                    onChange={(e) =>
+                      void onPriorityChange(
+                        e.target.value as (typeof PRIORITIES)[number],
+                      )
+                    }
+                  >
+                    {PRIORITIES.map((value) => (
+                      <option key={value} value={value}>
+                        {
+                          {
+                            low: t.priorityLow,
+                            normal: t.priorityNormal,
+                            high: t.priorityHigh,
+                            urgent: t.priorityUrgent,
+                          }[value]
+                        }
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="nx-ticket-status-field">
+                  <span>{t.ticketsAssignee}</span>
+                  <input
+                    className="nx-input"
+                    type="number"
+                    min={1}
+                    placeholder={t.ticketsAssigneePlaceholder}
+                    defaultValue={detail.assignee_user_id ?? ""}
+                    key={`assignee-${detail.id}-${detail.assignee_user_id ?? "none"}`}
+                    disabled={statusPending}
+                    data-testid="ticket-assignee-input"
+                    onBlur={(e) => void onAssigneeChange(e.target.value)}
+                  />
                 </label>
                 <div className="nx-ticket-props__row">
                   <span>{t.ticketsTheme}</span>

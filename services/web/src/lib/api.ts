@@ -359,6 +359,8 @@ export type TicketRow = {
   description?: string;
   theme?: TicketTheme | string;
   status: string;
+  priority?: 'low' | 'normal' | 'high' | 'urgent' | string;
+  assignee_user_id?: number | null;
   created_at?: string;
   updated_at?: string;
   sla_due_at?: string | null;
@@ -692,6 +694,17 @@ export async function updateTicketStatus(
   ticketId: string,
   status: 'open' | 'sla_breached' | 'closed',
 ): Promise<TicketRow> {
+  return updateTicket(ticketId, { status });
+}
+
+export async function updateTicket(
+  ticketId: string,
+  patch: {
+    status?: 'open' | 'sla_breached' | 'closed';
+    priority?: 'low' | 'normal' | 'high' | 'urgent';
+    assignee_user_id?: number | null;
+  },
+): Promise<TicketRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}`, {
     method: 'PATCH',
@@ -699,7 +712,7 @@ export async function updateTicketStatus(
       ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ status }),
+    body: JSON.stringify(patch),
   });
   const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
   if (!res.ok || !body.id) {

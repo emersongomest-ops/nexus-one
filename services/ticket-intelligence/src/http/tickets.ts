@@ -16,6 +16,8 @@ function serializeTicket(ticket: TicketRow) {
     description: ticket.description,
     theme: ticket.theme,
     status: ticket.status,
+    priority: ticket.priority,
+    assignee_user_id: ticket.assignee_user_id,
     created_by: ticket.created_by,
     sla_due_at: ticket.sla_due_at,
     sla_breached_at: ticket.sla_breached_at,
@@ -36,20 +38,33 @@ function serializeMessage(msg: TicketMessage) {
 }
 
 const themeSchema = z.enum(['general', 'billing', 'technical', 'onboarding', 'other']);
+const prioritySchema = z.enum(['low', 'normal', 'high', 'urgent']);
 
 const createBodySchema = z.object({
   subject: z.string().trim().min(1).max(255),
   description: z.string().trim().max(4000).optional().default(''),
   theme: themeSchema.optional().default('general'),
+  priority: prioritySchema.optional().default('normal'),
+  assignee_user_id: z.number().int().positive().nullable().optional().default(null),
 });
 
 const replyBodySchema = z.object({
   body: z.string().trim().min(1).max(4000),
 });
 
-const statusBodySchema = z.object({
-  status: z.enum(['open', 'sla_breached', 'closed']),
-});
+const patchBodySchema = z
+  .object({
+    status: z.enum(['open', 'sla_breached', 'closed']).optional(),
+    priority: prioritySchema.optional(),
+    assignee_user_id: z.number().int().positive().nullable().optional(),
+  })
+  .refine(
+    (v) =>
+      v.status !== undefined ||
+      v.priority !== undefined ||
+      v.assignee_user_id !== undefined,
+    { message: 'At least one of status, priority, assignee_user_id is required.' },
+  );
 
 export type TicketRoutesDeps = {
   tickets: TicketStore;
@@ -82,6 +97,8 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       parsed.data.subject,
       parsed.data.description,
       parsed.data.theme,
+      parsed.data.priority,
+      parsed.data.assignee_user_id,
     );
 
     return reply.status(201).send(serializeTicket(ticket));
@@ -107,7 +124,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
   app.patch('/api/v1/tickets/:ticketId', async (request, reply) => {
     const principal = request.principal!;
     const { ticketId } = request.params as { ticketId: string };
-    const parsed = statusBodySchema.safeParse(request.body);
+    const parsed = patchBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
         message: 'Validation failed.',
@@ -117,11 +134,11 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     }
 
     try {
-      const ticket = await deps.updateStatus.execute(
-        principal.tenantId,
-        ticketId,
-        parsed.data.status,
-      );
+      const ticket = await deps.updateStatus.execute(principal.tenantId, ticketId, {
+        status: parsed.data.status,
+        priority: parsed.data.priority,
+        assigneeUserId: parsed.data.assignee_user_id,
+      });
       return reply.send(serializeTicket(ticket));
     } catch (err) {
       if (err instanceof DomainError) {

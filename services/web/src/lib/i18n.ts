@@ -196,6 +196,13 @@ export type Messages = {
   ticketsDetailHint: string;
   ticketsProperties: string;
   ticketsConversation: string;
+  ticketsPriority: string;
+  ticketsAssignee: string;
+  ticketsAssigneePlaceholder: string;
+  priorityLow: string;
+  priorityNormal: string;
+  priorityHigh: string;
+  priorityUrgent: string;
   ticketsThread: string;
   ticketsThreadEmpty: string;
   ticketsReply: string;
@@ -466,6 +473,13 @@ const ptBR: Messages = {
   ticketsDetailHint: "Selecione um ticket na lista para ver descrição e responder.",
   ticketsProperties: "Propriedades",
   ticketsConversation: "Conversa",
+  ticketsPriority: "Prioridade",
+  ticketsAssignee: "Responsável (user id)",
+  ticketsAssigneePlaceholder: "ex.: 1",
+  priorityLow: "Baixa",
+  priorityNormal: "Normal",
+  priorityHigh: "Alta",
+  priorityUrgent: "Urgente",
   ticketsThread: "Respostas",
   ticketsThreadEmpty: "Ainda não há respostas neste chamado.",
   ticketsReply: "Responder",
@@ -739,6 +753,13 @@ const en: Messages = {
   ticketsDetailHint: "Select a ticket in the list to view description and reply.",
   ticketsProperties: "Properties",
   ticketsConversation: "Conversation",
+  ticketsPriority: "Priority",
+  ticketsAssignee: "Assignee (user id)",
+  ticketsAssigneePlaceholder: "e.g. 1",
+  priorityLow: "Low",
+  priorityNormal: "Normal",
+  priorityHigh: "High",
+  priorityUrgent: "Urgent",
   ticketsThread: "Replies",
   ticketsThreadEmpty: "No replies on this ticket yet.",
   ticketsReply: "Reply",
@@ -1012,6 +1033,13 @@ const es: Messages = {
   ticketsDetailHint: "Selecciona un ticket de la lista para ver descripción y responder.",
   ticketsProperties: "Propiedades",
   ticketsConversation: "Conversación",
+  ticketsPriority: "Prioridad",
+  ticketsAssignee: "Responsable (user id)",
+  ticketsAssigneePlaceholder: "ej.: 1",
+  priorityLow: "Baja",
+  priorityNormal: "Normal",
+  priorityHigh: "Alta",
+  priorityUrgent: "Urgente",
   ticketsThread: "Respuestas",
   ticketsThreadEmpty: "Aún no hay respuestas en este ticket.",
   ticketsReply: "Responder",

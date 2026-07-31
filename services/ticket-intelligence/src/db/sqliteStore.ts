@@ -2,7 +2,13 @@ import Database from 'better-sqlite3';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ulid } from 'ulid';
-import type { TicketMessage, TicketRow, TicketStatus, TicketTheme } from './types.js';
+import type {
+  TicketMessage,
+  TicketPriority,
+  TicketRow,
+  TicketStatus,
+  TicketTheme,
+} from './types.js';
 import type { TicketStore } from './ticketStore.js';
 
 const DDL = `
@@ -14,6 +20,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   description TEXT NOT NULL DEFAULT '',
   theme TEXT NOT NULL DEFAULT 'general',
   status TEXT NOT NULL DEFAULT 'open',
+  priority TEXT NOT NULL DEFAULT 'normal',
+  assignee_user_id INTEGER,
   sla_due_at TEXT,
   sla_breached_at TEXT,
   created_at TEXT NOT NULL,
@@ -41,6 +49,12 @@ function migrateColumns(db: Database.Database): void {
   if (!names.has('theme')) {
     db.exec(`ALTER TABLE tickets ADD COLUMN theme TEXT NOT NULL DEFAULT 'general'`);
   }
+  if (!names.has('priority')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'`);
+  }
+  if (!names.has('assignee_user_id')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN assignee_user_id INTEGER`);
+  }
 }
 
 export function openSqliteStore(databasePath: string): TicketStore {
@@ -64,6 +78,8 @@ export function openSqliteStore(databasePath: string): TicketStore {
         description: input.description,
         theme: input.theme,
         status: 'open',
+        priority: input.priority,
+        assignee_user_id: input.assigneeUserId,
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
         created_at: now,
@@ -71,9 +87,11 @@ export function openSqliteStore(databasePath: string): TicketStore {
       };
       db.prepare(
         `INSERT INTO tickets
-          (id, tenant_id, created_by, subject, description, theme, status, sla_due_at, sla_breached_at, created_at, updated_at)
+          (id, tenant_id, created_by, subject, description, theme, status, priority, assignee_user_id,
+           sla_due_at, sla_breached_at, created_at, updated_at)
          VALUES
-          (@id, @tenant_id, @created_by, @subject, @description, @theme, @status, @sla_due_at, @sla_breached_at, @created_at, @updated_at)`,
+          (@id, @tenant_id, @created_by, @subject, @description, @theme, @status, @priority, @assignee_user_id,
+           @sla_due_at, @sla_breached_at, @created_at, @updated_at)`,
       ).run(row);
       return row;
     },
@@ -91,13 +109,40 @@ export function openSqliteStore(databasePath: string): TicketStore {
       return row ? normalizeTicket(row) : null;
     },
     async updateStatus(ticketId, status: TicketStatus, slaBreachedAt) {
-      const updatedAt = new Date().toISOString();
-      db.prepare(
-        `UPDATE tickets SET status = ?, sla_breached_at = ?, updated_at = ? WHERE id = ?`,
-      ).run(status, slaBreachedAt, updatedAt, ticketId);
-      return normalizeTicket(
+      return this.updateFields(ticketId, { status, slaBreachedAt });
+    },
+    async updateFields(ticketId, fields) {
+      const current = normalizeTicket(
         db.prepare(`SELECT * FROM tickets WHERE id = ?`).get(ticketId) as TicketRow,
       );
+      const updatedAt = new Date().toISOString();
+      const next: TicketRow = {
+        ...current,
+        status: fields.status ?? current.status,
+        sla_breached_at:
+          fields.slaBreachedAt !== undefined
+            ? fields.slaBreachedAt
+            : current.sla_breached_at,
+        priority: fields.priority ?? current.priority,
+        assignee_user_id:
+          fields.assigneeUserId !== undefined
+            ? fields.assigneeUserId
+            : current.assignee_user_id,
+        updated_at: updatedAt,
+      };
+      db.prepare(
+        `UPDATE tickets
+         SET status = ?, sla_breached_at = ?, priority = ?, assignee_user_id = ?, updated_at = ?
+         WHERE id = ?`,
+      ).run(
+        next.status,
+        next.sla_breached_at,
+        next.priority,
+        next.assignee_user_id,
+        next.updated_at,
+        ticketId,
+      );
+      return next;
     },
     async listMessages(tenantId, ticketId) {
       return db
@@ -141,5 +186,10 @@ function normalizeTicket(row: TicketRow): TicketRow {
     ...row,
     description: row.description ?? '',
     theme: (row.theme ?? 'general') as TicketTheme,
+    priority: (row.priority ?? 'normal') as TicketPriority,
+    assignee_user_id:
+      row.assignee_user_id === undefined || row.assignee_user_id === null
+        ? null
+        : Number(row.assignee_user_id),
   };
 }
