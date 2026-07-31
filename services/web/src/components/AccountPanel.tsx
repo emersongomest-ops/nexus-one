@@ -25,7 +25,6 @@ export function AccountPanel({
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
-  const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [passwordPending, setPasswordPending] = useState(false);
@@ -75,11 +74,9 @@ export function AccountPanel({
     setError(null);
     try {
       await changePassword({
-        current_password: currentPassword,
         password: newPassword,
         password_confirmation: confirmPassword,
       });
-      setCurrentPassword("");
       setNewPassword("");
       setConfirmPassword("");
       setNotice(t.accountPasswordSaved);
@@ -147,18 +144,6 @@ export function AccountPanel({
         data-testid="account-password-form"
       >
         <h2 className="nx-account-form__title">{t.accountPasswordTitle}</h2>
-        <label className="nx-field">
-          <span>{t.accountPasswordCurrent}</span>
-          <input
-            className="nx-input-plain"
-            type="password"
-            required
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            data-testid="account-password-current"
-          />
-        </label>
         <label className="nx-field">
           <span>{t.accountPasswordNew}</span>
           <input

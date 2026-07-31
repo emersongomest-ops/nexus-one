@@ -465,7 +465,6 @@ export async function updateMe(name: string): Promise<{
 }
 
 export async function changePassword(input: {
-  current_password: string;
   password: string;
   password_confirmation: string;
 }): Promise<void> {

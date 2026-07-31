@@ -1,39 +1,90 @@
 /** Shared SSO request helpers — one Bearer, many services (ADR-NX-008 §5). */
 
+/**
+ * Browser needs host-published URLs (localhost:800x).
+ * Next.js Route Handlers inside Docker need compose DNS (service:port).
+ */
+function serviceBase(
+  internalEnv: string | undefined,
+  publicEnv: string | undefined,
+  fallback: string,
+): string {
+  if (typeof window === 'undefined' && internalEnv?.trim()) {
+    return internalEnv.trim();
+  }
+  return publicEnv?.trim() || fallback;
+}
+
 export function coreBase(): string {
-  return process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:8001';
+  return serviceBase(
+    process.env.CORE_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_API_BASE,
+    'http://localhost:8001',
+  );
 }
 
 export function cxBase(): string {
-  return process.env.NEXT_PUBLIC_CX_BASE ?? 'http://localhost:8002';
+  return serviceBase(
+    process.env.CX_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_CX_BASE,
+    'http://localhost:8002',
+  );
 }
 
 export function ticketIntelligenceBase(): string {
-  return process.env.NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE ?? 'http://localhost:8003';
+  return serviceBase(
+    process.env.TICKET_INTELLIGENCE_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE,
+    'http://localhost:8003',
+  );
 }
 
 export function kiBase(): string {
-  return process.env.NEXT_PUBLIC_KI_BASE ?? 'http://localhost:8004';
+  return serviceBase(
+    process.env.KI_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_KI_BASE,
+    'http://localhost:8004',
+  );
 }
 
 export function aiGatewayBase(): string {
-  return process.env.NEXT_PUBLIC_AI_GATEWAY_BASE ?? 'http://localhost:8005';
+  return serviceBase(
+    process.env.AI_GATEWAY_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_AI_GATEWAY_BASE,
+    'http://localhost:8005',
+  );
 }
 
 export function wfBase(): string {
-  return process.env.NEXT_PUBLIC_WF_BASE ?? 'http://localhost:8006';
+  return serviceBase(
+    process.env.WF_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_WF_BASE,
+    'http://localhost:8006',
+  );
 }
 
 export function billingBase(): string {
-  return process.env.NEXT_PUBLIC_BILLING_BASE ?? 'http://localhost:8007';
+  return serviceBase(
+    process.env.BILLING_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_BILLING_BASE,
+    'http://localhost:8007',
+  );
 }
 
 export function analyticsBase(): string {
-  return process.env.NEXT_PUBLIC_ANALYTICS_BASE ?? 'http://localhost:8008';
+  return serviceBase(
+    process.env.ANALYTICS_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_ANALYTICS_BASE,
+    'http://localhost:8008',
+  );
 }
 
 export function notificationBase(): string {
-  return process.env.NEXT_PUBLIC_NOTIFICATION_BASE ?? 'http://localhost:8010';
+  return serviceBase(
+    process.env.NOTIFICATION_INTERNAL_BASE,
+    process.env.NEXT_PUBLIC_NOTIFICATION_BASE,
+    'http://localhost:8010',
+  );
 }
 
 export function newCorrelationId(): string {

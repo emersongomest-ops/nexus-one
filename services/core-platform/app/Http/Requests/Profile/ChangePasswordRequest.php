@@ -20,7 +20,6 @@ final class ChangePasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'current_password' => ['required', 'current_password'],
             'password' => ['required', 'confirmed', Password::defaults()],
             'password_confirmation' => ['required', 'string'],
         ];

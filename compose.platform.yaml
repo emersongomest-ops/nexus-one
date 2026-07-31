@@ -348,10 +348,21 @@ services:
       NEXT_PUBLIC_KI_BASE: ${NEXT_PUBLIC_KI_BASE:-http://localhost:8004}
       NEXT_PUBLIC_AI_GATEWAY_BASE: ${NEXT_PUBLIC_AI_GATEWAY_BASE:-http://localhost:8005}
       NEXT_PUBLIC_WF_BASE: ${NEXT_PUBLIC_WF_BASE:-http://localhost:8006}
+      NEXT_PUBLIC_NOTIFICATION_BASE: ${NEXT_PUBLIC_NOTIFICATION_BASE:-http://localhost:8010}
       NEXT_PUBLIC_REVERB_KEY: ${NEXT_PUBLIC_REVERB_KEY:-nexus-lab-reverb-key}
       NEXT_PUBLIC_REVERB_HOST: ${NEXT_PUBLIC_REVERB_HOST:-localhost}
       NEXT_PUBLIC_REVERB_PORT: ${NEXT_PUBLIC_REVERB_PORT:-8080}
       NEXT_PUBLIC_REVERB_SCHEME: http
+      # Server-side BFF (Route Handlers) — Docker DNS, not localhost
+      CORE_INTERNAL_BASE: ${CORE_INTERNAL_BASE:-http://core:8001}
+      CX_INTERNAL_BASE: ${CX_INTERNAL_BASE:-http://customer-experience:8002}
+      TICKET_INTELLIGENCE_INTERNAL_BASE: ${TICKET_INTELLIGENCE_INTERNAL_BASE:-http://ticket-intelligence:8003}
+      KI_INTERNAL_BASE: ${KI_INTERNAL_BASE:-http://knowledge-intelligence:8004}
+      AI_GATEWAY_INTERNAL_BASE: ${AI_GATEWAY_INTERNAL_BASE:-http://ai-gateway:8005}
+      WF_INTERNAL_BASE: ${WF_INTERNAL_BASE:-http://workflow-engine:8006}
+      BILLING_INTERNAL_BASE: ${BILLING_INTERNAL_BASE:-http://billing:8007}
+      ANALYTICS_INTERNAL_BASE: ${ANALYTICS_INTERNAL_BASE:-http://analytics:8008}
+      NOTIFICATION_INTERNAL_BASE: ${NOTIFICATION_INTERNAL_BASE:-http://notification:8010}
     ports:
       - "${FORWARD_WEB:-3002}:3000"
     depends_on:
@@ -361,6 +372,9 @@ services:
       - knowledge-intelligence
       - ai-gateway
       - workflow-engine
+      - ticket-intelligence
+      - billing
+      - notification
     networks: [nexus]
 
   notification:

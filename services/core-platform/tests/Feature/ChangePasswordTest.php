@@ -16,7 +16,7 @@ final class ChangePasswordTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_user_can_change_password_with_current_password(): void
+    public function test_authenticated_user_can_change_password_without_current(): void
     {
         $tenant = Tenant::factory()->create();
         $user = User::factory()->create([
@@ -31,7 +31,6 @@ final class ChangePasswordTest extends TestCase
 
         $this->withHeader('X-Tenant-Id', $tenant->id)
             ->patchJson('/api/v1/me/password', [
-                'current_password' => 'OldPass123!',
                 'password' => 'NewPass123!',
                 'password_confirmation' => 'NewPass123!',
             ])
@@ -42,7 +41,7 @@ final class ChangePasswordTest extends TestCase
         $this->assertTrue(Hash::check('NewPass123!', $user->password));
     }
 
-    public function test_change_password_rejects_wrong_current_password(): void
+    public function test_change_password_rejects_unconfirmed_password(): void
     {
         $tenant = Tenant::factory()->create();
         $user = User::factory()->create([
@@ -57,10 +56,17 @@ final class ChangePasswordTest extends TestCase
 
         $this->withHeader('X-Tenant-Id', $tenant->id)
             ->patchJson('/api/v1/me/password', [
-                'current_password' => 'WrongPass123!',
                 'password' => 'NewPass123!',
-                'password_confirmation' => 'NewPass123!',
+                'password_confirmation' => 'Mismatch123!',
             ])
             ->assertStatus(422);
+    }
+
+    public function test_change_password_requires_auth(): void
+    {
+        $this->patchJson('/api/v1/me/password', [
+            'password' => 'NewPass123!',
+            'password_confirmation' => 'NewPass123!',
+        ])->assertUnauthorized();
     }
 }
