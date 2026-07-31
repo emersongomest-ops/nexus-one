@@ -32,6 +32,9 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     });
     await expect(page.getByTestId("nav-team")).toBeVisible();
     await expect(page.getByTestId("nav-billing")).toBeVisible();
+    await expect(page.getByTestId("nav-workflows")).toBeVisible();
+    await expect(page.getByTestId("nav-notifications")).toBeVisible();
+    await expect(page.getByTestId("nav-knowledge")).toBeVisible();
     await expect(page.getByTestId("nav-diagnostics")).toBeVisible();
 
     const tenant = page.getByTestId("tenant-switch");
@@ -55,9 +58,12 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     });
     await expect(page.getByTestId("nav-team")).toHaveCount(0);
     await expect(page.getByTestId("nav-billing")).toHaveCount(0);
+    await expect(page.getByTestId("nav-workflows")).toHaveCount(0);
+    await expect(page.getByTestId("nav-notifications")).toHaveCount(0);
     await expect(page.getByTestId("nav-diagnostics")).toHaveCount(0);
     await expect(page.getByTestId("nav-tickets")).toBeVisible();
     await expect(page.getByTestId("nav-accounts")).toBeVisible();
+    await expect(page.getByTestId("nav-knowledge")).toBeVisible();
 
     await page.getByTestId("nav-accounts").click();
     await expect(page.getByTestId("accounts-readonly")).toBeVisible({

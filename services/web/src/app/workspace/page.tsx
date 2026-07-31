@@ -8,11 +8,14 @@ import { AccountsPanel } from "@/components/AccountsPanel";
 import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
 import { DashboardPanel } from "@/components/DashboardPanel";
+import { KnowledgePanel } from "@/components/KnowledgePanel";
+import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
 import { TeamPanel } from "@/components/TeamPanel";
 import { TicketsPanel } from "@/components/TicketsPanel";
+import { WorkflowsPanel } from "@/components/WorkflowsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
 import { ApiError, canManageTenant, fetchMe, logout, type TenantSummary } from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
@@ -28,8 +31,11 @@ type Tab =
   | "dashboard"
   | "accounts"
   | "tickets"
+  | "knowledge"
   | "team"
   | "billing"
+  | "workflows"
+  | "notifications"
   | "account"
   | "diagnostics";
 
@@ -135,7 +141,11 @@ export default function WorkspacePage() {
 
   useEffect(() => {
     if (
-      (tab === "diagnostics" || tab === "team" || tab === "billing") &&
+      (tab === "diagnostics" ||
+        tab === "team" ||
+        tab === "billing" ||
+        tab === "workflows" ||
+        tab === "notifications") &&
       !canManageTenant(role)
     ) {
       setTab("dashboard");
@@ -163,8 +173,13 @@ export default function WorkspacePage() {
                 ["dashboard", t.navDashboard],
                 ["accounts", t.navAccounts],
                 ["tickets", t.navTickets],
+                ["knowledge", t.navKnowledge],
                 ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
                 ...(showAdmin ? ([["billing", t.navBilling]] as const) : []),
+                ...(showAdmin ? ([["workflows", t.navWorkflows]] as const) : []),
+                ...(showAdmin
+                  ? ([["notifications", t.navNotifications]] as const)
+                  : []),
                 ["account", t.navAccount],
                 ...(showAdmin
                   ? ([["diagnostics", t.navDiagnostics]] as const)
@@ -220,8 +235,11 @@ export default function WorkspacePage() {
           {tab === "dashboard" ? <DashboardPanel /> : null}
           {tab === "accounts" ? <AccountsPanel /> : null}
           {tab === "tickets" ? <TicketsPanel /> : null}
+          {tab === "knowledge" ? <KnowledgePanel /> : null}
           {tab === "team" ? <TeamPanel /> : null}
           {tab === "billing" ? <BillingPanel /> : null}
+          {tab === "workflows" ? <WorkflowsPanel /> : null}
+          {tab === "notifications" ? <NotificationsPanel /> : null}
           {tab === "account" ? (
             <AccountPanel onOpenDiagnostics={() => setTab("diagnostics")} />
           ) : null}

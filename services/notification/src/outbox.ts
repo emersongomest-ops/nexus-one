@@ -104,6 +104,12 @@ export class OutboxStore {
       .all(limit) as OutboxRow[];
   }
 
+  listRecent(limit = 50): OutboxRow[] {
+    return this.db
+      .prepare(`SELECT * FROM outbox ORDER BY created_at DESC LIMIT ?`)
+      .all(limit) as OutboxRow[];
+  }
+
   markPublished(id: string): void {
     this.db
       .prepare(

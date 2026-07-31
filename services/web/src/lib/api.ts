@@ -848,6 +848,199 @@ export async function ensureDemoTicketsForTenant(slug?: string | null): Promise<
 
 export { analyticsBase, billingBase, coreBase, ticketIntelligenceBase, newCorrelationId, ssoHeaders };
 
+export type KnowledgeHit = {
+  id: string;
+  title: string;
+  excerpt: string;
+};
+
+export type KnowledgeIngestResult = {
+  id: string;
+  title: string;
+  approved?: boolean;
+  backend?: string;
+};
+
+export async function searchKnowledge(query: string): Promise<{
+  query: string;
+  backend: string;
+  data: KnowledgeHit[];
+}> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/knowledge', window.location.origin);
+  url.searchParams.set('q', query);
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    query?: string;
+    backend?: string;
+    data?: KnowledgeHit[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    query: body.query ?? query,
+    backend: body.backend ?? 'unknown',
+    data: body.data ?? [],
+  };
+}
+
+export async function ingestKnowledgeDocument(input: {
+  title: string;
+  body: string;
+  approved?: boolean;
+}): Promise<KnowledgeIngestResult> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/knowledge', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & KnowledgeIngestResult;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export type WorkflowRule = {
+  id: string;
+  when: string;
+  then: string;
+};
+
+export type WorkflowExecution = {
+  id: string;
+  rule_id: string;
+  tenant_id: string;
+  status: string;
+  input: Record<string, unknown>;
+  result: Record<string, unknown>;
+  created_at: string;
+};
+
+export async function fetchWorkflowRules(): Promise<WorkflowRule[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/workflows?resource=rules', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<WorkflowRule>(body);
+}
+
+export async function fetchWorkflowExecutions(): Promise<WorkflowExecution[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/workflows?resource=executions', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<WorkflowExecution>(body);
+}
+
+export async function runWorkflowExecution(
+  ruleId: string,
+  input: Record<string, unknown> = {},
+): Promise<WorkflowExecution> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/workflows', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ rule_id: ruleId, input }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkflowExecution;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export type NotificationOutboxRow = {
+  id: string;
+  channel: string;
+  template: string;
+  correlation_id: string;
+  status: string;
+  created_at: number;
+  published_at: number | null;
+  error: string | null;
+};
+
+export async function fetchNotificationOutbox(): Promise<{
+  data: NotificationOutboxRow[];
+  counts: Record<string, number>;
+  rabbitmq_connected: boolean;
+}> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/notifications', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: NotificationOutboxRow[];
+    counts?: Record<string, number>;
+    rabbitmq_connected?: boolean;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    data: body.data ?? [],
+    counts: body.counts ?? {},
+    rabbitmq_connected: Boolean(body.rabbitmq_connected),
+  };
+}
+
+export async function enqueueNotification(input: {
+  channel?: 'email' | 'sms' | 'push';
+  template?: string;
+  idempotencyKey?: string;
+}): Promise<{ id: string; status: string; channel: string; template: string }> {
+  const { token, tenantId } = await authTenant();
+  const headers: Record<string, string> = {
+    ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    'Content-Type': 'application/json',
+  };
+  if (input.idempotencyKey) {
+    headers['Idempotency-Key'] = input.idempotencyKey;
+  }
+  const res = await fetch('/api/notifications', {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      channel: input.channel ?? 'email',
+      template: input.template ?? 'generic',
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    id?: string;
+    status?: string;
+    channel?: string;
+    template?: string;
+  };
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    id: body.id,
+    status: body.status ?? 'pending',
+    channel: body.channel ?? 'email',
+    template: body.template ?? 'generic',
+  };
+}
+
 export async function fetchCxAccounts(): Promise<CxAccount[]> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/cx/accounts`, {

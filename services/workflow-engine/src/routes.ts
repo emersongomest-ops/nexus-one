@@ -78,6 +78,20 @@ export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry)
     return reply.status(201).send(execution);
   });
 
+  app.get('/api/v1/workflows/executions', async (request) => {
+    const tenantId = request.principal!.tenantId;
+    const rows = [...store.values()]
+      .filter((e) => e.tenant_id === tenantId)
+      .sort((a, b) => b.created_at.localeCompare(a.created_at))
+      .slice(0, 50);
+    metrics.incDomainOp();
+    return {
+      data: rows,
+      tenant_id: tenantId,
+      correlation_id: request.correlationId,
+    };
+  });
+
   app.get<{ Params: { id: string } }>('/api/v1/workflows/executions/:id', async (request, reply) => {
     const execution = store.get(request.params.id);
     if (!execution || execution.tenant_id !== request.principal!.tenantId) {

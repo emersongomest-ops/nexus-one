@@ -112,6 +112,18 @@ app.post('/api/v1/notifications/enqueue', async (request, reply) => {
   });
 });
 
+app.get('/api/v1/notifications/outbox', async (request, reply) => {
+  const limitRaw = Number((request.query as { limit?: string }).limit ?? 40);
+  const limit = Number.isFinite(limitRaw)
+    ? Math.min(100, Math.max(1, Math.floor(limitRaw)))
+    : 40;
+  return reply.send({
+    data: store.listRecent(limit),
+    counts: store.countByStatus(),
+    rabbitmq_connected: bus.connected,
+  });
+});
+
 if (allowTestEndpoints) {
   app.get('/api/v1/notifications/delivered/:outboxId', async (request, reply) => {
     const { outboxId } = request.params as { outboxId: string };

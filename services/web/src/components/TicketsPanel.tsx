@@ -12,6 +12,7 @@ import {
   fetchTicketDetail,
   fetchTickets,
   markTicketSlaBreach,
+  enqueueNotification,
   replyToTicket,
   suggestTicketReply,
   updateTicketStatus,
@@ -295,6 +296,15 @@ export function TicketsPanel() {
     setSlaPending(ticketId);
     try {
       await markTicketSlaBreach(ticketId);
+      try {
+        await enqueueNotification({
+          channel: "email",
+          template: "ticket_sla_breached",
+          idempotencyKey: `sla:${ticketId}`,
+        });
+      } catch {
+        /* SLA already persisted; notification is best-effort */
+      }
       await reload();
       if (selectedId === ticketId) await openDetail(ticketId);
     } catch (err) {

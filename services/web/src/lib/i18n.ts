@@ -44,6 +44,9 @@ export type Messages = {
   navTickets: string;
   navTeam: string;
   navBilling: string;
+  navKnowledge: string;
+  navWorkflows: string;
+  navNotifications: string;
   navAccount: string;
   navDiagnostics: string;
   leave: string;
@@ -232,6 +235,41 @@ export type Messages = {
   billingPlans: string;
   billingLoadFail: string;
   billingForbidden: string;
+  knowledgeTitle: string;
+  knowledgeLede: string;
+  knowledgeSearch: string;
+  knowledgeSearchPlaceholder: string;
+  knowledgeSearchFail: string;
+  knowledgeEmpty: string;
+  knowledgeIngestTitle: string;
+  knowledgeDocTitle: string;
+  knowledgeDocBody: string;
+  knowledgeIngest: string;
+  knowledgeIngestOk: string;
+  knowledgeIngestFail: string;
+  knowledgeReadonly: string;
+  workflowsTitle: string;
+  workflowsLede: string;
+  workflowsRules: string;
+  workflowsExecutions: string;
+  workflowsRun: string;
+  workflowsRunning: string;
+  workflowsRunOk: string;
+  workflowsRunFail: string;
+  workflowsLoadFail: string;
+  workflowsEmpty: string;
+  notificationsTitle: string;
+  notificationsLede: string;
+  notificationsRabbit: string;
+  notificationsEnqueue: string;
+  notificationsEnqueuePending: string;
+  notificationsEnqueueOk: string;
+  notificationsEnqueueFail: string;
+  notificationsChannel: string;
+  notificationsTemplate: string;
+  notificationsOutbox: string;
+  notificationsEmpty: string;
+  notificationsLoadFail: string;
   accountTitle: string;
   accountLede: string;
   accountScopeNote: string;
@@ -312,6 +350,9 @@ const ptBR: Messages = {
   navTickets: "Tickets",
   navTeam: "Equipe",
   navBilling: "Assinatura",
+  navKnowledge: "Knowledge",
+  navWorkflows: "Workflows",
+  navNotifications: "Notificações",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
   leave: "Sair",
@@ -513,6 +554,41 @@ const ptBR: Messages = {
   billingPlans: "Planos",
   billingLoadFail: "Falha ao carregar billing.",
   billingForbidden: "Só owner/admin alteram a assinatura.",
+  knowledgeTitle: "Base de conhecimento",
+  knowledgeLede: "Busca e ingestão no Knowledge Intelligence (Postgres).",
+  knowledgeSearch: "Buscar",
+  knowledgeSearchPlaceholder: "ex.: boleto, SLA, onboarding",
+  knowledgeSearchFail: "Falha ao buscar no Knowledge.",
+  knowledgeEmpty: "Nenhum documento aprovado para esta busca.",
+  knowledgeIngestTitle: "Ingerir documento",
+  knowledgeDocTitle: "Título",
+  knowledgeDocBody: "Corpo",
+  knowledgeIngest: "Indexar",
+  knowledgeIngestOk: "Documento indexado.",
+  knowledgeIngestFail: "Falha ao indexar documento.",
+  knowledgeReadonly: "Neste tenant você só consulta a base (sem ingestão).",
+  workflowsTitle: "Workflows",
+  workflowsLede: "Regras do Workflow Engine — execute e audite no tenant.",
+  workflowsRules: "Regras",
+  workflowsExecutions: "Execuções recentes",
+  workflowsRun: "Executar",
+  workflowsRunning: "Executando…",
+  workflowsRunOk: "Execução {id} concluída.",
+  workflowsRunFail: "Falha ao executar workflow.",
+  workflowsLoadFail: "Falha ao carregar workflows.",
+  workflowsEmpty: "Nenhuma execução ainda.",
+  notificationsTitle: "Notificações",
+  notificationsLede: "Outbox do serviço Notification (enqueue → Rabbit quando disponível).",
+  notificationsRabbit: "RabbitMQ",
+  notificationsEnqueue: "Enfileirar",
+  notificationsEnqueuePending: "Enfileirando…",
+  notificationsEnqueueOk: "Outbox {id} · {status}",
+  notificationsEnqueueFail: "Falha ao enfileirar notificação.",
+  notificationsChannel: "Canal",
+  notificationsTemplate: "Template",
+  notificationsOutbox: "Outbox recente",
+  notificationsEmpty: "Outbox vazio.",
+  notificationsLoadFail: "Falha ao carregar outbox.",
   accountTitle: "Conta",
   accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
   accountScopeNote:
@@ -595,6 +671,9 @@ const en: Messages = {
   navTickets: "Tickets",
   navTeam: "Team",
   navBilling: "Subscription",
+  navKnowledge: "Knowledge",
+  navWorkflows: "Workflows",
+  navNotifications: "Notifications",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
   leave: "Sign out",
@@ -796,6 +875,41 @@ const en: Messages = {
   billingPlans: "Plans",
   billingLoadFail: "Failed to load billing.",
   billingForbidden: "Only owners/admins can change the subscription.",
+  knowledgeTitle: "Knowledge base",
+  knowledgeLede: "Search and ingest via Knowledge Intelligence (Postgres).",
+  knowledgeSearch: "Search",
+  knowledgeSearchPlaceholder: "e.g. boleto, SLA, onboarding",
+  knowledgeSearchFail: "Knowledge search failed.",
+  knowledgeEmpty: "No approved documents for this query.",
+  knowledgeIngestTitle: "Ingest document",
+  knowledgeDocTitle: "Title",
+  knowledgeDocBody: "Body",
+  knowledgeIngest: "Index",
+  knowledgeIngestOk: "Document indexed.",
+  knowledgeIngestFail: "Failed to index document.",
+  knowledgeReadonly: "This tenant can search only (no ingest).",
+  workflowsTitle: "Workflows",
+  workflowsLede: "Workflow Engine rules — run and audit in the tenant.",
+  workflowsRules: "Rules",
+  workflowsExecutions: "Recent executions",
+  workflowsRun: "Run",
+  workflowsRunning: "Running…",
+  workflowsRunOk: "Execution {id} completed.",
+  workflowsRunFail: "Failed to run workflow.",
+  workflowsLoadFail: "Failed to load workflows.",
+  workflowsEmpty: "No executions yet.",
+  notificationsTitle: "Notifications",
+  notificationsLede: "Notification service outbox (enqueue → Rabbit when available).",
+  notificationsRabbit: "RabbitMQ",
+  notificationsEnqueue: "Enqueue",
+  notificationsEnqueuePending: "Enqueueing…",
+  notificationsEnqueueOk: "Outbox {id} · {status}",
+  notificationsEnqueueFail: "Failed to enqueue notification.",
+  notificationsChannel: "Channel",
+  notificationsTemplate: "Template",
+  notificationsOutbox: "Recent outbox",
+  notificationsEmpty: "Outbox empty.",
+  notificationsLoadFail: "Failed to load outbox.",
   accountTitle: "Account",
   accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
   accountScopeNote:
@@ -878,6 +992,9 @@ const es: Messages = {
   navTickets: "Tickets",
   navTeam: "Equipo",
   navBilling: "Suscripción",
+  navKnowledge: "Knowledge",
+  navWorkflows: "Workflows",
+  navNotifications: "Notificaciones",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
   leave: "Salir",
@@ -1079,6 +1196,41 @@ const es: Messages = {
   billingPlans: "Planes",
   billingLoadFail: "Error al cargar billing.",
   billingForbidden: "Solo owner/admin cambian la suscripción.",
+  knowledgeTitle: "Base de conocimiento",
+  knowledgeLede: "Búsqueda e ingesta en Knowledge Intelligence (Postgres).",
+  knowledgeSearch: "Buscar",
+  knowledgeSearchPlaceholder: "ej.: boleto, SLA, onboarding",
+  knowledgeSearchFail: "Error al buscar en Knowledge.",
+  knowledgeEmpty: "No hay documentos aprobados para esta búsqueda.",
+  knowledgeIngestTitle: "Ingerir documento",
+  knowledgeDocTitle: "Título",
+  knowledgeDocBody: "Cuerpo",
+  knowledgeIngest: "Indexar",
+  knowledgeIngestOk: "Documento indexado.",
+  knowledgeIngestFail: "Error al indexar documento.",
+  knowledgeReadonly: "En este tenant solo consultas (sin ingesta).",
+  workflowsTitle: "Workflows",
+  workflowsLede: "Reglas del Workflow Engine — ejecuta y audita en el tenant.",
+  workflowsRules: "Reglas",
+  workflowsExecutions: "Ejecuciones recientes",
+  workflowsRun: "Ejecutar",
+  workflowsRunning: "Ejecutando…",
+  workflowsRunOk: "Ejecución {id} completada.",
+  workflowsRunFail: "Error al ejecutar workflow.",
+  workflowsLoadFail: "Error al cargar workflows.",
+  workflowsEmpty: "Aún no hay ejecuciones.",
+  notificationsTitle: "Notificaciones",
+  notificationsLede: "Outbox del servicio Notification (enqueue → Rabbit si está disponible).",
+  notificationsRabbit: "RabbitMQ",
+  notificationsEnqueue: "Encolar",
+  notificationsEnqueuePending: "Encolando…",
+  notificationsEnqueueOk: "Outbox {id} · {status}",
+  notificationsEnqueueFail: "Error al encolar notificación.",
+  notificationsChannel: "Canal",
+  notificationsTemplate: "Template",
+  notificationsOutbox: "Outbox reciente",
+  notificationsEmpty: "Outbox vacío.",
+  notificationsLoadFail: "Error al cargar outbox.",
   accountTitle: "Cuenta",
   accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
   accountScopeNote:
