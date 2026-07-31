@@ -246,6 +246,52 @@ describe('ticket-intelligence API', () => {
     });
   });
 
+  it('SLA breach notifies Core broadcast bridge', async () => {
+    const notified: unknown[] = [];
+    const config = {
+      ...loadConfig({
+        NEXUS_AUTH_MODE: 'dev',
+        SERVICE_NAME: 'ticket-intelligence',
+        DATABASE_URL: '',
+      }),
+      databasePath: ':memory:',
+      databaseUrl: null,
+      authMode: 'dev' as const,
+    };
+    app = await buildApp({
+      config,
+      logger,
+      databasePath: ':memory:',
+      databaseUrl: null,
+      notifyCore: async (payload) => {
+        notified.push(payload);
+      },
+    });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'SLA notify' },
+    });
+    const id = created.json().id as string;
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/sla-breach`,
+      headers: authHeaders({ 'x-correlation-id': 'corr-sla-1' }),
+    });
+    expect(res.statusCode).toBe(200);
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(notified).toHaveLength(1);
+    expect(notified[0]).toMatchObject({
+      event: 'ticket.sla_breached',
+      ticket_id: id,
+      correlation_id: 'corr-sla-1',
+    });
+  });
+
   it('requires auth on ticket routes', async () => {
     app = await makeApp();
     const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });

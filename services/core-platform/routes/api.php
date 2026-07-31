@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\Internal\TicketSlaBroadcastController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
+use App\Http\Middleware\VerifyInternalServiceToken;
 use App\Http\Requests\Profile\ChangePasswordRequest;
 use App\Http\Requests\Profile\UpdateProfileRequest;
 use Illuminate\Support\Facades\Hash;
@@ -15,6 +17,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::post('/v1/auth/token', [AuthTokenController::class, 'store'])
     ->middleware('throttle:auth-token');
+
+Route::post('/v1/internal/tickets/sla-breached', [TicketSlaBroadcastController::class, 'store'])
+    ->middleware([VerifyInternalServiceToken::class, 'throttle:60,1']);
 
 Route::post('/v1/auth/logout', [AuthTokenController::class, 'destroy'])
     ->middleware(['auth:sanctum', 'throttle:60,1']);

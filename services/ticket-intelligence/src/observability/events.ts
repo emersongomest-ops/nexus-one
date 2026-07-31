@@ -3,17 +3,29 @@ import type { Logger } from 'pino';
 import type { MetricsRegistry } from './metrics.js';
 import type { TicketRow } from '../db/types.js';
 
-/** RN-TI-001: SLA breach always emits domain event (in-process + log). */
+export type SlaBreachPayload = {
+  event: 'ticket.sla_breached';
+  ticket_id: string;
+  tenant_id: string;
+  status: string;
+  correlation_id: string;
+  rooms: string[];
+};
+
+export type CoreBroadcastNotifier = (payload: SlaBreachPayload) => Promise<void>;
+
+/** RN-TI-001: SLA breach always emits domain event (in-process + optional Core Reverb bridge). */
 export class DomainEvents {
   readonly bus = new EventEmitter();
 
   constructor(
     private readonly logger: Logger,
     private readonly metrics: MetricsRegistry,
+    private readonly notifyCore: CoreBroadcastNotifier = async () => undefined,
   ) {}
 
   ticketSlaBreached(ticket: TicketRow, correlationId: string): void {
-    const payload = {
+    const payload: SlaBreachPayload = {
       event: 'ticket.sla_breached',
       ticket_id: ticket.id,
       tenant_id: ticket.tenant_id,
@@ -28,5 +40,43 @@ export class DomainEvents {
     this.metrics.incTicketSlaBreached();
     this.logger.warn(payload, 'ticket.sla_breached');
     this.bus.emit('ticket.sla_breached', payload);
+    void this.notifyCore(payload).catch((err: unknown) => {
+      this.logger.error({ err, ...payload }, 'core sla broadcast failed');
+    });
   }
+}
+
+export function createCoreSlaNotifier(options: {
+  coreBroadcastUrl: string | null;
+  internalToken: string | null;
+  fetchImpl?: typeof fetch;
+}): CoreBroadcastNotifier {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  return async (payload) => {
+    if (!options.coreBroadcastUrl || !options.internalToken) {
+      return;
+    }
+    const url = new URL(
+      '/api/v1/internal/tickets/sla-breached',
+      options.coreBroadcastUrl,
+    );
+    const res = await fetchImpl(url, {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        'X-Nexus-Internal-Token': options.internalToken,
+        'X-Correlation-Id': payload.correlation_id,
+      },
+      body: JSON.stringify({
+        tenant_id: payload.tenant_id,
+        ticket_id: payload.ticket_id,
+        status: 'sla_breached',
+        correlation_id: payload.correlation_id,
+      }),
+    });
+    if (!res.ok) {
+      throw new Error(`Core SLA broadcast failed (${res.status})`);
+    }
+  };
 }

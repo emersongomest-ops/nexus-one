@@ -6,6 +6,7 @@ return [
     'tenant_header' => env('NEXUS_TENANT_HEADER', 'X-Tenant-Id'),
     'service' => env('NEXUS_SERVICE', 'core-platform'),
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
+    'internal_token' => env('NEXUS_INTERNAL_TOKEN', ''),
 
     /*
     | Auth throttle (named RateLimiter — Laravel 13 docs).

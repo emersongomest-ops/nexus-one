@@ -6,7 +6,7 @@ import { UpdateTicketStatusAction } from './application/updateTicketStatus.js';
 import type { AppConfig } from './config.js';
 import { openTicketStore } from './db/openStore.js';
 import type { TicketStore } from './db/ticketStore.js';
-import { DomainEvents } from './observability/events.js';
+import { DomainEvents, createCoreSlaNotifier } from './observability/events.js';
 import { MetricsRegistry } from './observability/metrics.js';
 import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
@@ -26,6 +26,7 @@ export type BuildAppOptions = {
   logger: Logger;
   databasePath?: string;
   databaseUrl?: string | null;
+  notifyCore?: import('./observability/events.js').CoreBroadcastNotifier;
 };
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -35,7 +36,13 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     databasePath: options.databasePath ?? config.databasePath,
   });
   const metrics = new MetricsRegistry();
-  const events = new DomainEvents(options.logger, metrics);
+  const notifyCore =
+    options.notifyCore ??
+    createCoreSlaNotifier({
+      coreBroadcastUrl: config.coreBroadcastUrl,
+      internalToken: config.internalToken,
+    });
+  const events = new DomainEvents(options.logger, metrics, notifyCore);
   const createTicket = new CreateTicketAction(tickets, metrics);
   const markSlaBreached = new MarkTicketSlaBreachedAction(tickets, events);
   const updateStatus = new UpdateTicketStatusAction(tickets);
