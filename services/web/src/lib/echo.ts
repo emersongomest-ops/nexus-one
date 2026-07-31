@@ -11,6 +11,7 @@ declare global {
 export type EchoClientOptions = {
   /** Sanctum plain-text token (Bearer). Never hardcode. */
   accessToken: string;
+  tenantId?: string | null;
 };
 
 /**
@@ -30,9 +31,17 @@ export function createEchoClient(options: EchoClientOptions): Echo<'reverb'> {
   }
 
   const apiBase = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:8001';
-  const { accessToken } = options;
+  const { accessToken, tenantId } = options;
   if (!accessToken) {
     throw new Error('accessToken required for Echo auth');
+  }
+
+  const authHeaders: Record<string, string> = {
+    Authorization: `Bearer ${accessToken}`,
+    Accept: 'application/json',
+  };
+  if (tenantId) {
+    authHeaders['X-Tenant-Id'] = tenantId;
   }
 
   return new Echo({
@@ -45,10 +54,7 @@ export function createEchoClient(options: EchoClientOptions): Echo<'reverb'> {
     enabledTransports: ['ws', 'wss'],
     authEndpoint: `${apiBase}/api/broadcasting/auth`,
     auth: {
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        Accept: 'application/json',
-      },
+      headers: authHeaders,
     },
   });
 }

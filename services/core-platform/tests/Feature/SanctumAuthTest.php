@@ -179,4 +179,34 @@ final class SanctumAuthTest extends TestCase
             'socket_id' => '1234.5678',
         ])->assertForbidden();
     }
+
+    public function test_broadcast_auth_allows_member_on_ticket_presence(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create();
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $user->id,
+        ]);
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-tenant.'.$tenant->id.'.ticket.tic-demo-1',
+            'socket_id' => '1234.5678',
+        ])->assertOk();
+    }
+
+    public function test_broadcast_auth_denies_non_member_on_ticket_presence(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $user = User::factory()->create();
+
+        Sanctum::actingAs($user);
+
+        $this->postJson('/api/broadcasting/auth', [
+            'channel_name' => 'presence-tenant.'.$tenant->id.'.ticket.tic-demo-1',
+            'socket_id' => '1234.5678',
+        ])->assertForbidden();
+    }
 }

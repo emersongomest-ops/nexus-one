@@ -211,6 +211,9 @@ export type Messages = {
   ticketsReplying: string;
   ticketsReplyFail: string;
   ticketsRealtimeNote: string;
+  ticketsPresence: string;
+  ticketsPresenceOffline: string;
+  ticketsPresenceCount: string;
   teamTitle: string;
   teamLede: string;
   teamInvite: string;
@@ -488,7 +491,10 @@ const ptBR: Messages = {
   ticketsReplying: "Enviando…",
   ticketsReplyFail: "Falha ao enviar resposta.",
   ticketsRealtimeNote:
-    "Atualizações desta tela não são push em tempo real — recarregue ou reabra o ticket após ações.",
+    "Lista/respostas não são push completo; presence do ticket e eventos SLA usam Reverb.",
+  ticketsPresence: "Presence",
+  ticketsPresenceOffline: "Reverb ausente / offline",
+  ticketsPresenceCount: "{count} na room",
   teamTitle: "Equipe",
   teamLede: "Memberships deste ambiente. Owner e admin convidam e alteram papéis.",
   teamInvite: "Convidar",
@@ -768,7 +774,10 @@ const en: Messages = {
   ticketsReplying: "Sending…",
   ticketsReplyFail: "Failed to send reply.",
   ticketsRealtimeNote:
-    "This screen is not push-realtime — refresh or reopen the ticket after actions.",
+    "List/replies are not full push; ticket presence and SLA events use Reverb.",
+  ticketsPresence: "Presence",
+  ticketsPresenceOffline: "Reverb missing / offline",
+  ticketsPresenceCount: "{count} in room",
   teamTitle: "Team",
   teamLede: "Memberships for this environment. Owners and admins invite and change roles.",
   teamInvite: "Invite",
@@ -1048,7 +1057,10 @@ const es: Messages = {
   ticketsReplying: "Enviando…",
   ticketsReplyFail: "Error al enviar respuesta.",
   ticketsRealtimeNote:
-    "Esta pantalla no es push en tiempo real — recarga o reabre el ticket tras las acciones.",
+    "Lista/respuestas no son push completo; presence del ticket y eventos SLA usan Reverb.",
+  ticketsPresence: "Presence",
+  ticketsPresenceOffline: "Reverb ausente / offline",
+  ticketsPresenceCount: "{count} en la room",
   teamTitle: "Equipo",
   teamLede: "Memberships de este entorno. Owner y admin invitan y cambian roles.",
   teamInvite: "Invitar",

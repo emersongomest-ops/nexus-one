@@ -100,7 +100,7 @@ export default function WorkspacePage() {
           return;
         }
 
-        echo = createEchoClient({ accessToken: token });
+        echo = createEchoClient({ accessToken: token, tenantId: activeTenant });
         setRoomStatus(t.roomConnecting);
 
         const channel = echo.join(tenantChannel(activeTenant));

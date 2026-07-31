@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import type Echo from "laravel-echo";
 import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
@@ -19,7 +20,8 @@ import {
   type TicketRow,
   type TicketTheme,
 } from "@/lib/api";
-import { getTenantId, getTenants } from "@/lib/session";
+import { createEchoClient, ticketChannel } from "@/lib/echo";
+import { getAccessToken, getTenantId, getTenants } from "@/lib/session";
 
 const THEMES: TicketTheme[] = [
   "general",
@@ -93,7 +95,81 @@ export function TicketsPanel() {
   const [replyPending, setReplyPending] = useState(false);
   const [aiPending, setAiPending] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [presenceCount, setPresenceCount] = useState<number | null>(null);
+  const [presenceLabel, setPresenceLabel] = useState<string>("");
   const showAi = canUseAiAssist();
+
+  useEffect(() => {
+    if (!selectedId) {
+      setPresenceCount(null);
+      setPresenceLabel("");
+      return;
+    }
+    const token = getAccessToken();
+    const tenantId = getTenantId();
+    if (!token || !tenantId || !process.env.NEXT_PUBLIC_REVERB_KEY) {
+      setPresenceCount(null);
+      setPresenceLabel(t.ticketsPresenceOffline);
+      return;
+    }
+
+    let cancelled = false;
+    let echo: Echo<"reverb"> | null = null;
+    const channelName = ticketChannel(tenantId, selectedId);
+
+    try {
+      echo = createEchoClient({ accessToken: token, tenantId });
+      const channel = echo.join(channelName);
+      channel
+        .here((users: unknown[]) => {
+          if (!cancelled) {
+            setPresenceCount(users.length);
+            setPresenceLabel(
+              t.ticketsPresenceCount.replace("{count}", String(users.length)),
+            );
+          }
+        })
+        .joining(() => {
+          if (cancelled) return;
+          setPresenceCount((n) => {
+            const next = (n ?? 0) + 1;
+            setPresenceLabel(
+              t.ticketsPresenceCount.replace("{count}", String(next)),
+            );
+            return next;
+          });
+        })
+        .leaving(() => {
+          if (cancelled) return;
+          setPresenceCount((n) => {
+            const next = Math.max(0, (n ?? 1) - 1);
+            setPresenceLabel(
+              t.ticketsPresenceCount.replace("{count}", String(next)),
+            );
+            return next;
+          });
+        })
+        .error(() => {
+          if (!cancelled) {
+            setPresenceCount(null);
+            setPresenceLabel(t.ticketsPresenceOffline);
+          }
+        });
+    } catch {
+      setPresenceCount(null);
+      setPresenceLabel(t.ticketsPresenceOffline);
+    }
+
+    return () => {
+      cancelled = true;
+      try {
+        echo?.leave(channelName);
+        echo?.disconnect();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [selectedId, t.ticketsPresenceCount, t.ticketsPresenceOffline]);
 
   const themeLabel = (value: string) => {
     const map: Record<string, string> = {
@@ -713,6 +789,14 @@ export function TicketsPanel() {
                     {t.ticketsSlaBreach}
                   </button>
                 ) : null}
+                <div
+                  className="nx-ticket-props__row"
+                  data-testid="ticket-presence"
+                  data-count={presenceCount ?? ""}
+                >
+                  <span>{t.ticketsPresence}</span>
+                  <strong>{presenceLabel || t.ticketsPresenceOffline}</strong>
+                </div>
                 <p className="nx-lede nx-lede--soft">{t.ticketsRealtimeNote}</p>
               </aside>
             </div>
