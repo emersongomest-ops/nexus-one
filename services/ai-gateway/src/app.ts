@@ -4,10 +4,15 @@ import {
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
 import { loadConfig } from './config.js';
+import { createKiSearch, type KnowledgeSearchFn } from './kiSearch.js';
 import { registerAiRoutes } from './routes.js';
 
-export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
+export async function buildApp(
+  env: NodeJS.ProcessEnv = process.env,
+  options?: { searchKnowledge?: KnowledgeSearchFn },
+) {
   const cfg = loadConfig(env);
+  const searchKnowledge = options?.searchKnowledge ?? createKiSearch(cfg.kiBaseUrl);
   const config: SatelliteConfig = {
     port: cfg.port,
     serviceName: cfg.serviceName,
@@ -19,6 +24,8 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   return createSatelliteApp({
     config,
     logger,
-    registerRoutes: registerAiRoutes,
+    registerRoutes: (app, metrics) => {
+      registerAiRoutes(app, metrics, searchKnowledge);
+    },
   });
 }

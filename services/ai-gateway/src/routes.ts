@@ -2,6 +2,7 @@ import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
 import { randomUUID } from 'node:crypto';
+import type { KnowledgeSearchFn } from './kiSearch.js';
 
 const PROMPT_REGISTRY = [
   {
@@ -27,8 +28,12 @@ const completionBody = z.object({
   conversation_id: z.string().trim().min(1).max(120).optional(),
 });
 
-/** Stub provider — no outbound LLM HTTP (SSRF/cost guard). */
-export function registerAiRoutes(app: FastifyInstance, metrics: MetricsRegistry): void {
+/** Stub LLM — citations from KI when available (honest empty if none). */
+export function registerAiRoutes(
+  app: FastifyInstance,
+  metrics: MetricsRegistry,
+  searchKnowledge: KnowledgeSearchFn,
+): void {
   app.get('/api/v1/ai/prompts', async () => ({
     data: PROMPT_REGISTRY,
     provider: 'stub',
@@ -66,6 +71,14 @@ export function registerAiRoutes(app: FastifyInstance, metrics: MetricsRegistry)
           ].join('\n')
         : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
 
+    const citations = await searchKnowledge({
+      query: prompt,
+      tenantId: request.principal?.tenantId ?? '',
+      userId: String(request.principal?.userId ?? ''),
+      authorization: request.headers.authorization,
+      correlationId: request.correlationId,
+    });
+
     return {
       id: randomUUID(),
       conversation_id: conversation_id ?? randomUUID(),
@@ -75,22 +88,8 @@ export function registerAiRoutes(app: FastifyInstance, metrics: MetricsRegistry)
       prompt_version: promptMeta.version,
       answer,
       confidence: promptMeta.id === 'nx.tickets.suggest_reply' ? 0.55 : 0.42,
-      citations: [
-        {
-          source:
-            promptMeta.id === 'nx.tickets.suggest_reply'
-              ? 'policy://tenant/cs-desk'
-              : 'policy://tenant/financial',
-          title:
-            promptMeta.id === 'nx.tickets.suggest_reply'
-              ? 'Playbook CS desk (stub)'
-              : 'Política financeira (stub)',
-          excerpt:
-            promptMeta.id === 'nx.tickets.suggest_reply'
-              ? 'Sugestões de resposta devem ser revisadas por humano antes do envio.'
-              : 'Respostas financeiras exigem citação de playbook.',
-        },
-      ],
+      citations,
+      citations_source: 'knowledge-intelligence',
       correlation_id: request.correlationId,
       tenant_id: request.principal?.tenantId,
     };

@@ -8,13 +8,29 @@ describe('ai-gateway', () => {
 
   beforeAll(async () => {
     __resetIntrospectGateForTests();
-    app = await buildApp({
-      PORT: '8005',
-      SERVICE_NAME: 'ai-gateway',
-      NEXUS_AUTH_MODE: 'dev',
-      AI_PROVIDER: 'stub',
-      LOG_LEVEL: 'silent',
-    });
+    app = await buildApp(
+      {
+        PORT: '8005',
+        SERVICE_NAME: 'ai-gateway',
+        NEXUS_AUTH_MODE: 'dev',
+        AI_PROVIDER: 'stub',
+        LOG_LEVEL: 'silent',
+      },
+      {
+        searchKnowledge: async ({ query }) => {
+          if (query.toLowerCase().includes('boleto')) {
+            return [
+              {
+                source: 'knowledge://doc-1',
+                title: 'Política financeira',
+                excerpt: 'Boleto vencido exige playbook.',
+              },
+            ];
+          }
+          return [];
+        },
+      },
+    );
     await app.ready();
   });
 
@@ -37,7 +53,7 @@ describe('ai-gateway', () => {
     expect(res.statusCode).toBe(401);
   });
 
-  it('stub completion returns citations', async () => {
+  it('stub completion returns KI citations when available', async () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/v1/ai/completions',
@@ -51,8 +67,33 @@ describe('ai-gateway', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.provider).toBe('stub');
-    expect(body.citations.length).toBeGreaterThan(0);
+    expect(body.citations_source).toBe('knowledge-intelligence');
+    expect(body.citations).toEqual([
+      {
+        source: 'knowledge://doc-1',
+        title: 'Política financeira',
+        excerpt: 'Boleto vencido exige playbook.',
+      },
+    ]);
     expect(res.headers['x-content-type-options']).toBe('nosniff');
+  });
+
+  it('honest empty citations when KI has no hits', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: {
+        prompt: 'sem documentos relevantes',
+        prompt_id: 'nx.tickets.suggest_reply',
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().citations).toEqual([]);
   });
 
   it('rejects empty prompt', async () => {

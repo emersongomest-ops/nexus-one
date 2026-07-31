@@ -5,6 +5,7 @@ export type AppConfig = {
   coreIntrospectUrl: string | null;
   logLevel: string;
   aiProvider: 'stub';
+  kiBaseUrl: string | null;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -19,5 +20,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     coreIntrospectUrl: env.CORE_INTROSPECT_URL?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',
     aiProvider: 'stub',
+    kiBaseUrl: env.KI_BASE_URL?.trim() || null,
   };
 }
