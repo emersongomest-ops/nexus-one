@@ -55,4 +55,7 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | DOM-CX | — | cx-runtime | `a6bff3d` | journeys/summary :8002 |
 | DOM-WF | — | wf-runtime | `0726a59` | rules/executions :8006 |
 | DOM-KI | — | ki-runtime-memory | `e93abdb` | search in-memory; Neo4j adiado |
+| DOM-CHAT / Notification | — | chat-presence-audiences | `58c3996` | DM + broadcast + presença + badge FAB |
+| DOM-AIG / web | — | ai-chat-panel | `3ae8611` `28efc20` | assist ChatGPT-like + search + rename |
+| RNF-NX-004 G4 | — | tech-debt-inventory | (este commit) | `docs/engineering/TECH_DEBT.md` + P3 higiene |
 

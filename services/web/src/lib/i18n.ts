@@ -580,7 +580,7 @@ const ptBR: Messages = {
   ticketsLede:
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
   ticketsScopeNote:
-    "Fora deste MVP: chat ao vivo, upload de documentos e assistente de IA.",
+    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv (PDF/XLSX nativo ainda não).",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
@@ -1005,7 +1005,7 @@ const en: Messages = {
   ticketsLede:
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
   ticketsScopeNote:
-    "Out of this MVP: live chat, document upload, and AI assistant.",
+    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv (native PDF/XLSX not yet).",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
@@ -1429,7 +1429,7 @@ const es: Messages = {
   ticketsLede:
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
   ticketsScopeNote:
-    "Fuera de este MVP: chat en vivo, subida de documentos y asistente de IA.",
+    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv (PDF/XLSX nativo aún no).",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",

@@ -7,7 +7,18 @@
 | Porta | `8005` |
 | Status | **Runtime** em `compose.platform.yaml` (`ai-gateway`) |
 
-Único ponto de LLM (ADR-NX-005). Lab: `AI_PROVIDER=stub` (sem HTTP a providers externos).
+Único ponto de LLM (ADR-NX-005).
+
+## Provider
+
+| `AI_PROVIDER` | Comportamento |
+|---------------|---------------|
+| `openrouter` (default) | Usa OpenRouter se `OPENROUTER_API_KEY` estiver setada; **sem chave → stub** automático |
+| `stub` | Sempre resposta sintética (testes/lab offline) |
+
+Variáveis: `OPENROUTER_API_KEY`, `OPENROUTER_MODEL` (default `openai/gpt-4o-mini`), `OPENROUTER_BASE_URL`, `OPENROUTER_HTTP_REFERER`, `OPENROUTER_APP_TITLE`.
+
+Coloque a chave em `.env.platform` (compose) ou `services/ai-gateway/.env`. **Nunca** commitar a chave.
 
 ## Endpoints
 

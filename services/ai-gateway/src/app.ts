@@ -25,7 +25,7 @@ export async function buildApp(
     config,
     logger,
     registerRoutes: (app, metrics) => {
-      registerAiRoutes(app, metrics, searchKnowledge);
+      registerAiRoutes(app, metrics, searchKnowledge, cfg);
     },
   });
 }

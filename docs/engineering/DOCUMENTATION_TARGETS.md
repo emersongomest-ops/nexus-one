@@ -3,6 +3,7 @@
 | Tipo | Meta | Atual (seed) | Pasta |
 |------|------|--------------|-------|
 | RN | 500+ | ~24 | `docs/business-rules.md` + `docs/business/` |
+| Dívida técnica | inventário vivo | `TECH_DEBT.md` | `docs/engineering/TECH_DEBT.md` |
 | RF | 300+ | 3 | `docs/rf/` |
 | RNF | 150+ | 3 | `docs/rnf/` |
 | UC | 100+ | 0 | `docs/business/use-cases/` (criar sob demanda) |

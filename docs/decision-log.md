@@ -31,3 +31,7 @@
 | 2026-07-29 | Scaffold CX/KI/AIG/WF | **docs-only** — fora do compose até RF; sem nanoservice vazio | ADR-NX-008 |
 | 2026-07-29 | Contratos | JSON Schema + Zod em `packages/contracts` (Pact formal ainda GAP) | MICRO_PERF |
 | 2026-07-30 | CX/KI/AIG/WF runtime | Node Fastify mínimo + `packages/satellite-kit`; AIG stub (ADR-NX-005); KI sem Neo4j | pedido usuário |
+| 2026-08-01 | Chat interno | DM + broadcast (tenant/role/system) via Notification; presença; badge; FAB web | pedido usuário |
+| 2026-08-01 | AI assist UX | Painel estilo ChatGPT; histórico localStorage; modos registry; rename/auto-title | pedido usuário |
+| 2026-08-01 | Dívida técnica | Inventário vivo `docs/engineering/TECH_DEBT.md`; fatia P3 higiene | inventário |
+| 2026-08-01 | AI provider | OpenRouter via `OPENROUTER_API_KEY` no .env; fallback stub sem chave | ADR-NX-005 |

@@ -2,7 +2,13 @@ import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
 import { randomUUID } from 'node:crypto';
+import type { AppConfig } from './config.js';
 import type { KnowledgeSearchFn } from './kiSearch.js';
+import {
+  completeViaOpenRouter,
+  OpenRouterError,
+  type ChatTurn,
+} from './openrouter.js';
 
 const PROMPT_REGISTRY = [
   {
@@ -98,15 +104,70 @@ function stubMultiTurnAware(
   return turnNote ? `${base}\n\n${turnNote}` : base;
 }
 
-/** Stub LLM — citations from KI when available (honest empty if none). */
+function systemPromptFor(
+  promptId: string,
+  locale: 'pt-BR' | 'en' | 'es',
+  citationsText: string,
+): string {
+  const lang =
+    locale === 'en' ? 'English' : locale === 'es' ? 'Spanish' : 'Portuguese (Brazil)';
+  const base = [
+    'You are the Nexus One AI assistant. Follow tenant knowledge citations when present.',
+    `Respond in ${lang}.`,
+    'Do not invent policy numbers. If citations are empty, say so honestly.',
+    `Active prompt mode: ${promptId}.`,
+  ];
+  if (promptId === 'nx.tickets.suggest_reply') {
+    base.push(
+      'Draft a professional customer-support reply the agent can send; keep it concise.',
+    );
+  }
+  if (promptId === 'nx.finance.boleto') {
+    base.push(
+      'Use the finance playbook. Prefer citing overdue-boleto handling from knowledge excerpts.',
+    );
+  }
+  if (citationsText) {
+    base.push('Knowledge excerpts:\n' + citationsText);
+  }
+  return base.join('\n');
+}
+
+function buildChatMessages(input: {
+  promptId: string;
+  locale: 'pt-BR' | 'en' | 'es';
+  prompt: string;
+  history: Array<{ role: 'user' | 'assistant'; content: string }>;
+  citationsText: string;
+}): ChatTurn[] {
+  const system = systemPromptFor(input.promptId, input.locale, input.citationsText);
+  const turns: ChatTurn[] = [{ role: 'system', content: system }];
+  if (input.history.length > 0) {
+    for (const m of input.history) {
+      turns.push({ role: m.role, content: m.content });
+    }
+    const last = input.history[input.history.length - 1];
+    if (!last || last.role !== 'user' || last.content !== input.prompt) {
+      turns.push({ role: 'user', content: input.prompt });
+    }
+  } else {
+    turns.push({ role: 'user', content: input.prompt });
+  }
+  return turns;
+}
+
+/** LLM via stub or OpenRouter — citations from KI when available. */
 export function registerAiRoutes(
   app: FastifyInstance,
   metrics: MetricsRegistry,
   searchKnowledge: KnowledgeSearchFn,
+  cfg: AppConfig,
 ): void {
   app.get('/api/v1/ai/prompts', async () => ({
     data: PROMPT_REGISTRY,
-    provider: 'stub',
+    provider: cfg.aiProvider,
+    model: cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1',
+    openrouter_configured: Boolean(cfg.openRouterApiKey),
   }));
 
   app.post('/api/v1/ai/completions', async (request, reply) => {
@@ -130,11 +191,6 @@ export function registerAiRoutes(
 
     metrics.incDomainOp();
 
-    const answer =
-      promptMeta.id === 'nx.tickets.suggest_reply'
-        ? stubTicketReply(prompt, replyLocale)
-        : stubMultiTurnAware(prompt, replyLocale, history.length);
-
     const citations = await searchKnowledge({
       query: prompt,
       tenantId: request.principal?.tenantId ?? '',
@@ -143,15 +199,63 @@ export function registerAiRoutes(
       correlationId: request.correlationId,
     });
 
+    const citationsText = citations
+      .map(
+        (c, i) =>
+          `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
+      )
+      .join('\n');
+
+    let answer: string;
+    let provider: string = cfg.aiProvider;
+    let model: string =
+      cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1';
+
+    if (cfg.aiProvider === 'openrouter') {
+      try {
+        const llm = await completeViaOpenRouter(cfg, {
+          messages: buildChatMessages({
+            promptId: promptMeta.id,
+            locale: replyLocale,
+            prompt,
+            history,
+            citationsText,
+          }),
+        });
+        answer = llm.answer;
+        provider = llm.provider;
+        model = llm.model;
+      } catch (err) {
+        if (err instanceof OpenRouterError) {
+          return reply.status(err.status >= 400 ? err.status : 502).send({
+            message: err.message,
+            error: err.code,
+            correlation_id: request.correlationId,
+          });
+        }
+        throw err;
+      }
+    } else {
+      answer =
+        promptMeta.id === 'nx.tickets.suggest_reply'
+          ? stubTicketReply(prompt, replyLocale)
+          : stubMultiTurnAware(prompt, replyLocale, history.length);
+    }
+
     return {
       id: randomUUID(),
       conversation_id: conversationId,
-      provider: 'stub',
-      model: 'stub-v1',
+      provider,
+      model,
       prompt_id: promptMeta.id,
       prompt_version: promptMeta.version,
       answer,
-      confidence: promptMeta.id === 'nx.tickets.suggest_reply' ? 0.55 : 0.42,
+      confidence:
+        provider === 'openrouter'
+          ? 0.7
+          : promptMeta.id === 'nx.tickets.suggest_reply'
+            ? 0.55
+            : 0.42,
       citations,
       citations_source: 'knowledge-intelligence',
       locale: replyLocale,
