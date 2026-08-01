@@ -2,6 +2,10 @@ export type KnowledgeCitation = {
   source: string;
   title: string;
   excerpt: string;
+  chunk_id?: string;
+  doc_id?: string;
+  version?: number;
+  score?: number;
 };
 
 export type KnowledgeSearchFn = (input: {
@@ -12,22 +16,38 @@ export type KnowledgeSearchFn = (input: {
   correlationId: string | undefined;
 }) => Promise<KnowledgeCitation[]>;
 
+type KiRetrieveCitation = {
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  excerpt: string;
+  version: number;
+  score: number;
+};
+
+/**
+ * Consome o agente KI (ADR-NX-009): POST /api/v1/knowledge/retrieve.
+ * Timeout curto + fail-open ([] ) — não derruba completion se KI cair.
+ */
 export function createKiSearch(kiBaseUrl: string | null): KnowledgeSearchFn {
   return async (input) => {
     if (!kiBaseUrl) {
       return [];
     }
-    const q = input.query.trim().slice(0, 200);
+    const q = input.query.trim().slice(0, 500);
     if (!q) {
       return [];
     }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
     try {
-      const url = new URL('/api/v1/knowledge/search', kiBaseUrl);
-      url.searchParams.set('q', q);
+      const url = new URL('/api/v1/knowledge/retrieve', kiBaseUrl);
       const res = await fetch(url, {
-        method: 'GET',
+        method: 'POST',
+        signal: controller.signal,
         headers: {
           Accept: 'application/json',
+          'Content-Type': 'application/json',
           ...(input.authorization ? { Authorization: input.authorization } : {}),
           'X-Tenant-Id': input.tenantId,
           'X-User-Id': input.userId,
@@ -35,20 +55,25 @@ export function createKiSearch(kiBaseUrl: string | null): KnowledgeSearchFn {
             ? { 'X-Correlation-Id': input.correlationId }
             : {}),
         },
+        body: JSON.stringify({ query: q, limit: 5 }),
       });
       if (!res.ok) {
         return [];
       }
-      const body = (await res.json()) as {
-        data?: Array<{ id: string; title: string; excerpt: string }>;
-      };
-      return (body.data ?? []).slice(0, 5).map((hit) => ({
-        source: `knowledge://${hit.id}`,
+      const body = (await res.json()) as { citations?: KiRetrieveCitation[] };
+      return (body.citations ?? []).slice(0, 5).map((hit) => ({
+        source: `knowledge://${hit.doc_id}#${hit.chunk_id}`,
         title: hit.title,
         excerpt: hit.excerpt,
+        chunk_id: hit.chunk_id,
+        doc_id: hit.doc_id,
+        version: hit.version,
+        score: hit.score,
       }));
     } catch {
       return [];
+    } finally {
+      clearTimeout(timer);
     }
   };
 }

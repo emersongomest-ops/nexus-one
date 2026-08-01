@@ -21,6 +21,13 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 - BFF: `/api/ai/completions/stream`; UI consome via `completeAiStream`.
 - Room hint no `meta.room` = `tenant.{tenantId}.conversation.{conversationId}` — **fan-out Reverb ainda GAP**.
 
+## Citations / Knowledge (ADR-NX-009)
+
+- AIG chama o **agente KI** via `POST {KI_BASE_URL}/api/v1/knowledge/retrieve` (`kiSearch.ts`).
+- Resposta traz `citations[]` com `source=knowledge://{doc}#{chunk}`, `version`, `score`.
+- Sem `KI_BASE_URL` ou KI indisponível → citations vazias (fail-open, timeout 2.5s).
+- Não usar `GET /search` (deprecated no KI).
+
 ## Regra de ouro
 
 Pergunta do tipo “meu boleto venceu” → playbook financeiro + regra da empresa + histórico + contrato + política financeira → resposta **com citações**. A IA não responde “solta”.

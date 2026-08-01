@@ -16,7 +16,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-02 | Memory / Conversation State server-side | `conversationStore.ts` + BFF + `AiAssistPanel` | **pago** 2026-08-01 |
 | D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
-| D-KI-01 | Neo4j / embeddings reais; agente+retrieve stub | ADR-NX-009; `retrieve` stub | **mitigado** 2026-08-01 (agente); Neo4j/embed GAP |
+| D-KI-01 | Neo4j / embeddings reais; agente+retrieve+AIG wired | ADR-NX-009; `retrieve` + `kiSearch` | **mitigado** 2026-08-01; Neo4j/embed GAP |
 | D-KI-02 | PDF/DOCX/XLSX nativo + OCR ausente | `knowledgeFile.ts` | Parser fatia |
 | D-AUTHZ-01 | ADR-NX-002 ABAC vs RBAC (`canManageTenant`) | ADR-NX-002; `web/src/lib/api.ts` | ADR revisado ou migração |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) |
