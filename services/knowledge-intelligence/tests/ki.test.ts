@@ -31,6 +31,41 @@ describe('knowledge-intelligence', () => {
     await app.close();
   });
 
+  it('fail: search/ingest without Bearer → 401', async () => {
+    const search = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/search?q=boleto',
+    });
+    expect(search.statusCode).toBe(401);
+
+    const ingest = await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      payload: { title: 'x', body: 'y' },
+    });
+    expect(ingest.statusCode).toBe(401);
+  });
+
+  it('fail: empty query → 422', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/search?q=',
+      headers: auth,
+    });
+    expect(res.statusCode).toBe(422);
+  });
+
+  it('health exposes service + X-Service (log contract)', async () => {
+    const res = await app.inject({ method: 'GET', url: '/health' });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      status: 'ok',
+      service: 'knowledge-intelligence',
+    });
+    expect(res.headers['x-service']).toBe('knowledge-intelligence');
+    expect(res.headers['x-correlation-id']).toBeTruthy();
+  });
+
   it('ingest + search (memory by default)', async () => {
     const created = await app.inject({
       method: 'POST',

@@ -61,6 +61,7 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 |---------|------|-----------|-------|
 | notification | 2026-08-01 | IDOR tenant inbox/unread; logs `service`+`runtime`; 401 actor; Big-O inbox cap 40 | D-NOTIF-01 sink ainda GAP |
 | ticket-intelligence | 2026-08-01 | 401 sem auth; IDOR cross-tenant 404; logger → kit; list by tenant index | — |
+| knowledge-intelligence | 2026-08-01 | 401/422 fail tests; tenant isolation search; X-Service; kit logger | D-KI-01/02 ainda GAP |
 
 ## Ordem de pagamento restante
 
