@@ -144,6 +144,7 @@ final class SanctumAuthTest extends TestCase
         $this->withHeader('X-Tenant-Id', $tenant->id)
             ->getJson('/api/v1/me')
             ->assertOk()
+            ->assertHeader('X-Service', 'core-platform')
             ->assertJsonPath('user_id', $user->id)
             ->assertJsonPath('tenant_id', $tenant->id)
             ->assertJsonPath('email', $user->email)

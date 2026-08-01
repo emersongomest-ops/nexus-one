@@ -65,6 +65,10 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 | customer-experience | 2026-08-01 | 401/422/IDOR account; X-Service; :memory: tests | — |
 | workflow-engine | 2026-08-01 | 401; IDOR execution; X-Service | — |
 | analytics | 2026-08-01 | 401 overview; X-Service; fix assert source demo_catalog* | logger → kit |
+| billing | 2026-08-01 | 401; subscription IDOR tenant; X-Service | — |
+| core-platform | 2026-08-01 | SanctumAuth 401/me; X-Service `core-platform` | — |
+| web | 2026-08-01 | playwright e2e/security 43/43 | — |
+| ai-gateway | 2026-08-01 | re-check npm test 16/16 | rooms Reverb residual |
 
 ## Ordem de pagamento restante
 
@@ -73,4 +77,4 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 3. KI: PDF/XLSX; roadmap Neo4j/embeddings
 4. Authz: ADR RBAC explícito **ou** roadmap ABAC
 5. Notification: sink real + saga só onde RN exigir
-6. Rodízio: próximos KI → CX → …
+6. ~~Rodízio: próximos KI → CX → …~~ **rodízio completo** 2026-08-01

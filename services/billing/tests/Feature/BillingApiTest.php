@@ -103,6 +103,26 @@ final class BillingApiTest extends TestCase
             ->assertHeader('X-Service', 'billing');
     }
 
+    public function test_subscription_isolated_by_tenant(): void
+    {
+        $plan = BillingPlan::factory()->pro()->create();
+
+        $this->withHeaders($this->ssoHeaders('owner'))
+            ->postJson('/api/v1/billing/subscription', [
+                'plan_id' => $plan->id,
+            ])
+            ->assertCreated();
+
+        $otherTenant = array_merge($this->ssoHeaders('owner'), [
+            'X-Tenant-Id' => '01TENANTOTHER0000000000001',
+        ]);
+
+        $this->withHeaders($otherTenant)
+            ->getJson('/api/v1/billing/subscription')
+            ->assertNotFound()
+            ->assertJsonPath('error', 'SUBSCRIPTION_NOT_FOUND');
+    }
+
     /**
      * @return array<string, string>
      */
