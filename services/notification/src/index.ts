@@ -15,8 +15,24 @@ const allowTestEndpoints =
 const ALLOWED_CHANNELS = new Set(['email', 'sms', 'push']);
 
 const chatBody = z.object({
-  to_user_id: z.union([z.string().trim().min(1).max(64), z.number().int().positive()]),
   body: z.string().trim().min(1).max(2000),
+  to_user_id: z
+    .union([z.string().trim().min(1).max(64), z.number().int().positive()])
+    .optional(),
+  /** direct | tenant | role | system — recipients resolved by BFF before fan-out */
+  audience: z.enum(['direct', 'tenant', 'role', 'system']).default('direct'),
+  role: z.enum(['owner', 'admin', 'member', 'agent']).optional(),
+  /** BFF expands audiences into this list (authz enforced upstream). */
+  recipient_user_ids: z
+    .array(z.union([z.string().trim().min(1), z.number().int().positive()]))
+    .max(200)
+    .optional(),
+});
+
+const presenceBody = z.object({
+  activity: z.boolean().default(true),
+  manual_busy: z.boolean().optional(),
+  preferred_status: z.enum(['available', 'busy', 'away', 'unavailable']).nullable().optional(),
 });
 
 const store = new OutboxStore(databasePath);
@@ -148,8 +164,8 @@ app.get('/api/v1/notifications/outbox', async (request, reply) => {
 });
 
 /**
- * Chat entre membros do tenant — persiste thread e enfileira push `chat_dm`
- * no outbox (prova real do Notification).
+ * Chat — offline-first. BFF resolve destinatários (super vs comum) e manda
+ * `recipient_user_ids` + audience. Cada destinatário recebe DM + push outbox.
  */
 app.post('/api/v1/chat/messages', async (request, reply) => {
   const actor = requireActor(request);
@@ -159,47 +175,76 @@ app.post('/api/v1/chat/messages', async (request, reply) => {
   const parsed = chatBody.safeParse(request.body);
   if (!parsed.success) {
     return reply.status(422).send({
-      message: 'Invalid chat payload (to_user_id + body 1–2000).',
+      message: 'Invalid chat payload.',
       error: 'VALIDATION_ERROR',
       details: parsed.error.flatten(),
     });
   }
-  const toUserId = String(parsed.data.to_user_id);
-  if (toUserId === actor.userId) {
+
+  const recipients = new Set<string>();
+  if (parsed.data.recipient_user_ids?.length) {
+    for (const id of parsed.data.recipient_user_ids) {
+      recipients.add(String(id));
+    }
+  } else if (parsed.data.to_user_id != null) {
+    recipients.add(String(parsed.data.to_user_id));
+  }
+  recipients.delete(actor.userId);
+
+  if (recipients.size === 0) {
     return reply.status(422).send({
-      message: 'Cannot chat with yourself.',
-      error: 'SELF_CHAT',
+      message: 'No recipients (self-chat excluded).',
+      error: 'NO_RECIPIENTS',
     });
   }
 
   const correlationId =
     (request as { correlationId?: string }).correlationId ?? randomUUID();
+  const batchId = randomUUID();
+  const audienceKey =
+    parsed.data.audience === 'direct'
+      ? 'direct'
+      : `${parsed.data.audience}${parsed.data.role ? `:${parsed.data.role}` : ''}`;
   const preview = parsed.data.body.slice(0, 80).replace(/\s+/g, ' ');
-  const outbox = store.insertPending({
-    channel: 'push',
-    template: `chat_dm:${actor.userId}->${toUserId}:${preview}`,
-    correlationId,
-    idempotencyKey: null,
-  });
-  metrics.enqueued += 1;
+  const messages = [];
+  const notifications = [];
 
-  const message = chat.insert({
-    tenantId: actor.tenantId,
-    fromUserId: actor.userId,
-    toUserId,
-    body: parsed.data.body,
-    outboxId: outbox.id,
-  });
-  metrics.chat_sent += 1;
-
-  return reply.status(201).send({
-    message,
-    notification: {
+  for (const toUserId of recipients) {
+    const outbox = store.insertPending({
+      channel: 'push',
+      template: `chat_dm:${actor.userId}->${toUserId}:${preview}`,
+      correlationId,
+      idempotencyKey: null,
+    });
+    metrics.enqueued += 1;
+    const message = chat.insert({
+      tenantId: actor.tenantId,
+      fromUserId: actor.userId,
+      toUserId,
+      body: parsed.data.body,
+      outboxId: outbox.id,
+      batchId,
+      audience: audienceKey,
+    });
+    metrics.chat_sent += 1;
+    messages.push(message);
+    notifications.push({
       id: outbox.id,
       channel: outbox.channel,
       template: outbox.template,
       status: outbox.status,
-    },
+      to_user_id: toUserId,
+    });
+  }
+
+  return reply.status(201).send({
+    batch_id: batchId,
+    audience: audienceKey,
+    count: messages.length,
+    messages,
+    notifications,
+    message: messages[0],
+    notification: notifications[0],
   });
 });
 
@@ -226,9 +271,65 @@ app.get('/api/v1/chat/messages', async (request, reply) => {
     userId: actor.userId,
     peerUserId: peer,
   });
+  chat.markThreadRead({ userId: actor.userId, peerUserId: peer });
   return reply.send({
     peer_user_id: peer,
     data,
+    unread_conversations: chat.unreadConversationCount(actor.userId),
+  });
+});
+
+app.get('/api/v1/chat/inbox', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const unread = chat.unreadConversationCount(actor.userId);
+  return reply.send({
+    data: chat.inbox(actor.userId),
+    unread_conversations: unread,
+    /** Messenger-style: 1–9 show count; >9 = alert-only (no number). */
+    badge: unread === 0 ? null : unread > 9 ? 'alert' : String(unread),
+  });
+});
+
+app.post('/api/v1/presence/heartbeat', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const parsed = presenceBody.safeParse(request.body ?? {});
+  if (!parsed.success) {
+    return reply.status(422).send({
+      message: 'Invalid presence payload.',
+      error: 'VALIDATION_ERROR',
+    });
+  }
+  const row = chat.heartbeat({
+    userId: actor.userId,
+    tenantId: actor.tenantId,
+    activity: parsed.data.activity,
+    manualBusy: parsed.data.manual_busy,
+    preferredStatus: parsed.data.preferred_status,
+  });
+  return reply.send({
+    ...chat.effectivePresence(actor.userId, actor.tenantId),
+    manual_busy: Boolean(row.manual_busy),
+    preferred_status: row.preferred_status,
+  });
+});
+
+app.get('/api/v1/presence', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const raw = String((request.query as { user_ids?: string }).user_ids ?? '').trim();
+  const ids = raw
+    ? raw.split(',').map((s) => s.trim()).filter(Boolean).slice(0, 200)
+    : [];
+  return reply.send({
+    data: chat.listPresence(ids, actor.tenantId),
   });
 });
 

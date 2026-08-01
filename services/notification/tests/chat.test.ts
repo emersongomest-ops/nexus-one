@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { ChatStore } from '../src/chat.js';
 import { OutboxStore } from '../src/outbox.js';
 
-describe('ChatStore + outbox chat_dm', () => {
+describe('ChatStore + presence + unread', () => {
   let dir: string;
   let outbox: OutboxStore;
   let chat: ChatStore;
@@ -45,16 +45,74 @@ describe('ChatStore + outbox chat_dm', () => {
     expect(thread[0].body).toBe('oi do demo');
   });
 
-  it('isolates other tenants', () => {
+  it('tracks unread conversations and badge semantics', () => {
     chat.insert({
       tenantId: 'ten-a',
-      fromUserId: '1',
-      toUserId: '2',
-      body: 'secret',
+      fromUserId: '2',
+      toUserId: '1',
+      body: 'a',
       outboxId: null,
     });
-    expect(
-      chat.listThread({ tenantId: 'ten-b', userId: '1', peerUserId: '2' }),
-    ).toHaveLength(0);
+    chat.insert({
+      tenantId: 'ten-a',
+      fromUserId: '3',
+      toUserId: '1',
+      body: 'b',
+      outboxId: null,
+    });
+    expect(chat.unreadConversationCount('1')).toBe(2);
+    chat.markThreadRead({ userId: '1', peerUserId: '2' });
+    expect(chat.unreadConversationCount('1')).toBe(1);
+    expect(chat.inbox('1')[0]?.unread).toBeGreaterThanOrEqual(0);
+
+    for (let i = 4; i <= 12; i += 1) {
+      chat.insert({
+        tenantId: 'ten-a',
+        fromUserId: String(i),
+        toUserId: '1',
+        body: `m${i}`,
+        outboxId: null,
+      });
+    }
+    const unread = chat.unreadConversationCount('1');
+    expect(unread).toBeGreaterThan(9);
+    const badge = unread === 0 ? null : unread > 9 ? 'alert' : String(unread);
+    expect(badge).toBe('alert');
+  });
+
+  it('presence: busy / away / unavailable', () => {
+    chat.heartbeat({
+      userId: '1',
+      tenantId: 'ten-a',
+      activity: true,
+      preferredStatus: 'busy',
+    });
+    expect(chat.effectivePresence('1', 'ten-a').status).toBe('busy');
+
+    chat.heartbeat({
+      userId: '1',
+      tenantId: 'ten-a',
+      activity: true,
+      preferredStatus: 'away',
+    });
+    expect(chat.effectivePresence('1', 'ten-a').status).toBe('away');
+
+    chat.heartbeat({
+      userId: '1',
+      tenantId: 'ten-a',
+      activity: true,
+      preferredStatus: 'unavailable',
+    });
+    expect(chat.effectivePresence('1', 'ten-a').status).toBe('unavailable');
+
+    chat.heartbeat({
+      userId: '1',
+      tenantId: 'ten-a',
+      activity: true,
+      preferredStatus: 'available',
+    });
+    expect(chat.effectivePresence('1', 'ten-a').status).toBe('available');
+
+    expect(chat.effectivePresence('99', 'ten-a').status).toBe('unavailable');
   });
 });

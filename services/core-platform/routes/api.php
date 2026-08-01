@@ -89,6 +89,10 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ]);
         })->middleware('throttle:10,1');
 
+        Route::get('/v1/directory', [\App\Http\Controllers\Api\V1\DirectoryController::class, 'tenant']);
+        Route::get('/v1/directory/platform', [\App\Http\Controllers\Api\V1\DirectoryController::class, 'platform'])
+            ->middleware('throttle:30,1');
+
         Route::get('/v1/memberships', [TenantMembershipController::class, 'index']);
         Route::post('/v1/memberships', [TenantMembershipController::class, 'store'])
             ->middleware('throttle:30,1');

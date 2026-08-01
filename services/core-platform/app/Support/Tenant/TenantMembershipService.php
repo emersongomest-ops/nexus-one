@@ -78,6 +78,67 @@ final class TenantMembershipService
             ->get();
     }
 
+    /**
+     * Active members for chat directory (any tenant member). O(M) + eager user.
+     *
+     * @return Collection<int, TenantMembership>
+     */
+    public function listActiveDirectoryForTenant(string $tenantId): Collection
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->with('user:id,name,email')
+            ->where('tenant_id', $tenantId)
+            ->where('status', MembershipStatus::Active)
+            ->orderBy('created_at')
+            ->get();
+    }
+
+    /**
+     * Platform-wide active memberships (super chat). Distinct users, O(N).
+     *
+     * @return Collection<int, array{user_id: int, email: string|null, name: string|null, tenant_id: string, tenant_name: string|null, role: string}>
+     */
+    public function listPlatformDirectory(): Collection
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->with(['user:id,name,email', 'tenant:id,name'])
+            ->where('status', MembershipStatus::Active)
+            ->orderBy('tenant_id')
+            ->orderBy('created_at')
+            ->get()
+            ->map(static fn (TenantMembership $m): array => [
+                'user_id' => (int) $m->user_id,
+                'email' => $m->user?->email,
+                'name' => $m->user?->name,
+                'tenant_id' => $m->tenant_id,
+                'tenant_name' => $m->tenant?->name,
+                'role' => $m->role->value,
+            ])
+            ->values();
+    }
+
+    public function userIsActiveOwnerSomewhere(int $userId): bool
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->where('user_id', $userId)
+            ->where('status', MembershipStatus::Active)
+            ->where('role', MembershipRole::Owner)
+            ->exists();
+    }
+
+    public function userIsActiveOwnerOrAdminSomewhere(int $userId): bool
+    {
+        return TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->where('user_id', $userId)
+            ->where('status', MembershipStatus::Active)
+            ->whereIn('role', [MembershipRole::Owner, MembershipRole::Admin])
+            ->exists();
+    }
+
     public function countActiveOwners(string $tenantId): int
     {
         return TenantMembership::query()

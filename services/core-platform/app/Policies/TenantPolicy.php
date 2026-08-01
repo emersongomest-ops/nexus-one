@@ -35,4 +35,16 @@ final class TenantPolicy
             ->whereIn('role', [MembershipRole::Owner, MembershipRole::Admin])
             ->exists();
     }
+
+    /** Any active member may list peers for chat (no emails beyond membership). */
+    public function viewDirectory(User $user, Tenant $tenant): bool
+    {
+        return $this->memberships->userHasActiveMembership((int) $user->id, $tenant->id);
+    }
+
+    /** Platform chat directory — owner/admin (super) somewhere. */
+    public function viewPlatformDirectory(User $user): bool
+    {
+        return $this->memberships->userIsActiveOwnerOrAdminSomewhere((int) $user->id);
+    }
 }

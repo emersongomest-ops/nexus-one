@@ -300,6 +300,9 @@ export type Messages = {
   notificationsLoadFail: string;
   chatTitle: string;
   chatLede: string;
+  chatLedeShort: string;
+  chatFab: string;
+  chatClose: string;
   chatNeedPeer: string;
   chatPeer: string;
   chatMessage: string;
@@ -312,6 +315,19 @@ export type Messages = {
   chatEmpty: string;
   chatYou: string;
   chatThem: string;
+  chatWidgetHint: string;
+  chatInbox: string;
+  chatEmptyOffline: string;
+  chatBroadcastHint: string;
+  chatAudienceDirect: string;
+  chatAudienceTenant: string;
+  chatAudienceRole: string;
+  chatAudienceSystem: string;
+  presenceAvailable: string;
+  presenceBusy: string;
+  presenceAway: string;
+  presenceUnavailable: string;
+  presencePickStatus: string;
   accountTitle: string;
   accountLede: string;
   accountScopeNote: string;
@@ -685,6 +701,9 @@ const ptBR: Messages = {
   chatTitle: "Chat entre usuários",
   chatLede:
     "Envie mensagem a outro membro do tenant: grava o thread e enfileira push `chat_dm` no outbox (teste real do Notification).",
+  chatLedeShort: "Push via Notification · tempo real leve",
+  chatFab: "Abrir chat",
+  chatClose: "Fechar chat",
   chatNeedPeer:
     "Convide outro membro em Equipe (status ativo) para conversar — o demo sozinho não tem peer.",
   chatPeer: "Para",
@@ -698,6 +717,21 @@ const ptBR: Messages = {
   chatEmpty: "Nenhuma mensagem ainda — envie a primeira.",
   chatYou: "Você",
   chatThem: "Eles",
+  chatWidgetHint:
+    "Use o botão flutuante no canto inferior direito (estilo WhatsApp). Cada mensagem gera push `chat_dm` no outbox abaixo — funciona offline.",
+  chatInbox: "Conversas",
+  chatEmptyOffline: "Nenhuma mensagem ainda. Pode enviar mesmo se a pessoa estiver offline.",
+  chatBroadcastHint:
+    "Envio em grupo: a mensagem vai para cada destinatário da audiência (ambiente / papel / sistema) e gera push individual no outbox.",
+  chatAudienceDirect: "Individual",
+  chatAudienceTenant: "Todos do ambiente",
+  chatAudienceRole: "Por papel (sistema)",
+  chatAudienceSystem: "Todos do sistema",
+  presenceAvailable: "Disponível",
+  presenceBusy: "Ocupado",
+  presenceAway: "Ausente",
+  presenceUnavailable: "Indisponível",
+  presencePickStatus: "Definir status",
   accountTitle: "Conta",
   accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
   accountScopeNote:
@@ -1074,6 +1108,9 @@ const en: Messages = {
   chatTitle: "User chat",
   chatLede:
     "Message another tenant member: stores the thread and enqueues push `chat_dm` in the outbox (real Notification test).",
+  chatLedeShort: "Push via Notification · light polling",
+  chatFab: "Open chat",
+  chatClose: "Close chat",
   chatNeedPeer:
     "Invite another member under Team (active) to chat — solo demo has no peer.",
   chatPeer: "To",
@@ -1087,6 +1124,21 @@ const en: Messages = {
   chatEmpty: "No messages yet — send the first one.",
   chatYou: "You",
   chatThem: "Them",
+  chatWidgetHint:
+    "Use the floating button at the bottom-right (WhatsApp-style). Each message enqueues push `chat_dm` below — works offline.",
+  chatInbox: "Chats",
+  chatEmptyOffline: "No messages yet. You can send even if they are offline.",
+  chatBroadcastHint:
+    "Group send: message fans out to each audience recipient (tenant / role / system) with individual outbox push.",
+  chatAudienceDirect: "Direct",
+  chatAudienceTenant: "Everyone in environment",
+  chatAudienceRole: "By role (system)",
+  chatAudienceSystem: "Everyone in system",
+  presenceAvailable: "Available",
+  presenceBusy: "Busy",
+  presenceAway: "Away",
+  presenceUnavailable: "Unavailable",
+  presencePickStatus: "Set status",
   accountTitle: "Account",
   accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
   accountScopeNote:
@@ -1463,6 +1515,9 @@ const es: Messages = {
   chatTitle: "Chat entre usuarios",
   chatLede:
     "Envía mensaje a otro miembro del tenant: guarda el hilo y encola push `chat_dm` en el outbox (prueba real de Notification).",
+  chatLedeShort: "Push vía Notification · polling ligero",
+  chatFab: "Abrir chat",
+  chatClose: "Cerrar chat",
   chatNeedPeer:
     "Invita a otro miembro en Equipo (activo) para chatear — el demo solo no tiene peer.",
   chatPeer: "Para",
@@ -1476,6 +1531,21 @@ const es: Messages = {
   chatEmpty: "Aún no hay mensajes — envía el primero.",
   chatYou: "Tú",
   chatThem: "Ellos",
+  chatWidgetHint:
+    "Usa el botón flotante abajo a la derecha (estilo WhatsApp). Cada mensaje encola push `chat_dm` abajo — funciona offline.",
+  chatInbox: "Chats",
+  chatEmptyOffline: "Aún no hay mensajes. Puedes enviar aunque estén offline.",
+  chatBroadcastHint:
+    "Envío grupal: el mensaje llega a cada destinatario de la audiencia (entorno / rol / sistema) con push individual.",
+  chatAudienceDirect: "Individual",
+  chatAudienceTenant: "Todos del entorno",
+  chatAudienceRole: "Por rol (sistema)",
+  chatAudienceSystem: "Todos del sistema",
+  presenceAvailable: "Disponible",
+  presenceBusy: "Ocupado",
+  presenceAway: "Ausente",
+  presenceUnavailable: "No disponible",
+  presencePickStatus: "Definir estado",
   accountTitle: "Cuenta",
   accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
   accountScopeNote:

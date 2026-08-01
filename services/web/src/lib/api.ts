@@ -1098,6 +1098,7 @@ export type ChatMessage = {
 export async function fetchChatMessages(peerUserId: number | string): Promise<{
   peer_user_id: string;
   data: ChatMessage[];
+  unread_conversations?: number;
 }> {
   const { token, tenantId } = await authTenant();
   const url = new URL('/api/chat', window.location.origin);
@@ -1108,6 +1109,7 @@ export async function fetchChatMessages(peerUserId: number | string): Promise<{
   const body = (await parseJson(res)) as ApiErrorBody & {
     peer_user_id?: string;
     data?: ChatMessage[];
+    unread_conversations?: number;
   };
   if (!res.ok) {
     throw new ApiError(res.status, body);
@@ -1115,13 +1117,21 @@ export async function fetchChatMessages(peerUserId: number | string): Promise<{
   return {
     peer_user_id: body.peer_user_id ?? String(peerUserId),
     data: body.data ?? [],
+    unread_conversations: body.unread_conversations,
   };
 }
 
 export async function sendChatMessage(input: {
-  toUserId: number | string;
+  toUserId?: number | string;
   body: string;
-}): Promise<{ message: ChatMessage; notification: { id: string; status: string } }> {
+  audience?: 'direct' | 'tenant' | 'role' | 'system';
+  role?: 'owner' | 'admin' | 'member' | 'agent';
+}): Promise<{
+  message: ChatMessage;
+  notification: { id: string; status: string };
+  count?: number;
+  batch_id?: string;
+}> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/chat', {
     method: 'POST',
@@ -1132,11 +1142,15 @@ export async function sendChatMessage(input: {
     body: JSON.stringify({
       to_user_id: input.toUserId,
       body: input.body,
+      audience: input.audience ?? 'direct',
+      role: input.role,
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & {
     message?: ChatMessage;
     notification?: { id?: string; status?: string };
+    count?: number;
+    batch_id?: string;
   };
   if (!res.ok || !body.message) {
     throw new ApiError(res.status, body);
@@ -1147,6 +1161,122 @@ export async function sendChatMessage(input: {
       id: body.notification?.id ?? '',
       status: body.notification?.status ?? 'pending',
     },
+    count: body.count,
+    batch_id: body.batch_id,
+  };
+}
+
+export type ChatInboxItem = {
+  peer_user_id: string;
+  last_body: string;
+  last_at: number;
+  unread: number;
+};
+
+export async function fetchChatInbox(): Promise<{
+  data: ChatInboxItem[];
+  unread_conversations: number;
+  badge: string | null;
+}> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/chat/inbox', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: ChatInboxItem[];
+    unread_conversations?: number;
+    badge?: string | null;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    data: body.data ?? [],
+    unread_conversations: body.unread_conversations ?? 0,
+    badge: body.badge ?? null,
+  };
+}
+
+export type DirectoryPerson = {
+  user_id: number;
+  email?: string | null;
+  name?: string | null;
+  role?: string;
+  tenant_id?: string;
+  tenant_name?: string | null;
+  status?: string;
+};
+
+export async function fetchChatDirectory(
+  scope: 'tenant' | 'platform' = 'tenant',
+): Promise<DirectoryPerson[]> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/directory', window.location.origin);
+  if (scope === 'platform') url.searchParams.set('scope', 'platform');
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & { data?: DirectoryPerson[] };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
+}
+
+export type PresenceStatus = 'available' | 'busy' | 'away' | 'unavailable';
+
+export async function fetchPresence(
+  userIds: Array<string | number>,
+): Promise<Array<{ user_id: string; status: PresenceStatus; last_seen_at: number | null }>> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/presence', window.location.origin);
+  url.searchParams.set('user_ids', userIds.map(String).join(','));
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: Array<{ user_id: string; status: PresenceStatus; last_seen_at: number | null }>;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
+}
+
+export async function sendPresenceHeartbeat(input: {
+  activity: boolean;
+  manualBusy?: boolean;
+  preferredStatus?: 'available' | 'busy' | 'away' | 'unavailable';
+}): Promise<{
+  status: PresenceStatus;
+  manual_busy?: boolean;
+  preferred_status?: string | null;
+}> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/presence', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      activity: input.activity,
+      manual_busy: input.manualBusy,
+      preferred_status: input.preferredStatus,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    status?: PresenceStatus;
+    manual_busy?: boolean;
+    preferred_status?: string | null;
+  };
+  if (!res.ok || !body.status) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    status: body.status,
+    manual_busy: body.manual_busy,
+    preferred_status: body.preferred_status,
   };
 }
 

@@ -8,6 +8,7 @@ import { AccountsPanel } from "@/components/AccountsPanel";
 import { AiAssistPanel } from "@/components/AiAssistPanel";
 import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
+import { ChatWidget } from "@/components/ChatWidget";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { KnowledgePanel } from "@/components/KnowledgePanel";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
@@ -268,6 +269,7 @@ export default function WorkspacePage() {
       <Suspense fallback={null}>
         <WorkspaceFooter roomStatus={roomStatus} roomOk={roomOk} />
       </Suspense>
+      <ChatWidget />
     </div>
   );
 }

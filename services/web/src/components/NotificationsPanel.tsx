@@ -5,13 +5,7 @@ import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
   enqueueNotification,
-  fetchChatMessages,
-  fetchMe,
-  fetchMemberships,
   fetchNotificationOutbox,
-  sendChatMessage,
-  type ChatMessage,
-  type MembershipRow,
   type NotificationOutboxRow,
 } from "@/lib/api";
 
@@ -26,14 +20,7 @@ export function NotificationsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const [meId, setMeId] = useState<number | null>(null);
-  const [members, setMembers] = useState<MembershipRow[]>([]);
-  const [peerId, setPeerId] = useState<string>("");
-  const [chatBody, setChatBody] = useState("");
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [chatPending, setChatPending] = useState(false);
-
-  const reloadOutbox = useCallback(async () => {
+  const reload = useCallback(async () => {
     try {
       const res = await fetchNotificationOutbox();
       setRows(res.data);
@@ -45,46 +32,9 @@ export function NotificationsPanel() {
     }
   }, [t]);
 
-  const reloadPeers = useCallback(async () => {
-    try {
-      const [me, list] = await Promise.all([fetchMe(), fetchMemberships()]);
-      setMeId(me.user_id);
-      const others = list.filter(
-        (m) => m.user_id !== me.user_id && m.status === "active",
-      );
-      setMembers(others);
-      setPeerId((prev) => {
-        if (prev && others.some((m) => String(m.user_id) === prev)) return prev;
-        return others[0] ? String(others[0].user_id) : "";
-      });
-    } catch {
-      /* membership may 403 for non-admin — chat still usable if peer known */
-    }
-  }, []);
-
-  const reloadChat = useCallback(async () => {
-    if (!peerId) {
-      setMessages([]);
-      return;
-    }
-    try {
-      const res = await fetchChatMessages(peerId);
-      setMessages(res.data);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.chatLoadFail);
-    }
-  }, [peerId, t]);
-
   useEffect(() => {
-    void reloadOutbox();
-    void reloadPeers();
-  }, [reloadOutbox, reloadPeers]);
-
-  useEffect(() => {
-    void reloadChat();
-    const timer = window.setInterval(() => void reloadChat(), 4000);
-    return () => window.clearInterval(timer);
-  }, [reloadChat]);
+    void reload();
+  }, [reload]);
 
   async function onEnqueue(e: FormEvent) {
     e.preventDefault();
@@ -100,35 +50,11 @@ export function NotificationsPanel() {
           .replace("{id}", row.id.slice(0, 8))
           .replace("{status}", row.status),
       );
-      await reloadOutbox();
+      await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.notificationsEnqueueFail);
     } finally {
       setPending(false);
-    }
-  }
-
-  async function onSendChat(e: FormEvent) {
-    e.preventDefault();
-    if (!peerId || !chatBody.trim()) return;
-    setChatPending(true);
-    setNotice(null);
-    try {
-      const res = await sendChatMessage({
-        toUserId: peerId,
-        body: chatBody.trim(),
-      });
-      setChatBody("");
-      setNotice(
-        t.chatSendOk
-          .replace("{id}", (res.notification.id || res.message.id).slice(0, 8))
-          .replace("{status}", res.notification.status || "pending"),
-      );
-      await Promise.all([reloadChat(), reloadOutbox()]);
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.chatSendFail);
-    } finally {
-      setChatPending(false);
     }
   }
 
@@ -158,79 +84,7 @@ export function NotificationsPanel() {
 
       <div className="nx-account-form" data-testid="notifications-chat">
         <h2 className="nx-account-form__title">{t.chatTitle}</h2>
-        <p className="nx-lede nx-lede--soft">{t.chatLede}</p>
-        {members.length === 0 ? (
-          <p className="nx-lede nx-lede--soft" data-testid="chat-need-peer">
-            {t.chatNeedPeer}
-          </p>
-        ) : (
-          <form className="nx-account-form" onSubmit={(e) => void onSendChat(e)}>
-            <label className="nx-field">
-              <span>{t.chatPeer}</span>
-              <select
-                className="nx-select"
-                value={peerId}
-                onChange={(e) => setPeerId(e.target.value)}
-                data-testid="chat-peer"
-              >
-                {members.map((m) => (
-                  <option key={m.id} value={String(m.user_id)}>
-                    {(m.name || m.email || `user ${m.user_id}`) +
-                      ` (#${m.user_id})`}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <ul className="nx-list" data-testid="chat-thread">
-              {messages.length === 0 ? (
-                <li className="nx-lede nx-lede--soft">{t.chatEmpty}</li>
-              ) : (
-                messages.map((msg) => {
-                  const mine = meId != null && String(msg.from_user_id) === String(meId);
-                  return (
-                    <li
-                      key={msg.id}
-                      className="nx-list__item"
-                      data-mine={mine ? "true" : "false"}
-                    >
-                      <strong>
-                        {mine ? t.chatYou : t.chatThem} ·{" "}
-                        {new Date(msg.created_at).toLocaleTimeString()}
-                      </strong>
-                      <p className="nx-lede">{msg.body}</p>
-                      {msg.outbox_id ? (
-                        <p className="nx-lede nx-lede--soft">
-                          push {msg.outbox_id.slice(0, 8)}
-                        </p>
-                      ) : null}
-                    </li>
-                  );
-                })
-              )}
-            </ul>
-            <label className="nx-field">
-              <span>{t.chatMessage}</span>
-              <textarea
-                className="nx-input-plain"
-                required
-                rows={3}
-                maxLength={2000}
-                value={chatBody}
-                onChange={(e) => setChatBody(e.target.value)}
-                placeholder={t.chatPlaceholder}
-                data-testid="chat-body"
-              />
-            </label>
-            <button
-              type="submit"
-              className="nx-btn nx-btn-primary"
-              disabled={chatPending || !peerId}
-              data-testid="chat-send"
-            >
-              {chatPending ? t.chatSending : t.chatSend}
-            </button>
-          </form>
-        )}
+        <p className="nx-lede">{t.chatWidgetHint}</p>
       </div>
 
       <form
