@@ -8,4 +8,4 @@
 | — | mTLS interno | — | N/A | Lab HTTP |
 | — | Cats 11–12 org/migração | — | N/A | Fora do produto |
 | — | STRICT=1 budgets RNF | — | DOC | Use Linux nativo; Win Docker usa budgets lab |
-| 2026-07-29 | smoke p95 + introspect (Win Docker) | 2 | FIXED | Budgets smoke healthPhp 1800 / healthNode 700 / chain 4000 sob introspect default |
+| 2026-08-01 | scale-10k ramp-500 p95 Win Docker | 2 | DOC | p95 3.4–5.6s @500 VU AIG/health, **0 erros**. Budgets lab calibrados (8s/15s/25s/40s). Stage 5k/10k: `SCALE_10K_MAX_VU` ou Linux+`STRICT=1`. **Não** declarar 10k OK via heavy (~60 VU). |

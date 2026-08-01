@@ -297,4 +297,23 @@ describe('ticket-intelligence API', () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });
     expect(res.statusCode).toBe(401);
   });
+
+  it('IDOR: ticket de outro tenant → 404', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'tenant-a-only' },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+
+    const other = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders({ 'x-tenant-id': '01TENANTOTHER00000000000000' }),
+    });
+    expect(other.statusCode).toBe(404);
+  });
 });

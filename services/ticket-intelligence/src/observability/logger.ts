@@ -1,12 +1,2 @@
-import pino, { type Logger } from 'pino';
-
-export function createLogger(service: string, level: string): Logger {
-  return pino({
-    level,
-    base: { service },
-    redact: {
-      paths: ['req.headers.authorization', 'password', 'token'],
-      remove: true,
-    },
-  });
-}
+/** Re-export kit logger — contrato único (service + runtime: node). */
+export { createLogger } from '@nexus-one/satellite-kit';

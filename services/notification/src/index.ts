@@ -2,15 +2,18 @@ import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ChatStore } from './chat.js';
+import { createLogger } from './logger.js';
 import { OutboxStore } from './outbox.js';
 import { RabbitBus, type NotificationMessage } from './rabbit.js';
 
 const port = Number(process.env.PORT ?? 8010);
 const service = process.env.SERVICE_NAME ?? 'notification';
+const logLevel = process.env.LOG_LEVEL ?? 'info';
 const rabbitUrl = process.env.RABBITMQ_URL ?? '';
 const databasePath = process.env.DATABASE_PATH ?? './data/notification.sqlite';
 const allowTestEndpoints =
   process.env.ALLOW_TEST_ENDPOINTS === '1' || process.env.NODE_ENV !== 'production';
+const logger = createLogger(service, logLevel);
 
 const ALLOWED_CHANNELS = new Set(['email', 'sms', 'push']);
 
@@ -46,7 +49,7 @@ const metrics = {
   chat_sent: 0,
 };
 
-const app = Fastify({ logger: true });
+const app = Fastify({ loggerInstance: logger });
 
 function requireActor(request: {
   headers: Record<string, unknown>;
@@ -66,13 +69,32 @@ app.addHook('onRequest', async (req, reply) => {
   const incoming =
     (req.headers['x-correlation-id'] as string | undefined) ??
     (req.headers['x-request-id'] as string | undefined);
-  (req as { correlationId?: string }).correlationId = incoming?.trim() || randomUUID();
+  (req as { correlationId?: string; _startedAt?: number }).correlationId =
+    incoming?.trim() || randomUUID();
+  (req as { _startedAt?: number })._startedAt = Date.now();
   reply.header('X-Content-Type-Options', 'nosniff');
   reply.header('X-Frame-Options', 'DENY');
   reply.header('Referrer-Policy', 'no-referrer');
   reply.header(
     'Content-Security-Policy',
     "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+  );
+});
+
+app.addHook('onResponse', async (req, reply) => {
+  const started = (req as { _startedAt?: number })._startedAt;
+  req.log.info(
+    {
+      service,
+      correlation_id: (req as { correlationId?: string }).correlationId,
+      tenant_id: String(req.headers['x-tenant-id'] ?? '') || undefined,
+      user_id: String(req.headers['x-user-id'] ?? '') || undefined,
+      route: req.url,
+      method: req.method,
+      status: reply.statusCode,
+      duration_ms: started != null ? Date.now() - started : undefined,
+    },
+    'http_request',
   );
 });
 
@@ -271,11 +293,15 @@ app.get('/api/v1/chat/messages', async (request, reply) => {
     userId: actor.userId,
     peerUserId: peer,
   });
-  chat.markThreadRead({ userId: actor.userId, peerUserId: peer });
+  chat.markThreadRead({
+    userId: actor.userId,
+    peerUserId: peer,
+    tenantId: actor.tenantId,
+  });
   return reply.send({
     peer_user_id: peer,
     data,
-    unread_conversations: chat.unreadConversationCount(actor.userId),
+    unread_conversations: chat.unreadConversationCount(actor.userId, actor.tenantId),
   });
 });
 
@@ -284,9 +310,9 @@ app.get('/api/v1/chat/inbox', async (request, reply) => {
   if ('error' in actor) {
     return reply.status(401).send({ message: actor.error, error: actor.code });
   }
-  const unread = chat.unreadConversationCount(actor.userId);
+  const unread = chat.unreadConversationCount(actor.userId, actor.tenantId);
   return reply.send({
-    data: chat.inbox(actor.userId),
+    data: chat.inbox(actor.userId, actor.tenantId),
     unread_conversations: unread,
     /** Messenger-style: 1–9 show count; >9 = alert-only (no number). */
     badge: unread === 0 ? null : unread > 9 ? 'alert' : String(unread),

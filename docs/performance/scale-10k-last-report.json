@@ -1,0 +1,50 @@
+{
+  "at": "2026-08-01T19:51:39.329Z",
+  "profile": "scale-10k",
+  "maxVu": 2000,
+  "rows": [
+    {
+      "stage": "ramp-500",
+      "name": "scale/ramp-500/aig-health",
+      "profile": "scale-10k",
+      "concurrency": 500,
+      "durationSec": 12,
+      "total": 1739,
+      "ok": 1739,
+      "err4xx": 0,
+      "err5xx": 0,
+      "network": 0,
+      "rps": 144.9,
+      "p50": 3634.9,
+      "p95": 6060.2,
+      "p99": 6194,
+      "budgetP95Ms": 8000,
+      "maxErrorRate": 0.08,
+      "pass": true
+    },
+    {
+      "stage": "ramp-2k",
+      "name": "scale/ramp-2k/aig-health",
+      "profile": "scale-10k",
+      "concurrency": 2000,
+      "durationSec": 12,
+      "total": 2863,
+      "ok": 2863,
+      "err4xx": 0,
+      "err5xx": 0,
+      "network": 0,
+      "rps": 238.6,
+      "p50": 11485,
+      "p95": 13191.6,
+      "p99": 13217.2,
+      "budgetP95Ms": 15000,
+      "maxErrorRate": 0.1,
+      "pass": true
+    },
+    {
+      "stage": "ramp-5k",
+      "skipped": true,
+      "maxVu": 2000
+    }
+  ]
+}

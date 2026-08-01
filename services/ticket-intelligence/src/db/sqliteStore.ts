@@ -95,6 +95,7 @@ export function openSqliteStore(databasePath: string): TicketStore {
       ).run(row);
       return row;
     },
+    /** O(k) com índice (tenant_id, status/created) — LIMIT k, sem N+1. */
     async listByTenant(tenantId, limit = 100) {
       return (db
         .prepare(

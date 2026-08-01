@@ -44,13 +44,30 @@ export async function createSatelliteApp(
 
   registerBrowserCors(app, corsOrigins);
 
-  app.addHook('onRequest', async () => {
+  app.addHook('onRequest', async (request) => {
     metrics.incHttpRequest();
+    (request as { _startedAt?: number })._startedAt = Date.now();
   });
-  app.addHook('onResponse', async (_req, reply) => {
+  app.addHook('onResponse', async (request, reply) => {
     if (reply.statusCode >= 400) {
       metrics.incHttpError();
     }
+    const started = (request as { _startedAt?: number })._startedAt;
+    const durationMs = started != null ? Date.now() - started : undefined;
+    request.log.info(
+      {
+        service: config.serviceName,
+        correlation_id: request.correlationId,
+        tenant_id: request.principal?.tenantId,
+        user_id: request.principal?.userId,
+        route: request.routeOptions?.url ?? request.url,
+        method: request.method,
+        status: reply.statusCode,
+        duration_ms: durationMs,
+      },
+      'http_request',
+    );
+    reply.header('X-Service', config.serviceName);
   });
 
   app.setErrorHandler((error, request, reply) => {

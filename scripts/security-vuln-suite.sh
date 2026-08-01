@@ -10,7 +10,10 @@ echo "=== 5/7 static: algos fracos + secrets óbvios ==="
 if rg -n --glob '!**/vendor/**' --glob '!**/node_modules/**' --glob '!**/.git/**' \
   -e '\bmd5\s*\(' -e '\bsha1\s*\(' -e 'CREATE.*DES\b' -e 'ALGORITHM.*DES' \
   services/core-platform/app services/billing/app \
-  services/analytics/src services/ticket-intelligence/src services/web/src 2>/dev/null; then
+  services/analytics/src services/ticket-intelligence/src services/web/src \
+  services/ai-gateway/src services/notification/src \
+  services/customer-experience/src services/knowledge-intelligence/src \
+  services/workflow-engine/src 2>/dev/null; then
   echo "FAIL: possível algo fraco"
   fail=1
 else
@@ -40,6 +43,10 @@ if curl -sf -m 3 http://127.0.0.1:8001/up >/dev/null && curl -sf -m 3 http://127
     export NEXT_PUBLIC_ANALYTICS_BASE="${NEXT_PUBLIC_ANALYTICS_BASE:-http://localhost:8008}"
     export NEXT_PUBLIC_BILLING_BASE="${NEXT_PUBLIC_BILLING_BASE:-http://localhost:8007}"
     export NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE="${NEXT_PUBLIC_TICKET_INTELLIGENCE_BASE:-http://localhost:8003}"
+    export NEXT_PUBLIC_AI_GATEWAY_BASE="${NEXT_PUBLIC_AI_GATEWAY_BASE:-http://localhost:8005}"
+    export NEXT_PUBLIC_CX_BASE="${NEXT_PUBLIC_CX_BASE:-http://localhost:8002}"
+    export NEXT_PUBLIC_KI_BASE="${NEXT_PUBLIC_KI_BASE:-http://localhost:8004}"
+    export NEXT_PUBLIC_WF_BASE="${NEXT_PUBLIC_WF_BASE:-http://localhost:8006}"
     export NEXUS_NOTIFICATION_BASE="${NEXUS_NOTIFICATION_BASE:-http://localhost:8010}"
     npx playwright test e2e/security --reporter=line
   ) || fail=1
@@ -61,7 +68,7 @@ done
 
 echo ""
 echo "=== 3 SO: containers Node não root (quando up) ==="
-for svc in analytics ticket-intelligence notification; do
+for svc in analytics ticket-intelligence notification ai-gateway customer-experience knowledge-intelligence workflow-engine; do
   if docker compose -f compose.platform.yaml ps --status running --services 2>/dev/null | grep -qx "$svc"; then
     uid=$(docker compose -f compose.platform.yaml exec -T "$svc" id -u 2>/dev/null | tr -d '\r' || echo 0)
     if [[ "$uid" == "0" ]]; then

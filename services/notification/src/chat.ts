@@ -152,51 +152,60 @@ export class ChatStore {
   markThreadRead(input: {
     userId: string;
     peerUserId: string;
+    tenantId: string;
   }): number {
     const result = this.db
       .prepare(
         `UPDATE chat_messages
          SET read_at = ?
-         WHERE to_user_id = ?
+         WHERE tenant_id = ?
+           AND to_user_id = ?
            AND from_user_id = ?
            AND read_at IS NULL`,
       )
-      .run(Date.now(), input.userId, input.peerUserId);
+      .run(Date.now(), input.tenantId, input.userId, input.peerUserId);
     return result.changes;
   }
 
-  inbox(userId: string): ChatInboxRow[] {
+  /** O(P + P·1) peers capped at 40 — index tenant+users. */
+  inbox(userId: string, tenantId: string): ChatInboxRow[] {
     const peers = this.db
       .prepare(
         `SELECT peer_user_id, MAX(created_at) AS last_at FROM (
            SELECT CASE WHEN from_user_id = ? THEN to_user_id ELSE from_user_id END AS peer_user_id,
                   created_at
            FROM chat_messages
-           WHERE from_user_id = ? OR to_user_id = ?
+           WHERE tenant_id = ?
+             AND (from_user_id = ? OR to_user_id = ?)
          )
          GROUP BY peer_user_id
          ORDER BY last_at DESC
          LIMIT 40`,
       )
-      .all(userId, userId, userId) as Array<{ peer_user_id: string; last_at: number }>;
+      .all(userId, tenantId, userId, userId) as Array<{
+      peer_user_id: string;
+      last_at: number;
+    }>;
 
     return peers.map((p) => {
       const last = this.db
         .prepare(
           `SELECT body FROM chat_messages
-           WHERE (from_user_id = ? AND to_user_id = ?)
-              OR (from_user_id = ? AND to_user_id = ?)
+           WHERE tenant_id = ?
+             AND ((from_user_id = ? AND to_user_id = ?)
+              OR (from_user_id = ? AND to_user_id = ?))
            ORDER BY created_at DESC LIMIT 1`,
         )
-        .get(userId, p.peer_user_id, p.peer_user_id, userId) as
+        .get(tenantId, userId, p.peer_user_id, p.peer_user_id, userId) as
         | { body: string }
         | undefined;
       const unreadRow = this.db
         .prepare(
           `SELECT COUNT(*) AS c FROM chat_messages
-           WHERE to_user_id = ? AND from_user_id = ? AND read_at IS NULL`,
+           WHERE tenant_id = ?
+             AND to_user_id = ? AND from_user_id = ? AND read_at IS NULL`,
         )
-        .get(userId, p.peer_user_id) as { c: number };
+        .get(tenantId, userId, p.peer_user_id) as { c: number };
       return {
         peer_user_id: p.peer_user_id,
         last_body: last?.body ?? '',
@@ -206,14 +215,14 @@ export class ChatStore {
     });
   }
 
-  unreadConversationCount(userId: string): number {
+  unreadConversationCount(userId: string, tenantId: string): number {
     const row = this.db
       .prepare(
         `SELECT COUNT(DISTINCT from_user_id) AS c
          FROM chat_messages
-         WHERE to_user_id = ? AND read_at IS NULL`,
+         WHERE tenant_id = ? AND to_user_id = ? AND read_at IS NULL`,
       )
-      .get(userId) as { c: number };
+      .get(tenantId, userId) as { c: number };
     return Number(row?.c ?? 0);
   }
 

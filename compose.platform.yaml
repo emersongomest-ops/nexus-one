@@ -172,8 +172,8 @@ services:
 
   ticket-intelligence:
     build:
-      context: ./services/ticket-intelligence
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/ticket-intelligence/Dockerfile
     environment:
       PORT: 8003
       SERVICE_NAME: ticket-intelligence
@@ -228,8 +228,8 @@ services:
 
   analytics:
     build:
-      context: ./services/analytics
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/analytics/Dockerfile
     environment:
       PORT: 8008
       SERVICE_NAME: analytics

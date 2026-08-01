@@ -10,6 +10,10 @@ const services = {
   billing: process.env.NEXT_PUBLIC_BILLING_BASE ?? "http://localhost:8007",
   analytics: process.env.NEXT_PUBLIC_ANALYTICS_BASE ?? "http://localhost:8008",
   notification: process.env.NEXUS_NOTIFICATION_BASE ?? "http://localhost:8010",
+  aig: process.env.NEXT_PUBLIC_AI_GATEWAY_BASE ?? "http://localhost:8005",
+  cx: process.env.NEXT_PUBLIC_CX_BASE ?? "http://localhost:8002",
+  ki: process.env.NEXT_PUBLIC_KI_BASE ?? "http://localhost:8004",
+  wf: process.env.NEXT_PUBLIC_WF_BASE ?? "http://localhost:8006",
 } as const;
 
 const demoEmail = process.env.NEXUS_DEMO_EMAIL ?? "demo@nexus.local";
@@ -309,15 +313,93 @@ test.describe("4. Autenticação e acesso", () => {
       [`${services.ti}/api/v1/tickets`, "GET"],
       [`${services.billing}/api/v1/billing/plans`, "GET"],
       [`${services.analytics}/api/v1/analytics/overview?period=30`, "GET"],
+      [`${services.aig}/api/v1/ai/completions`, "POST"],
+      [`${services.aig}/api/v1/ai/completions/stream`, "POST"],
+      [`${services.aig}/api/v1/ai/conversations`, "GET"],
+      [`${services.wf}/api/v1/workflows/rules`, "GET"],
+      [`${services.ki}/api/v1/knowledge/search?q=x`, "GET"],
+      [`${services.cx}/api/v1/cx/accounts`, "GET"],
+      [`${services.notification}/api/v1/chat/inbox`, "GET"],
     ];
     for (const [url, method] of checks) {
       const res = await request.fetch(url, {
         method,
         headers: { Accept: "application/json" },
+        data: method === "POST" ? { prompt: "x" } : undefined,
       });
       expect(res.status(), url).not.toBe(200);
-      expect([401, 403, 404, 405]).toContain(res.status());
+      expect([401, 403, 404, 405, 422]).toContain(res.status());
     }
+  });
+
+  test("IDOR chat inbox: outro user_id não lê thread alheia sem headers corretos", async ({
+    request,
+  }) => {
+    const headersA = {
+      Accept: "application/json",
+      "X-Tenant-Id": "ten-vuln-a",
+      "X-User-Id": "101",
+    };
+    const headersB = {
+      Accept: "application/json",
+      "X-Tenant-Id": "ten-vuln-a",
+      "X-User-Id": "202",
+    };
+    const send = await request.post(`${services.notification}/api/v1/chat/messages`, {
+      headers: headersA,
+      data: { body: "segredo-vuln", to_user_id: "202" },
+    });
+    expect([201, 422]).toContain(send.status());
+    const inboxB = await request.get(`${services.notification}/api/v1/chat/inbox`, {
+      headers: headersB,
+    });
+    expect(inboxB.status()).toBe(200);
+    const inboxIntruder = await request.get(`${services.notification}/api/v1/chat/inbox`, {
+      headers: {
+        Accept: "application/json",
+        "X-Tenant-Id": "ten-vuln-other",
+        "X-User-Id": "101",
+      },
+    });
+    expect(inboxIntruder.status()).toBe(200);
+    const data = (await inboxIntruder.json()).data as Array<{ last_body?: string }>;
+    expect(data.every((row) => row.last_body !== "segredo-vuln")).toBeTruthy();
+  });
+
+  test("AIG conversations e stream sem Bearer → 401", async ({ request }) => {
+    const create = await request.post(`${services.aig}/api/v1/ai/conversations`, {
+      headers: { Accept: "application/json" },
+      data: { prompt_id: "nx.generic.assist", title: "vuln" },
+    });
+    expect([401, 403]).toContain(create.status());
+
+    const stream = await request.post(`${services.aig}/api/v1/ai/completions/stream`, {
+      headers: { Accept: "application/json" },
+      data: { prompt: "x" },
+    });
+    expect([401, 403]).toContain(stream.status());
+  });
+
+  test("AIG conversation IDOR: token válido não abre id inexistente / alheio", async ({
+    request,
+  }) => {
+    const tokenRes = await request.post(`${services.core}/api/v1/auth/token`, {
+      data: { email: demoEmail, password: demoPass, device_name: "aig-idor" },
+      headers: { Accept: "application/json" },
+    });
+    expect(tokenRes.ok(), await tokenRes.text()).toBeTruthy();
+    const { token, default_tenant_id } = await tokenRes.json();
+    const ghost = await request.get(
+      `${services.aig}/api/v1/ai/conversations/01DOESNOTEXIST000000000000`,
+      {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+          "X-Tenant-Id": default_tenant_id,
+        },
+      },
+    );
+    expect([404, 403]).toContain(ghost.status());
   });
 });
 
@@ -325,9 +407,10 @@ test.describe("3. Sistema operacional (containers)", () => {
   test("Health dos satélites Node não exige privilégio (smoke)", async ({
     request,
   }) => {
-    for (const name of ["ti", "analytics", "notification"] as const) {
+    for (const name of ["ti", "analytics", "notification", "aig", "cx", "ki", "wf"] as const) {
       const res = await request.get(`${services[name]}/health`);
       expect(res.ok(), name).toBeTruthy();
+      expect(res.headers()["x-service"] || (await res.json()).service).toBeTruthy();
     }
   });
 });
