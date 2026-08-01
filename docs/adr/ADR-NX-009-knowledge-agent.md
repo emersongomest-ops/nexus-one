@@ -14,12 +14,13 @@ Tratar a Knowledge Base como CRUD de documentos induz UI e APIs erradas (list/ed
 2. **Publish ≠ CRUD.** `POST /api/v1/knowledge/documents` (e alias `.../publish`) = ingestão no pipeline (versionamento + chunking + indexação). Não é o produto “gerenciar tabela”.  
 3. **GET `/search`** = compatibilidade lexical; consumidores novos usam `retrieve` / `context`.  
 4. **Fronteiras:** DB próprio do KI; AIG e Web falam só por API/eventos (ADR-NX-008). Sem JOIN SQL cross-service.  
-5. **Roadmap técnico (ordem):** chunking+version+retrieve → embeddings stub → relationship graph stub → context builder → **UI agente** → Neo4j Bolt / embeddings provider.  
-6. **RN-KI-001 / RN-KI-002** aplicam-se ao índice ativo e ao retrieve (aprovado, não expirado, authz/classificação).
+5. **Roadmap técnico:** chunking → embeddings stub → graph → context → UI → **Neo4j Bolt opt-in** → embeddings provider.  
+6. **Neo4j:** `NEO4J_URI` presente → `neo4j-driver` (KiDoc/KiChunk/KiConcept); ausente → `MemoryRelationshipGraph` (lab default).  
+7. **RN-KI-001 / RN-KI-002** aplicam-se ao índice ativo e ao retrieve.
 
 ## Consequências
 
-- UI = perguntar / citar / publicar no agente (não CRUD de tabela).  
+- UI = perguntar / citar / publicar no agente.  
 - AIG e Web usam `POST /knowledge/context`.  
-- Neo4j Bolt continua fora (dep + ops); lab usa `MemoryRelationshipGraph`.  
-- Débito `D-KI-01` mitigado (agente lab completo); Neo4j / provider embedding ainda GAP.
+- Compose: `docker compose --profile neo4j up -d neo4j`.  
+- Débito `D-KI-01`: Neo4j opt-in pago; embeddings provider ainda GAP.

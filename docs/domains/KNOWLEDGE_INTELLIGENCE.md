@@ -44,5 +44,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** version + chunk + embed + graph stub + context builder + **UI agente** (perguntar / citar / publicar).  
-- **Depois:** embeddings provider, Neo4j Bolt real.
+- **Agora:** pipeline lab completo + UI + **Neo4j Bolt opt-in** (`NEO4J_URI`; senão memory graph).  
+- **Depois:** embeddings provider; PDF/DOCX nativo.

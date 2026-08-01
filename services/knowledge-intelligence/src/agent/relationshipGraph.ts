@@ -1,9 +1,8 @@
 /**
- * In-memory relationship graph — lab stand-in for Neo4j (D-KI-01).
- * Publish: Doc → Chunk MENTIONS Concept; SAME_DOC between chunks;
- * concepts co-occurring in a chunk get RELATED_TO; SAME_DOC bridges 1-hop.
- * Retrieve: chunkBoosts(query) → [0,1] per chunk (direct mention + 1-hop).
- * Big-O: index O(C·T); boost O(Q·E) concepts × edges (lab scale).
+ * Relationship graph — lab memory stand-in or Neo4j Bolt (D-KI-01).
+ * Publish: Doc → Chunk MENTIONS Concept; SAME_DOC; RELATED_TO co-occurrence.
+ * Retrieve: chunkBoosts(query) → [0,1] per chunk (direct + 1-hop).
+ * Big-O memory: index O(C·T); boost O(Q·E). Neo4j: O(writes) / O(read Cypher).
  */
 
 const STOP = new Set([
@@ -64,14 +63,28 @@ export type IndexPublishInput = {
   chunks: Array<{ chunkId: string; text: string }>;
 };
 
-export class MemoryRelationshipGraph {
-  /** undirected adjacency: key `${tenant}|${nodeId}` → edges */
+export type RelationshipGraphBackend = 'memory' | 'neo4j';
+
+export type RelationshipGraph = {
+  readonly backend: RelationshipGraphBackend;
+  indexPublish(input: IndexPublishInput): Promise<void>;
+  chunkBoosts(tenantId: string, query: string): Promise<Map<string, number>>;
+  clear(): Promise<void>;
+  close(): Promise<void>;
+};
+
+export class MemoryRelationshipGraph implements RelationshipGraph {
+  readonly backend = 'memory' as const;
   private readonly adj = new Map<string, Edge[]>();
   private readonly chunkConcepts = new Map<string, Set<string>>();
 
-  clear(): void {
+  async clear(): Promise<void> {
     this.adj.clear();
     this.chunkConcepts.clear();
+  }
+
+  async close(): Promise<void> {
+    await this.clear();
   }
 
   private key(tenantId: string, nodeId: string): string {
@@ -92,7 +105,7 @@ export class MemoryRelationshipGraph {
     push(to, from);
   }
 
-  indexPublish(input: IndexPublishInput): void {
+  async indexPublish(input: IndexPublishInput): Promise<void> {
     const { tenantId, docId, title, chunks } = input;
     const docNode = `doc:${docId}`;
     const chunkIds: string[] = [];
@@ -108,7 +121,6 @@ export class MemoryRelationshipGraph {
         const conceptNode = `concept:${c}`;
         this.addEdge(tenantId, chunkNode, conceptNode, 'MENTIONS');
       }
-      // RELATED_TO among co-occurring concepts in this chunk
       for (let i = 0; i < conceptList.length; i++) {
         for (let j = i + 1; j < conceptList.length; j++) {
           this.addEdge(
@@ -122,17 +134,17 @@ export class MemoryRelationshipGraph {
       }
     }
 
-    // SAME_DOC between consecutive chunks (bridge for 1-hop retrieve)
     for (let i = 0; i < chunkIds.length - 1; i++) {
       this.addEdge(tenantId, `chunk:${chunkIds[i]}`, `chunk:${chunkIds[i + 1]}`, 'SAME_DOC', 0.6);
     }
   }
 
-  /**
-   * Returns boost [0,1] per chunk_id for tenant.
-   * Direct MENTIONS of query concepts = 1; SAME_DOC / RELATED_TO hop = up to 0.7.
-   */
-  chunkBoosts(tenantId: string, query: string): Map<string, number> {
+  async chunkBoosts(tenantId: string, query: string): Promise<Map<string, number>> {
+    return this.chunkBoostsSync(tenantId, query);
+  }
+
+  /** Sync helper for unit tests / Neo4j dual-cache. */
+  chunkBoostsSync(tenantId: string, query: string): Map<string, number> {
     const qConcepts = extractConcepts(query);
     const boosts = new Map<string, number>();
     if (qConcepts.size === 0) return boosts;
@@ -160,7 +172,6 @@ export class MemoryRelationshipGraph {
       if (direct > 0) score = Math.min(1, 0.55 + 0.15 * direct);
       else if (hop > 0) score = Math.min(0.7, 0.35 + 0.1 * hop);
 
-      // SAME_DOC neighbor of a direct-hit chunk
       if (score < 0.5) {
         const chunkEdges = this.adj.get(this.key(tenantId, `chunk:${chunkId}`)) ?? [];
         for (const e of chunkEdges) {

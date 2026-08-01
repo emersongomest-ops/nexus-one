@@ -6,14 +6,17 @@ import {
   hybridRetrieveStub,
   type IndexedChunk,
 } from '../agent/hybridRetrieve.js';
-import { MemoryRelationshipGraph } from '../agent/relationshipGraph.js';
+import { openRelationshipGraph } from '../agent/openGraph.js';
+import type { RelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
 
-export function openMemoryStore(): KnowledgeDocStore {
+export function openMemoryStore(options?: {
+  graph?: RelationshipGraph;
+}): KnowledgeDocStore {
   const docs = new Map<string, KnowledgeDoc>();
   const chunks = new Map<string, KnowledgeChunk>();
-  const graph = new MemoryRelationshipGraph();
+  const graph = options?.graph ?? openRelationshipGraph();
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const id = randomUUID();
@@ -48,7 +51,7 @@ export function openMemoryStore(): KnowledgeDocStore {
       chunks.set(chunk.id, chunk);
       indexedChunks.push({ chunkId: chunk.id, text: chunk.text });
     }
-    graph.indexPublish({
+    await graph.indexPublish({
       tenantId: doc.tenant_id,
       docId: doc.id,
       title: doc.title,
@@ -89,7 +92,7 @@ export function openMemoryStore(): KnowledgeDocStore {
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
       const qEmb = hasEmbed ? embedTextStub(query) : undefined;
       const base = hybridRetrieveStub(indexed, query, Math.min(50, limit * 4), qEmb);
-      const boosts = graph.chunkBoosts(tenantId, query);
+      const boosts = await graph.chunkBoosts(tenantId, query);
       const citations = applyGraphBoost(base, boosts).slice(0, Math.max(1, Math.min(50, limit)));
       let mode: 'hybrid_stub' | 'hybrid_embed_stub' | 'hybrid_embed_graph_stub' = 'hybrid_stub';
       if (hasEmbed && boosts.size > 0) mode = 'hybrid_embed_graph_stub';
@@ -100,12 +103,12 @@ export function openMemoryStore(): KnowledgeDocStore {
     async clearForTests() {
       docs.clear();
       chunks.clear();
-      graph.clear();
+      await graph.clear();
     },
     async close() {
       docs.clear();
       chunks.clear();
-      graph.clear();
+      await graph.close();
     },
   };
 }

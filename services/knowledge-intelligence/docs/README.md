@@ -3,11 +3,11 @@
 **Agente de conhecimento** (ADR-NX-009), não CRUD.
 
 - `POST /api/v1/knowledge/retrieve` — ranked citations
-- `POST /api/v1/knowledge/context` — retrieve + `context_pack` (AIG)
+- `POST /api/v1/knowledge/context` — retrieve + `context_pack` (AIG/Web)
 - `POST /api/v1/knowledge/publish` (alias `documents`) — version + chunk + embed + graph
 - `GET /search` — compat lexical (deprecated)
 
-Pipeline lab: chunk → embed stub → relationship graph stub → context builder.  
-Neo4j Bolt / embed provider = fatia futura (dep).
+**Grafo:** `NEO4J_URI` → Bolt (`neo4j-driver`); senão memory stub.  
+Compose opcional: `docker compose --profile neo4j up -d neo4j` → `NEO4J_URI=bolt://localhost:7687`.
 
 Rooms: status de indexação em ops (roadmap).

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { MemoryRelationshipGraph, extractConcepts } from '../src/agent/relationshipGraph.js';
 import { applyGraphBoost, type Citation } from '../src/agent/hybridRetrieve.js';
+import { openRelationshipGraph } from '../src/agent/openGraph.js';
+import { Neo4jRelationshipGraph } from '../src/agent/neo4jGraph.js';
+import type { Driver, ManagedTransaction, Session } from 'neo4j-driver';
 
 describe('relationship graph stub (Neo4j lab stand-in)', () => {
   it('extractConcepts drops stopwords and short tokens', () => {
@@ -11,9 +14,9 @@ describe('relationship graph stub (Neo4j lab stand-in)', () => {
     expect(c.has('do')).toBe(false);
   });
 
-  it('1-hop RELATED_TO boosts sibling chunk that shares related concept', () => {
+  it('1-hop RELATED_TO boosts sibling chunk that shares related concept', async () => {
     const g = new MemoryRelationshipGraph();
-    g.indexPublish({
+    await g.indexPublish({
       tenantId: 't1',
       docId: 'd1',
       title: 'Playbook',
@@ -28,11 +31,8 @@ describe('relationship graph stub (Neo4j lab stand-in)', () => {
         },
       ],
     });
-    // Force RELATED_TO between boleto ↔ multa (co-occurrence normally needs same chunk;
-    // indexPublish also links concepts that co-occur across SAME_DOC via bridge).
-    const boosts = g.chunkBoosts('t1', 'boleto playbook');
+    const boosts = await g.chunkBoosts('t1', 'boleto playbook');
     expect(boosts.get('c-seed') ?? 0).toBeGreaterThan(0);
-    // SAME_DOC neighbor should get a positive hop boost when query hits seed concepts
     expect(boosts.get('c-hop') ?? 0).toBeGreaterThan(0);
   });
 
@@ -64,5 +64,55 @@ describe('relationship graph stub (Neo4j lab stand-in)', () => {
     const boosted = applyGraphBoost(citations, new Map([['high', 1], ['low', 0]]), 0.2);
     expect(boosted[0]?.chunk_id).toBe('high');
     expect(boosted[0]?.graph_score).toBe(1);
+  });
+
+  it('openRelationshipGraph without URI → memory', () => {
+    const g = openRelationshipGraph({});
+    expect(g.backend).toBe('memory');
+  });
+});
+
+describe('Neo4jRelationshipGraph with mocked driver', () => {
+  it('writes Cypher on indexPublish and boosts via cache', async () => {
+    const runs: string[] = [];
+    const session: Session = {
+      executeWrite: async (work: (tx: ManagedTransaction) => Promise<unknown>) => {
+        const tx = {
+          run: async (cypher: string) => {
+            runs.push(cypher);
+            return { records: [] };
+          },
+        } as ManagedTransaction;
+        return work(tx);
+      },
+      close: async () => undefined,
+    } as Session;
+
+    const driver = {
+      session: () => session,
+      close: async () => undefined,
+    } as unknown as Driver;
+
+    const g = new Neo4jRelationshipGraph({
+      uri: 'bolt://lab',
+      user: 'neo4j',
+      password: 'test',
+      driver,
+    });
+    expect(g.backend).toBe('neo4j');
+
+    await g.indexPublish({
+      tenantId: 't1',
+      docId: 'd1',
+      title: 'Playbook',
+      chunks: [{ chunkId: 'c1', text: 'Boleto vencido exige playbook.' }],
+    });
+    expect(runs.length).toBeGreaterThan(0);
+    expect(runs.some((c) => c.includes('KiDoc'))).toBe(true);
+    expect(runs.some((c) => c.includes('MENTIONS'))).toBe(true);
+
+    const boosts = await g.chunkBoosts('t1', 'boleto');
+    expect(boosts.get('c1') ?? 0).toBeGreaterThan(0);
+    await g.close();
   });
 });

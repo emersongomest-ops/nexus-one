@@ -9,7 +9,13 @@ import { registerKiRoutes } from './routes.js';
 
 export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   const cfg = loadConfig(env);
-  const store = await openDocStore({ databaseUrl: cfg.databaseUrl });
+  const store = await openDocStore({
+    databaseUrl: cfg.databaseUrl,
+    neo4jUri: cfg.neo4jUri,
+    neo4jUser: cfg.neo4jUser,
+    neo4jPassword: cfg.neo4jPassword,
+    neo4jDatabase: cfg.neo4jDatabase,
+  });
   const config: SatelliteConfig = {
     port: cfg.port,
     serviceName: cfg.serviceName,

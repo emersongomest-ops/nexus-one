@@ -43,3 +43,4 @@
 | 2026-08-01 | KI graph stub | `MemoryRelationshipGraph` no publish; boost 1-hop; mode `hybrid_embed_graph_stub` | ADR-NX-009 / D-KI-01 |
 | 2026-08-01 | KI context | `POST /knowledge/context` + `buildContextPack`; AIG usa context_pack | ADR-NX-009 |
 | 2026-08-01 | KI UI agente | KnowledgePanel ask/cite + BFF `/api/knowledge/context` | ADR-NX-009 |
+| 2026-08-01 | KI Neo4j | `neo4j-driver` + `NEO4J_URI` opt-in; fallback memory; compose profile | ADR-NX-009 / D-KI-01 |

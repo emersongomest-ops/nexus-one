@@ -30,5 +30,24 @@ services:
       timeout: 3s
       retries: 10
 
+  # Optional: docker compose --profile neo4j up -d neo4j
+  neo4j:
+    profiles: ["neo4j"]
+    image: neo4j:5.26-community
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/changeme
+    volumes:
+      - nexus-neo4j:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:7474 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 40s
+
 volumes:
   nexus-mysql:
+  nexus-neo4j:

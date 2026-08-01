@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-01 · Fatia: **UI agente Knowledge** (ask/cite/publish).
+Última revisão: 2026-08-01 · Fatia: **Neo4j Bolt opt-in** (`NEO4J_URI` + profile compose).
 
 ---
 
@@ -16,7 +16,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-02 | Memory / Conversation State server-side | `conversationStore.ts` + BFF + `AiAssistPanel` | **pago** 2026-08-01 |
 | D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
-| D-KI-01 | Neo4j Bolt / embeddings **provider**; lab: embed+graph stub | ADR-NX-009; `relationshipGraph.ts` | **mitigado** 2026-08-01; Neo4j real + embed prod GAP |
+| D-KI-01 | Embeddings **provider**; Neo4j Bolt wired (opt-in `NEO4J_URI`) | ADR-NX-009; `neo4jGraph.ts` | **mitigado** 2026-08-01; embed prod GAP; Neo4j lab via profile |
 | D-KI-02 | PDF/DOCX/XLSX nativo + OCR ausente | `knowledgeFile.ts` | Parser fatia |
 | D-AUTHZ-01 | ADR-NX-002 ABAC vs RBAC (`canManageTenant`) | ADR-NX-002; `web/src/lib/api.ts` | ADR revisado ou migração |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) |
@@ -74,7 +74,7 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 
 1. ~~P3 higiene~~ (feito)
 2. ~~IA provider / Conversation State / SSE HTTP~~ (feito); residual: **Reverb conversation rooms**
-3. KI: PDF/XLSX; Neo4j Bolt (lab graph stub pago); embeddings provider
+3. KI: PDF/XLSX; embeddings provider (Neo4j Bolt opt-in pago)
 4. Authz: ADR RBAC explícito **ou** roadmap ABAC
 5. Notification: sink real + saga só onde RN exigir
 6. ~~Rodízio: próximos KI → CX → …~~ **rodízio completo** 2026-08-01
