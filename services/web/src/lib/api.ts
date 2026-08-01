@@ -1152,11 +1152,41 @@ export type KnowledgeHit = {
   excerpt: string;
 };
 
+export type KnowledgeCitation = {
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  excerpt: string;
+  version: number;
+  score: number;
+  lexical_score?: number;
+  semantic_stub_score?: number;
+  graph_score?: number;
+};
+
+export type KnowledgeContextPack = {
+  query: string;
+  empty: boolean;
+  text: string;
+  citation_count: number;
+  truncated: boolean;
+};
+
+export type KnowledgeAskResult = {
+  query: string;
+  mode: string;
+  backend: string;
+  citations: KnowledgeCitation[];
+  context_pack: KnowledgeContextPack;
+};
+
 export type KnowledgeIngestResult = {
   id: string;
   title: string;
   approved?: boolean;
   backend?: string;
+  version?: number;
+  chunk_count?: number;
 };
 
 export async function searchKnowledge(query: string): Promise<{
@@ -1182,6 +1212,45 @@ export async function searchKnowledge(query: string): Promise<{
     query: body.query ?? query,
     backend: body.backend ?? 'unknown',
     data: body.data ?? [],
+  };
+}
+
+/** Ask the knowledge agent (retrieve + context_pack). Prefer over searchKnowledge. */
+export async function askKnowledgeAgent(
+  query: string,
+  limit = 8,
+): Promise<KnowledgeAskResult> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/knowledge/context', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ query, limit }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    query?: string;
+    mode?: string;
+    backend?: string;
+    citations?: KnowledgeCitation[];
+    context_pack?: KnowledgeContextPack;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    query: body.query ?? query,
+    mode: body.mode ?? 'unknown',
+    backend: body.backend ?? 'unknown',
+    citations: body.citations ?? [],
+    context_pack: body.context_pack ?? {
+      query,
+      empty: true,
+      text: '',
+      citation_count: 0,
+      truncated: false,
+    },
   };
 }
 

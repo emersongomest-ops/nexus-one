@@ -4,10 +4,11 @@ import { FormEvent, useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
+  askKnowledgeAgent,
   canManageTenant,
   ingestKnowledgeDocument,
-  searchKnowledge,
-  type KnowledgeHit,
+  type KnowledgeCitation,
+  type KnowledgeContextPack,
 } from "@/lib/api";
 import {
   KI_BODY_MAX,
@@ -17,12 +18,21 @@ import {
   extractKnowledgeFromFile,
 } from "@/lib/knowledgeFile";
 
+function citationUri(c: KnowledgeCitation): string {
+  return `knowledge://${c.doc_id}#${c.chunk_id}`;
+}
+
 export function KnowledgePanel() {
   const { t } = usePrefs();
   const manage = canManageTenant();
   const [query, setQuery] = useState("boleto");
-  const [hits, setHits] = useState<KnowledgeHit[]>([]);
-  const [backend, setBackend] = useState<string>("");
+  const [citations, setCitations] = useState<KnowledgeCitation[]>([]);
+  const [contextPack, setContextPack] = useState<KnowledgeContextPack | null>(
+    null,
+  );
+  const [mode, setMode] = useState("");
+  const [backend, setBackend] = useState("");
+  const [showPack, setShowPack] = useState(false);
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [imageDesc, setImageDesc] = useState("");
@@ -33,14 +43,16 @@ export function KnowledgePanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
-  const runSearch = useCallback(
+  const runAsk = useCallback(
     async (q: string) => {
       const trimmed = q.trim();
       if (!trimmed) return;
       setPending(true);
       try {
-        const res = await searchKnowledge(trimmed);
-        setHits(res.data);
+        const res = await askKnowledgeAgent(trimmed, 8);
+        setCitations(res.citations);
+        setContextPack(res.context_pack);
+        setMode(res.mode);
         setBackend(res.backend);
         setError(null);
       } catch (err) {
@@ -53,12 +65,12 @@ export function KnowledgePanel() {
   );
 
   useEffect(() => {
-    void runSearch("boleto");
-  }, [runSearch]);
+    void runAsk("boleto");
+  }, [runAsk]);
 
-  async function onSearch(e: FormEvent) {
+  async function onAsk(e: FormEvent) {
     e.preventDefault();
-    await runSearch(query);
+    await runAsk(query);
   }
 
   async function onFileChange(file: File | null) {
@@ -81,7 +93,8 @@ export function KnowledgePanel() {
     }
     if (kind === "image") {
       setPendingFileKind("image");
-      if (!title.trim()) setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, KI_TITLE_MAX));
+      if (!title.trim())
+        setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, KI_TITLE_MAX));
       return;
     }
     const extracted = await extractKnowledgeFromFile(file);
@@ -104,7 +117,7 @@ export function KnowledgePanel() {
     setNotice(t.knowledgeFileLoaded.replace("{name}", extracted.fileName));
   }
 
-  async function onIngest(e: FormEvent) {
+  async function onPublish(e: FormEvent) {
     e.preventDefault();
     if (!manage) return;
     setPending(true);
@@ -151,7 +164,7 @@ export function KnowledgePanel() {
       setPendingFileKind(null);
       if (fileInput) fileInput.value = "";
       setNotice(t.knowledgeIngestOk);
-      await runSearch(query || nextTitle);
+      await runAsk(query || nextTitle);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.knowledgeIngestFail);
     } finally {
@@ -180,14 +193,15 @@ export function KnowledgePanel() {
         </p>
       ) : null}
 
-      <form className="nx-filters" onSubmit={onSearch}>
+      <form className="nx-filters" onSubmit={onAsk}>
         <input
           className="nx-input"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t.knowledgeSearchPlaceholder}
-          maxLength={200}
+          maxLength={500}
           data-testid="knowledge-search"
+          aria-label={t.knowledgeSearch}
         />
         <button
           type="submit"
@@ -197,31 +211,74 @@ export function KnowledgePanel() {
         >
           {t.knowledgeSearch}
         </button>
-        {backend ? (
-          <span className="nx-lede nx-lede--soft">backend: {backend}</span>
+        {mode || backend ? (
+          <span className="nx-lede nx-lede--soft" data-testid="knowledge-mode">
+            {mode ? `${t.knowledgeMode}: ${mode}` : null}
+            {mode && backend ? " · " : null}
+            {backend ? `backend: ${backend}` : null}
+          </span>
         ) : null}
       </form>
 
-      <ul className="nx-list" data-testid="knowledge-hits">
-        {hits.length === 0 ? (
-          <li className="nx-lede nx-lede--soft">{t.knowledgeEmpty}</li>
+      <div className="nx-account-form" data-testid="knowledge-citations">
+        <h2 className="nx-account-form__title">{t.knowledgeCitationsTitle}</h2>
+        {citations.length === 0 ? (
+          <p className="nx-lede nx-lede--soft">{t.knowledgeEmpty}</p>
         ) : (
-          hits.map((hit) => (
-            <li key={hit.id} className="nx-list__item">
-              <strong>{hit.title}</strong>
-              <p className="nx-lede nx-lede--soft">{hit.excerpt}</p>
-            </li>
-          ))
+          <ol className="nx-list">
+            {citations.map((c, i) => (
+              <li key={c.chunk_id} className="nx-list__item">
+                <strong>
+                  [{i + 1}] {c.title}
+                </strong>
+                <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
+                <p className="nx-lede nx-lede--soft">
+                  <code>{citationUri(c)}</code>
+                  {" · "}
+                  {t.knowledgeScore}: {c.score}
+                  {" · v"}
+                  {c.version}
+                </p>
+              </li>
+            ))}
+          </ol>
         )}
-      </ul>
+        {contextPack && !contextPack.empty ? (
+          <div style={{ marginTop: "1rem" }}>
+            <button
+              type="button"
+              className="nx-btn"
+              data-testid="knowledge-context-toggle"
+              onClick={() => setShowPack((v) => !v)}
+            >
+              {showPack ? t.knowledgeHideContext : t.knowledgeShowContext}
+            </button>
+            {showPack ? (
+              <pre
+                className="nx-lede"
+                data-testid="knowledge-context-pack"
+                style={{
+                  whiteSpace: "pre-wrap",
+                  marginTop: "0.75rem",
+                  maxHeight: "16rem",
+                  overflow: "auto",
+                }}
+              >
+                {contextPack.text}
+              </pre>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
 
       {manage ? (
         <form
           className="nx-account-form"
-          onSubmit={onIngest}
+          onSubmit={onPublish}
           data-testid="knowledge-ingest-form"
         >
           <h2 className="nx-account-form__title">{t.knowledgeIngestTitle}</h2>
+          <p className="nx-lede nx-lede--soft">{t.knowledgePublishHint}</p>
           <label className="nx-field">
             <span>{t.knowledgeFileLabel}</span>
             <input

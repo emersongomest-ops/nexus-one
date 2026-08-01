@@ -66,6 +66,15 @@ test.describe("scaffold→runtime satélites (CX/KI/AIG/WF)", () => {
       headers: auth,
     });
     expect(search.status(), await search.text()).toBe(200);
+
+    const context = await request.post(`${kiBase}/api/v1/knowledge/context`, {
+      headers: auth,
+      data: { query: "boleto", limit: 5 },
+    });
+    expect(context.status(), await context.text()).toBe(200);
+    const ctxBody = await context.json();
+    expect(ctxBody.context_pack).toBeTruthy();
+    expect(Array.isArray(ctxBody.citations)).toBe(true);
   });
 
   test("sem Bearer → 401", async ({ request }) => {

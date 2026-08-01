@@ -44,5 +44,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** version + chunk + embed + graph stub + **context builder** (`POST /context` → `context_pack`; AIG consome).  
-- **Depois:** embeddings provider, Neo4j Bolt real, UI agente.
+- **Agora:** version + chunk + embed + graph stub + context builder + **UI agente** (perguntar / citar / publicar).  
+- **Depois:** embeddings provider, Neo4j Bolt real.
