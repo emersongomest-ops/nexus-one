@@ -1,7 +1,9 @@
 /**
- * Hybrid retrieve stub: lexical + token Jaccard (proxy semântico).
- * Big-O: O(C · T) por retrieve, C=chunks do tenant, T=tokens query (pequeno).
+ * Hybrid retrieve: lexical + semantic (cosine when embeddings; Jaccard fallback).
+ * Big-O: O(C · (T + D)) — C chunks, T tokens query, D dims embedding.
  */
+import { cosineSimilarity } from './embeddings.js';
+
 export type IndexedChunk = {
   chunk_id: string;
   doc_id: string;
@@ -11,6 +13,7 @@ export type IndexedChunk = {
   tenant_id: string;
   approved: boolean;
   expires_at: string | null;
+  embedding?: number[];
 };
 
 export type Citation = {
@@ -64,15 +67,25 @@ export function hybridRetrieveStub(
   chunks: IndexedChunk[],
   query: string,
   limit = 8,
+  queryEmbedding?: number[],
 ): Citation[] {
   const now = new Date();
   const qTokens = tokens(query);
   const scored: Citation[] = [];
+  const useEmbed =
+    Array.isArray(queryEmbedding) &&
+    queryEmbedding.length > 0 &&
+    chunks.some((c) => Array.isArray(c.embedding) && c.embedding.length > 0);
 
   for (const c of chunks) {
     if (!isActive(c, now)) continue;
     const lex = lexicalScore(query, `${c.title} ${c.text}`);
-    const sem = jaccard(qTokens, tokens(c.text));
+    let sem: number;
+    if (useEmbed && queryEmbedding && c.embedding && c.embedding.length > 0) {
+      sem = Math.max(0, cosineSimilarity(queryEmbedding, c.embedding));
+    } else {
+      sem = jaccard(qTokens, tokens(c.text));
+    }
     const score = 0.55 * lex + 0.45 * sem;
     if (score <= 0) continue;
     scored.push({

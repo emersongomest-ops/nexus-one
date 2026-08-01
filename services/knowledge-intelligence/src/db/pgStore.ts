@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { chunkText } from '../agent/chunking.js';
+import { embedTextStub } from '../agent/embeddings.js';
 import { hybridRetrieveStub, type IndexedChunk } from '../agent/hybridRetrieve.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
@@ -28,7 +29,8 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
   ordinal INTEGER NOT NULL,
   text TEXT NOT NULL,
   approved BOOLEAN NOT NULL DEFAULT TRUE,
-  expires_at TIMESTAMPTZ
+  expires_at TIMESTAMPTZ,
+  embedding JSONB
 );
 CREATE INDEX IF NOT EXISTS knowledge_chunks_tenant_idx
   ON knowledge_chunks (tenant_id, doc_id);
@@ -38,7 +40,26 @@ const MIGRATE = `
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding JSONB;
 `;
+
+type ChunkRow = Omit<KnowledgeChunk, 'embedding'> & {
+  embedding: number[] | string | null;
+};
+
+function parseEmbedding(raw: ChunkRow['embedding']): number[] | null {
+  if (raw == null) return null;
+  if (Array.isArray(raw)) return raw.map(Number);
+  if (typeof raw === 'string') {
+    try {
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? parsed.map(Number) : null;
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
 
 export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStore> {
   const sql = postgres(databaseUrl, { max: 10 });
@@ -66,12 +87,14 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
     const parts = chunkText(input.body);
     for (const part of parts) {
       const chunkId = randomUUID();
+      const embedding = embedTextStub(`${doc.title} ${part.text}`);
       await sql`
         INSERT INTO knowledge_chunks
-          (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at)
+          (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding)
         VALUES
           (${chunkId}, ${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.version},
-           ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at})
+           ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at},
+           ${sql.json(embedding)})
       `;
     }
     return { doc, chunk_count: parts.length };
@@ -93,8 +116,8 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
       }));
     },
     async retrieve(tenantId, query, limit = 8) {
-      const rows = await sql<KnowledgeChunk[]>`
-        SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at
+      const rows = await sql<ChunkRow[]>`
+        SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
         FROM knowledge_chunks
         WHERE tenant_id = ${tenantId}
       `;
@@ -107,10 +130,15 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
         tenant_id: c.tenant_id,
         approved: c.approved,
         expires_at: c.expires_at,
+        embedding: parseEmbedding(c.embedding) ?? undefined,
       }));
+      const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
+      const qEmb = hasEmbed ? embedTextStub(query) : undefined;
       return {
-        citations: hybridRetrieveStub(indexed, query, limit),
-        mode: 'hybrid_stub' as const,
+        citations: hybridRetrieveStub(indexed, query, limit, qEmb),
+        mode: (hasEmbed ? 'hybrid_embed_stub' : 'hybrid_stub') as
+          | 'hybrid_embed_stub'
+          | 'hybrid_stub',
       };
     },
     async clearForTests() {

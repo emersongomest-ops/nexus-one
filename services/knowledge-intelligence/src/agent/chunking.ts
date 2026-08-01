@@ -1,6 +1,6 @@
 /**
  * Chunking O(n) no comprimento do texto — split por parágrafos, depois janela maxChars.
- * Sem embeddings aqui (stub híbrido usa overlap de tokens).
+ * Embeddings aplicados no publish (embedTextStub), não aqui.
  */
 export type TextChunk = { ordinal: number; text: string };
 

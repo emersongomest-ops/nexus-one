@@ -43,5 +43,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** version + chunk + hybrid retrieve **stub** (lexical + overlap de tokens).  
-- **Depois:** embeddings reais, Neo4j, context builder dedicado, UI agente.
+- **Agora:** version + chunk + `embedTextStub` (64-d) no publish + hybrid retrieve `hybrid_embed_stub` (lexical + cosine; Jaccard se sem vetor).  
+- **Depois:** embeddings de provider, Neo4j, context builder dedicado, UI agente.

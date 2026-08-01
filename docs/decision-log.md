@@ -39,3 +39,4 @@
 | 2026-08-01 | AI streaming | SSE HTTP `completions/stream`; Reverb rooms residual | ADR-NX-005 / D-AIG-03 |
 | 2026-08-01 | DOM-KI | Knowledge Base = **agente** (retrieve/citations), não CRUD; ADR-NX-009 | ADR-NX-009 / D-KI-01 |
 | 2026-08-01 | AIG↔KI | Completions usam `POST /knowledge/retrieve` (não GET /search) | ADR-NX-009 |
+| 2026-08-01 | KI embeddings | `embedTextStub` 64-d no publish; retrieve mode `hybrid_embed_stub` (cosine) | ADR-NX-009 / D-KI-01 |

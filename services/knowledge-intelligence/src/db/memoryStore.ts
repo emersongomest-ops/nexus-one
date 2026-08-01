@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chunkText } from '../agent/chunking.js';
+import { embedTextStub } from '../agent/embeddings.js';
 import { hybridRetrieveStub, type IndexedChunk } from '../agent/hybridRetrieve.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
@@ -35,6 +36,7 @@ export function openMemoryStore(): KnowledgeDocStore {
         text: part.text,
         approved: doc.approved,
         expires_at: doc.expires_at,
+        embedding: embedTextStub(`${doc.title} ${part.text}`),
       };
       chunks.set(chunk.id, chunk);
     }
@@ -68,10 +70,15 @@ export function openMemoryStore(): KnowledgeDocStore {
           tenant_id: c.tenant_id,
           approved: c.approved,
           expires_at: c.expires_at,
+          embedding: c.embedding ?? undefined,
         }));
+      const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
+      const qEmb = hasEmbed ? embedTextStub(query) : undefined;
       return {
-        citations: hybridRetrieveStub(indexed, query, limit),
-        mode: 'hybrid_stub' as const,
+        citations: hybridRetrieveStub(indexed, query, limit, qEmb),
+        mode: (hasEmbed ? 'hybrid_embed_stub' : 'hybrid_stub') as
+          | 'hybrid_embed_stub'
+          | 'hybrid_stub',
       };
     },
     async clearForTests() {

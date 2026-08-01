@@ -20,6 +20,8 @@ export type KnowledgeChunk = {
   text: string;
   approved: boolean;
   expires_at: string | null;
+  /** Lab stub vector (embedTextStub); null until publish embeds. */
+  embedding: number[] | null;
 };
 
 export type KnowledgeHit = {
