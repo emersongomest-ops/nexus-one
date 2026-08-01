@@ -8,15 +8,20 @@ export type KnowledgeCitation = {
   score?: number;
 };
 
+export type KnowledgeSearchResult = {
+  citations: KnowledgeCitation[];
+  contextPack: string;
+};
+
 export type KnowledgeSearchFn = (input: {
   query: string;
   tenantId: string;
   userId: string;
   authorization: string | undefined;
   correlationId: string | undefined;
-}) => Promise<KnowledgeCitation[]>;
+}) => Promise<KnowledgeSearchResult>;
 
-type KiRetrieveCitation = {
+type KiContextCitation = {
   chunk_id: string;
   doc_id: string;
   title: string;
@@ -26,22 +31,22 @@ type KiRetrieveCitation = {
 };
 
 /**
- * Consome o agente KI (ADR-NX-009): POST /api/v1/knowledge/retrieve.
- * Timeout curto + fail-open ([] ) — não derruba completion se KI cair.
+ * Consome o agente KI (ADR-NX-009): POST /api/v1/knowledge/context.
+ * Timeout curto + fail-open — não derruba completion se KI cair.
  */
 export function createKiSearch(kiBaseUrl: string | null): KnowledgeSearchFn {
   return async (input) => {
     if (!kiBaseUrl) {
-      return [];
+      return { citations: [], contextPack: '' };
     }
     const q = input.query.trim().slice(0, 500);
     if (!q) {
-      return [];
+      return { citations: [], contextPack: '' };
     }
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 2500);
     try {
-      const url = new URL('/api/v1/knowledge/retrieve', kiBaseUrl);
+      const url = new URL('/api/v1/knowledge/context', kiBaseUrl);
       const res = await fetch(url, {
         method: 'POST',
         signal: controller.signal,
@@ -58,10 +63,13 @@ export function createKiSearch(kiBaseUrl: string | null): KnowledgeSearchFn {
         body: JSON.stringify({ query: q, limit: 5 }),
       });
       if (!res.ok) {
-        return [];
+        return { citations: [], contextPack: '' };
       }
-      const body = (await res.json()) as { citations?: KiRetrieveCitation[] };
-      return (body.citations ?? []).slice(0, 5).map((hit) => ({
+      const body = (await res.json()) as {
+        citations?: KiContextCitation[];
+        context_pack?: { text?: string; empty?: boolean };
+      };
+      const citations = (body.citations ?? []).slice(0, 5).map((hit) => ({
         source: `knowledge://${hit.doc_id}#${hit.chunk_id}`,
         title: hit.title,
         excerpt: hit.excerpt,
@@ -70,8 +78,11 @@ export function createKiSearch(kiBaseUrl: string | null): KnowledgeSearchFn {
         version: hit.version,
         score: hit.score,
       }));
+      const contextPack =
+        typeof body.context_pack?.text === 'string' ? body.context_pack.text : '';
+      return { citations, contextPack };
     } catch {
-      return [];
+      return { citations: [], contextPack: '' };
     } finally {
       clearTimeout(timer);
     }

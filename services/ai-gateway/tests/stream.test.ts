@@ -45,7 +45,7 @@ describe('ai completions SSE', () => {
       },
       {
         conversationStore: store,
-        searchKnowledge: async () => [],
+        searchKnowledge: async () => ({ citations: [], contextPack: '' }),
       },
     );
     await app.ready();

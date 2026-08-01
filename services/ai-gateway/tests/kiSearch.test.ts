@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createKiSearch } from '../src/kiSearch.js';
 
-describe('createKiSearch → KI retrieve agent', () => {
+describe('createKiSearch → KI context agent', () => {
   const originalFetch = globalThis.fetch;
 
   afterEach(() => {
@@ -9,7 +9,7 @@ describe('createKiSearch → KI retrieve agent', () => {
     vi.restoreAllMocks();
   });
 
-  it('fail contract: uses POST /retrieve not GET /search', async () => {
+  it('fail contract: uses POST /context not GET /search', async () => {
     let seenMethod = '';
     let seenPath = '';
     let seenBody: unknown;
@@ -20,7 +20,7 @@ describe('createKiSearch → KI retrieve agent', () => {
       seenBody = init?.body ? JSON.parse(String(init.body)) : null;
       return new Response(
         JSON.stringify({
-          mode: 'hybrid_stub',
+          mode: 'hybrid_embed_graph_stub',
           citations: [
             {
               chunk_id: 'chk-1',
@@ -31,13 +31,19 @@ describe('createKiSearch → KI retrieve agent', () => {
               score: 0.88,
             },
           ],
+          context_pack: {
+            empty: false,
+            text: '[1] Playbook boleto (knowledge://doc-1#chk-1)\nBoleto vencido exige playbook.',
+            citation_count: 1,
+            truncated: false,
+          },
         }),
         { status: 200, headers: { 'Content-Type': 'application/json' } },
       );
     };
 
     const search = createKiSearch('http://ki.lab:8004');
-    const citations = await search({
+    const result = await search({
       query: 'boleto multa',
       tenantId: 'ten-demo',
       userId: '1',
@@ -46,10 +52,10 @@ describe('createKiSearch → KI retrieve agent', () => {
     });
 
     expect(seenMethod).toBe('POST');
-    expect(seenPath).toBe('/api/v1/knowledge/retrieve');
+    expect(seenPath).toBe('/api/v1/knowledge/context');
     expect(seenBody).toMatchObject({ query: 'boleto multa', limit: 5 });
-    expect(citations).toHaveLength(1);
-    expect(citations[0]).toMatchObject({
+    expect(result.citations).toHaveLength(1);
+    expect(result.citations[0]).toMatchObject({
       source: 'knowledge://doc-1#chk-1',
       title: 'Playbook boleto',
       excerpt: 'Boleto vencido exige playbook.',
@@ -57,9 +63,10 @@ describe('createKiSearch → KI retrieve agent', () => {
       score: 0.88,
       chunk_id: 'chk-1',
     });
+    expect(result.contextPack).toContain('knowledge://doc-1#chk-1');
   });
 
-  it('returns [] when KI_BASE missing or KI errors', async () => {
+  it('returns empty result when KI_BASE missing or KI errors', async () => {
     expect(
       await createKiSearch(null)({
         query: 'x',
@@ -68,7 +75,7 @@ describe('createKiSearch → KI retrieve agent', () => {
         authorization: undefined,
         correlationId: undefined,
       }),
-    ).toEqual([]);
+    ).toEqual({ citations: [], contextPack: '' });
 
     globalThis.fetch = async () => new Response('nope', { status: 503 });
     expect(
@@ -79,6 +86,6 @@ describe('createKiSearch → KI retrieve agent', () => {
         authorization: 'Bearer x',
         correlationId: undefined,
       }),
-    ).toEqual([]);
+    ).toEqual({ citations: [], contextPack: '' });
   });
 });

@@ -12,7 +12,7 @@
 | Embeddings | Vetores por chunk (lab: stub; prod: provider) |
 | Semantic / Hybrid search | Ranking lexical + semântico (+ grafo depois) |
 | Neo4j / relationship graph | Relacionamentos conceito/chunk (lab: `MemoryRelationshipGraph`; prod: Neo4j) |
-| Context builder | Monta contexto citável para AIG |
+| Context builder | Monta `context_pack` citável para AIG (`POST /context`) |
 | Memory | Memória de consulta / sessão (com AIG; ADR-NX-005) |
 | Ranking + Citation | Score + `chunk_id`/`doc_id`/`version` obrigatórios na resposta |
 
@@ -29,9 +29,10 @@ Admin publica playbook em linguagem natural → nova versão → chunk/embed/gra
 
 | Método | Path | Função |
 |--------|------|--------|
-| `POST` | `/api/v1/knowledge/retrieve` | **Principal** — query → `{ citations[], ranking }` |
+| `POST` | `/api/v1/knowledge/retrieve` | Ranked citations |
+| `POST` | `/api/v1/knowledge/context` | Retrieve + `context_pack` (AIG) |
 | `POST` | `/api/v1/knowledge/documents` ou `/publish` | Ingestão no pipeline (não CRUD de produto) |
-| `GET` | `/api/v1/knowledge/search` | Compat lexical; preferir `retrieve` |
+| `GET` | `/api/v1/knowledge/search` | Compat lexical; preferir `retrieve` / `context` |
 
 Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
@@ -43,5 +44,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** version + chunk + embed stub + relationship graph stub (`hybrid_embed_graph_stub`: lexical + cosine + boost 1-hop).  
-- **Depois:** embeddings provider, Neo4j Bolt real, context builder dedicado, UI agente.
+- **Agora:** version + chunk + embed + graph stub + **context builder** (`POST /context` → `context_pack`; AIG consome).  
+- **Depois:** embeddings provider, Neo4j Bolt real, UI agente.

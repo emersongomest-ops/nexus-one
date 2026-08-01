@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
+import { buildContextPack } from './agent/contextBuilder.js';
 import type { KnowledgeDocStore } from './db/docStore.js';
 
 const ingestBody = z.object({
@@ -13,6 +14,12 @@ const ingestBody = z.object({
 const retrieveBody = z.object({
   query: z.string().trim().min(1).max(500),
   limit: z.number().int().min(1).max(50).optional(),
+});
+
+const contextBody = z.object({
+  query: z.string().trim().min(1).max(500),
+  limit: z.number().int().min(1).max(50).optional(),
+  max_chars: z.number().int().min(200).max(12_000).optional(),
 });
 
 export function registerKiRoutes(
@@ -78,6 +85,38 @@ export function registerKiRoutes(
       query: parsed.data.query,
       mode: result.mode,
       citations: result.citations,
+      backend: store.backend,
+      correlation_id: request.correlationId,
+    };
+  });
+
+  /** Context pack citável para AIG (retrieve + builder). */
+  app.post('/api/v1/knowledge/context', async (request, reply) => {
+    const parsed = contextBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'query required (1–500 chars).',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    const limit = parsed.data.limit ?? 8;
+    const result = await store.retrieve(
+      request.principal!.tenantId,
+      parsed.data.query,
+      limit,
+    );
+    const context_pack = buildContextPack(parsed.data.query, result.citations, {
+      maxChars: parsed.data.max_chars,
+      maxCitations: limit,
+    });
+    metrics.incDomainOp();
+    return {
+      query: parsed.data.query,
+      mode: result.mode,
+      citations: result.citations,
+      context_pack,
       backend: store.backend,
       correlation_id: request.correlationId,
     };

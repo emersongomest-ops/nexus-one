@@ -2,11 +2,12 @@
 
 **Agente de conhecimento** (ADR-NX-009), não CRUD.
 
-- `POST /api/v1/knowledge/retrieve` — ranked citations (`hybrid_embed_graph_stub`: lexical + cosine + graph boost)
-- `POST /api/v1/knowledge/publish` (alias `documents`) — ingestão: version + chunk + embed + graph edges
+- `POST /api/v1/knowledge/retrieve` — ranked citations
+- `POST /api/v1/knowledge/context` — retrieve + `context_pack` (AIG)
+- `POST /api/v1/knowledge/publish` (alias `documents`) — version + chunk + embed + graph
 - `GET /search` — compat lexical (deprecated)
 
-Pipeline alvo: chunk → embed → Neo4j → context builder.  
-Lab: `embedTextStub` + `MemoryRelationshipGraph` (stand-in Neo4j; Bolt real = fatia futura com dep).
+Pipeline lab: chunk → embed stub → relationship graph stub → context builder.  
+Neo4j Bolt / embed provider = fatia futura (dep).
 
 Rooms: status de indexação em ops (roadmap).

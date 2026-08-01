@@ -28,15 +28,18 @@ describe('ai-gateway', () => {
         conversationStore: store,
         searchKnowledge: async ({ query }) => {
           if (query.toLowerCase().includes('boleto')) {
-            return [
-              {
-                source: 'knowledge://doc-1',
-                title: 'Política financeira',
-                excerpt: 'Boleto vencido exige playbook.',
-              },
-            ];
+            return {
+              citations: [
+                {
+                  source: 'knowledge://doc-1',
+                  title: 'Política financeira',
+                  excerpt: 'Boleto vencido exige playbook.',
+                },
+              ],
+              contextPack: '[1] Política financeira: Boleto vencido exige playbook.',
+            };
           }
-          return [];
+          return { citations: [], contextPack: '' };
         },
       },
     );

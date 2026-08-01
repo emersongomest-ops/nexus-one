@@ -23,7 +23,7 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 
 ## Citations / Knowledge (ADR-NX-009)
 
-- AIG chama o **agente KI** via `POST {KI_BASE_URL}/api/v1/knowledge/retrieve` (`kiSearch.ts`).
+- AIG chama o **agente KI** via `POST {KI_BASE_URL}/api/v1/knowledge/context` (`kiSearch.ts`) — citations + `context_pack`.
 - Resposta traz `citations[]` com `source=knowledge://{doc}#{chunk}`, `version`, `score`.
 - Sem `KI_BASE_URL` ou KI indisponível → citations vazias (fail-open, timeout 2.5s).
 - Não usar `GET /search` (deprecated no KI).

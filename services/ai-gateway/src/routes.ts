@@ -318,20 +318,22 @@ async function prepareCompletion(
     history = store.listMessages(conversation.id);
   }
 
-  const citations = await searchKnowledge({
+  const knowledge = await searchKnowledge({
     query: prompt,
     tenantId: who.tenantId,
     userId: who.userId,
     authorization: request.headers.authorization,
     correlationId: request.correlationId,
   });
-
-  const citationsText = citations
-    .map(
-      (c, i) =>
-        `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
-    )
-    .join('\n');
+  const citations = knowledge.citations;
+  const citationsText =
+    knowledge.contextPack.trim() ||
+    citations
+      .map(
+        (c, i) =>
+          `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
+      )
+      .join('\n');
 
   const title =
     store.getTitle({

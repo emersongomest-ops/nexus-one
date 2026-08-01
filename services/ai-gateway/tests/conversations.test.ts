@@ -39,7 +39,7 @@ describe('conversation state', () => {
       },
       {
         conversationStore: store,
-        searchKnowledge: async () => [],
+        searchKnowledge: async () => ({ citations: [], contextPack: '' }),
       },
     );
     await app.ready();
