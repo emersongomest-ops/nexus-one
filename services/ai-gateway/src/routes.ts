@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import type { FastifyInstance } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
-import { randomUUID } from 'node:crypto';
 import type { AppConfig } from './config.js';
 import type { KnowledgeSearchFn } from './kiSearch.js';
+import {
+  ConversationStore,
+  type ConversationRole,
+} from './conversationStore.js';
 import {
   completeViaOpenRouter,
   OpenRouterError,
@@ -38,8 +41,44 @@ const completionBody = z.object({
   prompt_id: z.string().trim().min(1).max(120).optional(),
   conversation_id: z.string().trim().min(1).max(120).optional(),
   locale: z.enum(['pt-BR', 'en', 'es']).optional(),
-  /** Prior turns (oldest → newest). Last user turn should match `prompt`. */
+  /** Compat: usado só se o store ainda estiver vazio. */
   messages: z.array(chatMessageSchema).max(40).optional(),
+});
+
+const createConversationBody = z.object({
+  id: z.string().trim().min(1).max(120).optional(),
+  title: z.string().max(120).optional(),
+  prompt_id: z.string().trim().min(1).max(120).optional(),
+  title_manual: z.boolean().optional(),
+  messages: z
+    .array(
+      chatMessageSchema.extend({
+        id: z.string().trim().min(1).max(120).optional(),
+        created_at: z.number().int().positive().optional(),
+      }),
+    )
+    .max(200)
+    .optional(),
+});
+
+const renameBody = z.object({
+  title: z.string().max(120),
+});
+
+const patchConversationBody = z.object({
+  title: z.string().max(120).optional(),
+  prompt_id: z.string().trim().min(1).max(120).optional(),
+});
+
+const importBody = z.object({
+  conversations: z
+    .array(
+      createConversationBody.extend({
+        updated_at: z.number().int().positive().optional(),
+      }),
+    )
+    .min(1)
+    .max(50),
 });
 
 function stubTicketReply(prompt: string, locale: 'pt-BR' | 'en' | 'es'): string {
@@ -156,12 +195,24 @@ function buildChatMessages(input: {
   return turns;
 }
 
+function actor(request: {
+  principal?: { tenantId: string; userId: number };
+}): { tenantId: string; userId: string } | null {
+  const tenantId = request.principal?.tenantId?.trim();
+  const userId = request.principal?.userId;
+  if (!tenantId || userId == null || !Number.isInteger(userId) || userId < 1) {
+    return null;
+  }
+  return { tenantId, userId: String(userId) };
+}
+
 /** LLM via stub or OpenRouter — citations from KI when available. */
 export function registerAiRoutes(
   app: FastifyInstance,
   metrics: MetricsRegistry,
   searchKnowledge: KnowledgeSearchFn,
   cfg: AppConfig,
+  store: ConversationStore,
 ): void {
   app.get('/api/v1/ai/prompts', async () => ({
     data: PROMPT_REGISTRY,
@@ -170,7 +221,263 @@ export function registerAiRoutes(
     openrouter_configured: Boolean(cfg.openRouterApiKey),
   }));
 
+  app.get('/api/v1/ai/conversations', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const includeMessages =
+      (request.query as { include_messages?: string })?.include_messages === '1';
+    const data = store.list({
+      tenantId: who.tenantId,
+      userId: who.userId,
+      includeMessages,
+    });
+    return { data };
+  });
+
+  app.post('/api/v1/ai/conversations', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const parsed = createConversationBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Invalid conversation payload.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    if (parsed.data.id) {
+      const clash = store.getOwned({
+        id: parsed.data.id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+      });
+      if (clash) {
+        return reply.status(409).send({
+          message: 'Conversation id already exists.',
+          error: 'CONFLICT',
+          correlation_id: request.correlationId,
+        });
+      }
+      if (store.exists(parsed.data.id)) {
+        return reply.status(404).send({
+          message: 'Conversation not found.',
+          error: 'NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+    }
+    const detail = store.importConversation({
+      tenantId: who.tenantId,
+      userId: who.userId,
+      id: parsed.data.id,
+      title: parsed.data.title,
+      promptId: parsed.data.prompt_id,
+      titleManual: parsed.data.title_manual,
+      messages: parsed.data.messages as
+        | Array<{
+            id?: string;
+            role: ConversationRole;
+            content: string;
+            created_at?: number;
+          }>
+        | undefined,
+    });
+    if (!detail) {
+      return reply.status(404).send({
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      });
+    }
+    metrics.incDomainOp();
+    return reply.status(201).send(detail);
+  });
+
+  app.post('/api/v1/ai/conversations/import', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const parsed = importBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Invalid import payload.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    const imported = [];
+    for (const row of parsed.data.conversations) {
+      const detail = store.importConversation({
+        tenantId: who.tenantId,
+        userId: who.userId,
+        id: row.id,
+        title: row.title,
+        promptId: row.prompt_id,
+        titleManual: row.title_manual,
+        messages: row.messages as
+          | Array<{
+              id?: string;
+              role: ConversationRole;
+              content: string;
+              created_at?: number;
+            }>
+          | undefined,
+      });
+      if (detail) imported.push(detail);
+    }
+    metrics.incDomainOp();
+    return { data: imported, imported: imported.length };
+  });
+
+  app.get('/api/v1/ai/conversations/:id', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const { id } = request.params as { id: string };
+    const detail = store.getDetail({
+      id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+    });
+    if (!detail) {
+      return reply.status(404).send({
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      });
+    }
+    return detail;
+  });
+
+  app.patch('/api/v1/ai/conversations/:id', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const parsed = patchConversationBody.or(renameBody).safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Invalid patch payload.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    const { id } = request.params as { id: string };
+    const body = parsed.data as {
+      title?: string;
+      prompt_id?: string;
+    };
+    if (body.title !== undefined) {
+      const renamed = store.rename({
+        id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+        title: body.title,
+      });
+      if (!renamed) {
+        return reply.status(404).send({
+          message: 'Conversation not found.',
+          error: 'NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+    }
+    if (body.prompt_id !== undefined) {
+      const patched = store.setPromptId({
+        id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+        promptId: body.prompt_id,
+      });
+      if (!patched) {
+        return reply.status(404).send({
+          message: 'Conversation not found.',
+          error: 'NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+    }
+    const detail = store.getDetail({
+      id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+    });
+    if (!detail) {
+      return reply.status(404).send({
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      });
+    }
+    metrics.incDomainOp();
+    return detail;
+  });
+
+  app.delete('/api/v1/ai/conversations/:id', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+    const { id } = request.params as { id: string };
+    const ok = store.delete({
+      id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+    });
+    if (!ok) {
+      return reply.status(404).send({
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      });
+    }
+    metrics.incDomainOp();
+    return reply.status(204).send();
+  });
+
   app.post('/api/v1/ai/completions', async (request, reply) => {
+    const who = actor(request);
+    if (!who) {
+      return reply.status(401).send({
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      });
+    }
+
     const parsed = completionBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -186,15 +493,64 @@ export function registerAiRoutes(
       PROMPT_REGISTRY.find((p) => p.id === (prompt_id ?? 'nx.generic.assist')) ??
       PROMPT_REGISTRY[1];
     const replyLocale = locale ?? 'pt-BR';
-    const history = messages ?? [];
-    const conversationId = conversation_id ?? randomUUID();
+
+    const conversationOrForbidden = store.ensureOwned({
+      id: conversation_id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+      promptId: promptMeta.id,
+    });
+    if (conversationOrForbidden === 'forbidden') {
+      return reply.status(404).send({
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      });
+    }
+    const conversation = conversationOrForbidden;
+
+    if (prompt_id && conversation.prompt_id !== promptMeta.id) {
+      store.setPromptId({
+        id: conversation.id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+        promptId: promptMeta.id,
+      });
+    }
+
+    if (messages?.length) {
+      const withoutTrailingUser =
+        messages.length > 0 &&
+        messages[messages.length - 1]?.role === 'user' &&
+        messages[messages.length - 1]?.content === prompt
+          ? messages.slice(0, -1)
+          : messages;
+      store.seedMessagesIfEmpty(conversation.id, withoutTrailingUser);
+    }
+
+    let history = store.listMessages(conversation.id);
+    const last = history[history.length - 1];
+    if (!last || last.role !== 'user' || last.content !== prompt) {
+      store.appendMessage({
+        conversationId: conversation.id,
+        role: 'user',
+        content: prompt,
+      });
+      store.maybeAutoTitle({
+        id: conversation.id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+        firstUserText: prompt,
+      });
+      history = store.listMessages(conversation.id);
+    }
 
     metrics.incDomainOp();
 
     const citations = await searchKnowledge({
       query: prompt,
-      tenantId: request.principal?.tenantId ?? '',
-      userId: String(request.principal?.userId ?? ''),
+      tenantId: who.tenantId,
+      userId: who.userId,
       authorization: request.headers.authorization,
       correlationId: request.correlationId,
     });
@@ -205,6 +561,11 @@ export function registerAiRoutes(
           `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
       )
       .join('\n');
+
+    const historyForLlm = history.map((m) => ({
+      role: m.role,
+      content: m.content,
+    }));
 
     let answer: string;
     let provider: string = cfg.aiProvider;
@@ -218,7 +579,7 @@ export function registerAiRoutes(
             promptId: promptMeta.id,
             locale: replyLocale,
             prompt,
-            history,
+            history: historyForLlm,
             citationsText,
           }),
         });
@@ -239,12 +600,25 @@ export function registerAiRoutes(
       answer =
         promptMeta.id === 'nx.tickets.suggest_reply'
           ? stubTicketReply(prompt, replyLocale)
-          : stubMultiTurnAware(prompt, replyLocale, history.length);
+          : stubMultiTurnAware(prompt, replyLocale, historyForLlm.length);
     }
 
+    const assistantMsg = store.appendMessage({
+      conversationId: conversation.id,
+      role: 'assistant',
+      content: answer,
+    });
+
+    const title =
+      store.getTitle({
+        id: conversation.id,
+        tenantId: who.tenantId,
+        userId: who.userId,
+      }) ?? conversation.title;
+
     return {
-      id: randomUUID(),
-      conversation_id: conversationId,
+      id: assistantMsg.id,
+      conversation_id: conversation.id,
       provider,
       model,
       prompt_id: promptMeta.id,
@@ -260,8 +634,9 @@ export function registerAiRoutes(
       citations_source: 'knowledge-intelligence',
       locale: replyLocale,
       correlation_id: request.correlationId,
-      tenant_id: request.principal?.tenantId,
-      turns_received: history.length,
+      tenant_id: who.tenantId,
+      turns_received: historyForLlm.length,
+      title,
     };
   });
 }

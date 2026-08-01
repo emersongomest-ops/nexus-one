@@ -35,3 +35,4 @@
 | 2026-08-01 | AI assist UX | Painel estilo ChatGPT; histórico localStorage; modos registry; rename/auto-title | pedido usuário |
 | 2026-08-01 | Dívida técnica | Inventário vivo `docs/engineering/TECH_DEBT.md`; fatia P3 higiene | inventário |
 | 2026-08-01 | AI provider | OpenRouter via `OPENROUTER_API_KEY` no .env; fallback stub sem chave | ADR-NX-005 |
+| 2026-08-01 | Conversation State | Histórico IA no AI Gateway (SQLite); UI deixa de usar localStorage como fonte da verdade | ADR-NX-005 / D-AIG-02 |

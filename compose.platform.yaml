@@ -22,6 +22,7 @@ volumes:
   pg_billing:
   pg_analytics:
   cx_data:
+  ai_gateway_data:
   prometheus_data:
   grafana_data:
   loki_data:
@@ -311,9 +312,12 @@ services:
       OPENROUTER_HTTP_REFERER: ${OPENROUTER_HTTP_REFERER:-http://localhost:3002}
       OPENROUTER_APP_TITLE: ${OPENROUTER_APP_TITLE:-Nexus One}
       KI_BASE_URL: ${KI_BASE_URL:-http://knowledge-intelligence:8004}
+      DATABASE_PATH: /workspace/services/ai-gateway/data/ai-gateway.sqlite
       LOG_LEVEL: info
     ports:
       - "8005:8005"
+    volumes:
+      - ai_gateway_data:/workspace/services/ai-gateway/data
     depends_on:
       core:
         condition: service_started

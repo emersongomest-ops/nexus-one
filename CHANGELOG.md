@@ -1,5 +1,11 @@
 # Changelog — Nexus One
 
+## [Unreleased]
+
+### Added
+
+- AI Gateway Conversation State (SQLite): CRUD conversas + histórico multi-turn server-side; BFF `/api/ai/conversations*`; migração one-shot do `localStorage` (D-AIG-02 / ADR-NX-005)
+
 ## [0.2.1] — 2026-07-28
 
 ### Security

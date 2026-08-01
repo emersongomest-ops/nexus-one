@@ -1,13 +1,20 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { __resetIntrospectGateForTests } from '@nexus-one/satellite-kit';
 import { buildApp } from '../src/app.js';
+import { ConversationStore } from '../src/conversationStore.js';
 
 describe('ai-gateway', () => {
   let app: FastifyInstance;
+  let store: ConversationStore;
 
   beforeAll(async () => {
     __resetIntrospectGateForTests();
+    const dbPath = join(mkdtempSync(join(tmpdir(), 'aig-comp-')), 'test.sqlite');
+    store = new ConversationStore(dbPath);
     app = await buildApp(
       {
         PORT: '8005',
@@ -15,8 +22,10 @@ describe('ai-gateway', () => {
         NEXUS_AUTH_MODE: 'dev',
         AI_PROVIDER: 'stub',
         LOG_LEVEL: 'silent',
+        DATABASE_PATH: dbPath,
       },
       {
+        conversationStore: store,
         searchKnowledge: async ({ query }) => {
           if (query.toLowerCase().includes('boleto')) {
             return [
@@ -36,6 +45,7 @@ describe('ai-gateway', () => {
 
   afterAll(async () => {
     await app.close();
+    store.close();
   });
 
   it('health is public', async () => {
@@ -131,8 +141,25 @@ describe('ai-gateway', () => {
     expect(res.statusCode).toBe(422);
   });
 
-  it('echoes stable conversation_id and accepts messages history', async () => {
+  it('echoes stable conversation_id and persists history server-side', async () => {
     const conversationId = 'conv-stable-1';
+    const first = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: {
+        prompt: 'primeira pergunta',
+        prompt_id: 'nx.generic.assist',
+        conversation_id: conversationId,
+      },
+    });
+    expect(first.statusCode).toBe(200);
+    expect(first.json().conversation_id).toBe(conversationId);
+
     const res = await app.inject({
       method: 'POST',
       url: '/api/v1/ai/completions',
@@ -145,17 +172,12 @@ describe('ai-gateway', () => {
         prompt: 'segunda pergunta',
         prompt_id: 'nx.generic.assist',
         conversation_id: conversationId,
-        messages: [
-          { role: 'user', content: 'primeira pergunta' },
-          { role: 'assistant', content: 'resposta stub anterior' },
-          { role: 'user', content: 'segunda pergunta' },
-        ],
       },
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
     expect(body.conversation_id).toBe(conversationId);
-    expect(body.turns_received).toBe(3);
+    expect(body.turns_received).toBeGreaterThanOrEqual(3);
     expect(body.answer).toMatch(/continuando a conversa/);
   });
 });

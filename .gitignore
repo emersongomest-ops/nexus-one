@@ -54,6 +54,8 @@ graphify-out/
 **/*credentials*.json
 **/secrets/
 **/*.pem
+**/services/ai-gateway/data/
+**/services/notification/data/
 
 # =============================================================================
 # NOTA (chaves óbvias)

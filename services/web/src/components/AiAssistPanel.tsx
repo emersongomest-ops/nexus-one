@@ -2,7 +2,6 @@
 
 import {
   FormEvent,
-  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -13,9 +12,15 @@ import {
   ApiError,
   canUseAiAssist,
   completeAi,
+  createAiConversation,
+  deleteAiConversation,
   fetchAiPrompts,
   fetchMe,
+  importAiConversations,
+  listAiConversations,
+  patchAiConversation,
   type AiCitation,
+  type AiConversation,
   type AiPromptMeta,
 } from "@/lib/api";
 import { getTenantId } from "@/lib/session";
@@ -36,7 +41,6 @@ type AiThread = {
   promptId: string;
   messages: AiMessage[];
   updatedAt: number;
-  /** When true, auto-title from first message will not overwrite. */
   titleManual?: boolean;
 };
 
@@ -44,7 +48,11 @@ function storageKey(tenantId: string, userId: number): string {
   return `nx.ai.threads.${tenantId}.${userId}`;
 }
 
-function loadThreads(tenantId: string, userId: number): AiThread[] {
+function migratedKey(tenantId: string, userId: number): string {
+  return `nx.ai.threads.migrated.${tenantId}.${userId}`;
+}
+
+function loadLegacyThreads(tenantId: string, userId: number): AiThread[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = window.localStorage.getItem(storageKey(tenantId, userId));
@@ -56,15 +64,22 @@ function loadThreads(tenantId: string, userId: number): AiThread[] {
   }
 }
 
-function saveThreads(tenantId: string, userId: number, threads: AiThread[]) {
+function clearLegacyThreads(tenantId: string, userId: number) {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem(
-      storageKey(tenantId, userId),
-      JSON.stringify(threads),
-    );
+    window.localStorage.removeItem(storageKey(tenantId, userId));
+    window.localStorage.setItem(migratedKey(tenantId, userId), "1");
   } catch {
-    /* quota / private mode */
+    /* ignore */
+  }
+}
+
+function alreadyMigrated(tenantId: string, userId: number): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    return window.localStorage.getItem(migratedKey(tenantId, userId)) === "1";
+  } catch {
+    return false;
   }
 }
 
@@ -75,7 +90,6 @@ function newId(): string {
   return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-/** ChatGPT-like: first sentence / line, word-bounded truncate. */
 function titleFromPrompt(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (!clean) return "";
@@ -96,21 +110,25 @@ function displayTitle(thread: AiThread, untitled: string): string {
   return untitled;
 }
 
-function emptyThread(promptId: string): AiThread {
+function fromApi(row: AiConversation): AiThread {
   return {
-    id: newId(),
-    title: "",
-    promptId,
-    messages: [],
-    updatedAt: Date.now(),
-    titleManual: false,
+    id: row.id,
+    title: row.title ?? "",
+    promptId: row.prompt_id || "nx.generic.assist",
+    titleManual: Boolean(row.title_manual),
+    updatedAt: row.updated_at ?? Date.now(),
+    messages: (row.messages ?? []).map((m) => ({
+      id: m.id,
+      role: m.role,
+      content: m.content,
+      createdAt: m.created_at,
+    })),
   };
 }
 
 export function AiAssistPanel() {
   const { t, locale } = usePrefs();
   const allowed = canUseAiAssist();
-  const [userId, setUserId] = useState<number | null>(null);
   const [prompts, setPrompts] = useState<AiPromptMeta[]>([]);
   const [threads, setThreads] = useState<AiThread[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -124,19 +142,10 @@ export function AiAssistPanel() {
   const [renameDraft, setRenameDraft] = useState("");
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
-  const tenantId = getTenantId();
 
   const active = useMemo(
     () => threads.find((row) => row.id === activeId) ?? null,
     [threads, activeId],
-  );
-
-  const persist = useCallback(
-    (next: AiThread[]) => {
-      setThreads(next);
-      if (tenantId && userId != null) saveThreads(tenantId, userId, next);
-    },
-    [tenantId, userId],
   );
 
   useEffect(() => {
@@ -146,31 +155,55 @@ export function AiAssistPanel() {
       try {
         const me = await fetchMe();
         if (cancelled) return;
-        setUserId(me.user_id);
         const tid = getTenantId() ?? me.tenant_id;
-        const stored = loadThreads(tid, me.user_id);
-        if (stored.length > 0) {
-          const backfilled = stored.map((row) => {
-            if (row.title.trim() || row.titleManual) return row;
-            const firstUser = row.messages.find((m) => m.role === "user");
-            if (!firstUser) return row;
-            const auto = titleFromPrompt(firstUser.content);
-            return auto
-              ? { ...row, title: auto, titleManual: false }
-              : row;
-          });
-          setThreads(backfilled);
-          setActiveId(backfilled[0].id);
-          saveThreads(tid, me.user_id, backfilled);
+
+        if (!alreadyMigrated(tid, me.user_id)) {
+          const legacy = loadLegacyThreads(tid, me.user_id);
+          if (legacy.length > 0) {
+            try {
+              await importAiConversations(
+                legacy.map((row) => ({
+                  id: row.id,
+                  title: row.title,
+                  prompt_id: row.promptId,
+                  title_manual: Boolean(row.titleManual),
+                  messages: row.messages.map((m) => ({
+                    id: m.id,
+                    role: m.role,
+                    content: m.content,
+                    created_at: m.createdAt,
+                  })),
+                })),
+              );
+              clearLegacyThreads(tid, me.user_id);
+            } catch {
+              /* keep legacy for next load */
+            }
+          } else {
+            clearLegacyThreads(tid, me.user_id);
+          }
+        }
+
+        const remote = await listAiConversations({ includeMessages: true });
+        if (cancelled) return;
+        if (remote.length > 0) {
+          const mapped = remote.map(fromApi);
+          setThreads(mapped);
+          setActiveId(mapped[0].id);
         } else {
-          const fresh = emptyThread("nx.generic.assist");
-          setThreads([fresh]);
-          setActiveId(fresh.id);
+          const created = await createAiConversation({
+            promptId: "nx.generic.assist",
+          });
+          if (cancelled) return;
+          const mapped = fromApi(created);
+          setThreads([mapped]);
+          setActiveId(mapped.id);
         }
       } catch {
-        const fresh = emptyThread("nx.generic.assist");
-        setThreads([fresh]);
-        setActiveId(fresh.id);
+        if (cancelled) return;
+        setError(t.aiLoadFail);
+        setThreads([]);
+        setActiveId(null);
       } finally {
         if (!cancelled) setHydrated(true);
       }
@@ -178,7 +211,7 @@ export function AiAssistPanel() {
     return () => {
       cancelled = true;
     };
-  }, [allowed]);
+  }, [allowed, t.aiLoadFail]);
 
   useEffect(() => {
     if (!allowed) return;
@@ -186,7 +219,6 @@ export function AiAssistPanel() {
       try {
         const list = await fetchAiPrompts();
         setPrompts(list);
-        setError(null);
       } catch (err) {
         setError(err instanceof ApiError ? err.message : t.aiLoadFail);
       }
@@ -203,14 +235,19 @@ export function AiAssistPanel() {
     renameInputRef.current?.select();
   }, [renamingId]);
 
-  function startNewChat() {
+  async function startNewChat() {
     const promptId = active?.promptId ?? "nx.generic.assist";
-    const fresh = emptyThread(promptId);
-    persist([fresh, ...threads]);
-    setActiveId(fresh.id);
-    setDraft("");
-    setError(null);
-    setRenamingId(null);
+    try {
+      const created = await createAiConversation({ promptId });
+      const mapped = fromApi(created);
+      setThreads((prev) => [mapped, ...prev]);
+      setActiveId(mapped.id);
+      setDraft("");
+      setError(null);
+      setRenamingId(null);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.aiRunFail);
+    }
   }
 
   function beginRename(thread: AiThread) {
@@ -218,22 +255,32 @@ export function AiAssistPanel() {
     setRenameDraft(displayTitle(thread, t.aiUntitled));
   }
 
-  function commitRename() {
+  async function commitRename() {
     if (!renamingId) return;
     const nextTitle = renameDraft.replace(/\s+/g, " ").trim();
-    persist(
-      threads.map((row) =>
-        row.id === renamingId
-          ? {
-              ...row,
-              title: nextTitle || displayTitle(row, t.aiUntitled),
-              titleManual: true,
-              updatedAt: Date.now(),
-            }
-          : row,
-      ),
-    );
+    const current = threads.find((r) => r.id === renamingId);
+    const title =
+      nextTitle ||
+      (current ? displayTitle(current, t.aiUntitled) : t.aiUntitled);
+    const id = renamingId;
     setRenamingId(null);
+    try {
+      const updated = await patchAiConversation(id, { title });
+      setThreads((prev) =>
+        prev.map((row) =>
+          row.id === id
+            ? {
+                ...row,
+                title: updated.title || title,
+                titleManual: true,
+                updatedAt: updated.updated_at ?? Date.now(),
+              }
+            : row,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.aiRunFail);
+    }
   }
 
   function cancelRename() {
@@ -241,28 +288,41 @@ export function AiAssistPanel() {
     setRenameDraft("");
   }
 
-  function deleteThread(id: string) {
+  async function deleteThread(id: string) {
     if (renamingId === id) cancelRename();
-    const next = threads.filter((row) => row.id !== id);
-    if (next.length === 0) {
-      const fresh = emptyThread(active?.promptId ?? "nx.generic.assist");
-      persist([fresh]);
-      setActiveId(fresh.id);
-      return;
+    try {
+      await deleteAiConversation(id);
+      const next = threads.filter((row) => row.id !== id);
+      if (next.length === 0) {
+        const created = await createAiConversation({
+          promptId: active?.promptId ?? "nx.generic.assist",
+        });
+        const mapped = fromApi(created);
+        setThreads([mapped]);
+        setActiveId(mapped.id);
+        return;
+      }
+      setThreads(next);
+      if (activeId === id) setActiveId(next[0].id);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.aiRunFail);
     }
-    persist(next);
-    if (activeId === id) setActiveId(next[0].id);
   }
 
-  function setMode(promptId: string) {
+  async function setMode(promptId: string) {
     if (!active) return;
-    persist(
-      threads.map((row) =>
-        row.id === active.id
-          ? { ...row, promptId, updatedAt: Date.now() }
-          : row,
-      ),
-    );
+    try {
+      await patchAiConversation(active.id, { promptId });
+      setThreads((prev) =>
+        prev.map((row) =>
+          row.id === active.id
+            ? { ...row, promptId, updatedAt: Date.now() }
+            : row,
+        ),
+      );
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.aiRunFail);
+    }
   }
 
   async function onSend(e?: FormEvent) {
@@ -288,25 +348,19 @@ export function AiAssistPanel() {
       messages: prior,
       updatedAt: Date.now(),
     };
-    const withUser = [
+    setThreads((prev) => [
       working,
-      ...threads.filter((row) => row.id !== working.id),
-    ];
-    persist(withUser);
+      ...prev.filter((row) => row.id !== working.id),
+    ]);
     setDraft("");
     setPending(true);
     setError(null);
     try {
-      const history = prior.map((m) => ({
-        role: m.role,
-        content: m.content,
-      }));
       const completion = await completeAi({
         prompt: text,
         promptId: working.promptId,
         locale,
         conversationId: working.id,
-        messages: history,
       });
       const conversationId = completion.conversation_id ?? working.id;
       const assistantMsg: AiMessage = {
@@ -319,20 +373,19 @@ export function AiAssistPanel() {
       working = {
         ...working,
         id: conversationId,
+        title: completion.title?.trim() || working.title,
         messages: [...prior, assistantMsg],
         updatedAt: Date.now(),
       };
-      const next = [
+      setThreads((prev) => [
         working,
-        ...withUser.filter(
+        ...prev.filter(
           (row) => row.id !== active.id && row.id !== conversationId,
         ),
-      ];
-      persist(next);
+      ]);
       setActiveId(conversationId);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.aiRunFail);
-      // keep user message; allow retry
     } finally {
       setPending(false);
     }
@@ -376,7 +429,7 @@ export function AiAssistPanel() {
             type="button"
             className="nx-btn nx-btn-primary nx-ai-side__new"
             data-testid="ai-new-chat"
-            onClick={startNewChat}
+            onClick={() => void startNewChat()}
           >
             {t.aiNewChat}
           </button>
@@ -412,11 +465,11 @@ export function AiAssistPanel() {
                     aria-label={t.aiRename}
                     data-testid={`ai-rename-${row.id}`}
                     onChange={(e) => setRenameDraft(e.target.value)}
-                    onBlur={() => commitRename()}
+                    onBlur={() => void commitRename()}
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
-                        commitRename();
+                        void commitRename();
                       }
                       if (e.key === "Escape") {
                         e.preventDefault();
@@ -460,7 +513,7 @@ export function AiAssistPanel() {
                     className="nx-ai-side__del"
                     aria-label={t.aiDeleteChat}
                     data-testid={`ai-delete-${row.id}`}
-                    onClick={() => deleteThread(row.id)}
+                    onClick={() => void deleteThread(row.id)}
                   >
                     ×
                   </button>
@@ -502,7 +555,7 @@ export function AiAssistPanel() {
             <select
               className="nx-select"
               value={active?.promptId ?? "nx.generic.assist"}
-              onChange={(e) => setMode(e.target.value)}
+              onChange={(e) => void setMode(e.target.value)}
               data-testid="ai-mode"
             >
               {(prompts.length > 0

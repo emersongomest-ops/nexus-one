@@ -11,6 +11,7 @@ export type AppConfig = {
   openRouterHttpReferer: string | null;
   openRouterAppTitle: string | null;
   kiBaseUrl: string | null;
+  databasePath: string;
 };
 
 const ALLOWED_OPENROUTER_HOSTS = new Set(['openrouter.ai']);
@@ -64,5 +65,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     openRouterHttpReferer: env.OPENROUTER_HTTP_REFERER?.trim() || null,
     openRouterAppTitle: env.OPENROUTER_APP_TITLE?.trim() || 'Nexus One',
     kiBaseUrl: env.KI_BASE_URL?.trim() || null,
+    databasePath:
+      env.DATABASE_PATH?.trim() || './data/ai-gateway.sqlite',
   };
 }

@@ -743,6 +743,7 @@ export type AiCompletion = {
   citations_source?: string;
   confidence?: number;
   locale?: string;
+  title?: string;
 };
 
 export async function fetchAiPrompts(): Promise<AiPromptMeta[]> {
@@ -786,6 +787,157 @@ export async function completeAi(input: {
     throw new ApiError(res.status, body);
   }
   return body;
+}
+
+export type AiConversationMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  created_at: number;
+};
+
+export type AiConversation = {
+  id: string;
+  title: string;
+  prompt_id: string;
+  title_manual: boolean;
+  created_at: number;
+  updated_at: number;
+  preview: string | null;
+  message_count: number;
+  messages?: AiConversationMessage[];
+};
+
+export async function listAiConversations(options?: {
+  includeMessages?: boolean;
+}): Promise<AiConversation[]> {
+  const { token, tenantId } = await authTenant();
+  const qs = options?.includeMessages ? '?include_messages=1' : '';
+  const res = await fetch(`/api/ai/conversations${qs}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: AiConversation[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
+}
+
+export async function getAiConversation(
+  id: string,
+): Promise<AiConversation> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & AiConversation;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function createAiConversation(input?: {
+  id?: string;
+  title?: string;
+  promptId?: string;
+  titleManual?: boolean;
+  messages?: Array<{
+    id?: string;
+    role: 'user' | 'assistant';
+    content: string;
+    created_at?: number;
+  }>;
+}): Promise<AiConversation> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/ai/conversations', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      id: input?.id,
+      title: input?.title,
+      prompt_id: input?.promptId,
+      title_manual: input?.titleManual,
+      messages: input?.messages,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & AiConversation;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function patchAiConversation(
+  id: string,
+  input: { title?: string; promptId?: string },
+): Promise<AiConversation> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      title: input.title,
+      prompt_id: input.promptId,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & AiConversation;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function deleteAiConversation(id: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/ai/conversations/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok && res.status !== 204) {
+    const body = (await parseJson(res)) as ApiErrorBody;
+    throw new ApiError(res.status, body);
+  }
+}
+
+export async function importAiConversations(
+  conversations: Array<{
+    id?: string;
+    title?: string;
+    prompt_id?: string;
+    title_manual?: boolean;
+    messages?: Array<{
+      id?: string;
+      role: 'user' | 'assistant';
+      content: string;
+      created_at?: number;
+    }>;
+  }>,
+): Promise<AiConversation[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/ai/conversations/import', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ conversations }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: AiConversation[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
 }
 
 export async function suggestTicketReply(

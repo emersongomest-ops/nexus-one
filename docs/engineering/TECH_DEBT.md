@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-01 · Fatia paga: **P3 higiene** (este arquivo + i18n/docs).
+Última revisão: 2026-08-01 · Fatia paga: **D-AIG-02 Conversation State**.
 
 ---
 
@@ -13,8 +13,8 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | ID | Dívida | Evidência | Expira / próximo |
 |----|--------|-----------|------------------|
 | D-AIG-01 | AI Gateway OpenRouter configurável; **sem chave → stub** | `config.ts` + `openrouter.ts`; ADR-NX-005 | **mitigado** 2026-08-01 — falta só chave em `.env` |
-| D-AIG-02 | Sem Memory / Conversation State server-side; histórico em `localStorage` | `AiAssistPanel.tsx` | Fatia Conversation State |
-| D-AIG-03 | Sem SSE/streaming / rooms de conversation | `services/ai-gateway/docs/rooms.md` | Após provider |
+| D-AIG-02 | Memory / Conversation State server-side | `conversationStore.ts` + BFF + `AiAssistPanel` | **pago** 2026-08-01 |
+| D-AIG-03 | Sem SSE/streaming / rooms de conversation | `services/ai-gateway/docs/rooms.md` | Próxima fatia AIG |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
 | D-KI-01 | Neo4j / vector store adiado | decision-log 2026-07-29; DOM-KI | Quando DOM-KI vector |
 | D-KI-02 | PDF/DOCX/XLSX nativo + OCR ausente | `knowledgeFile.ts` | Parser fatia |
@@ -45,15 +45,15 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 
 ## Aceito por design (não pagar agora)
 
-- Stub LLM até fatia de provider (ADR-NX-005).
+- Stub LLM até chave OpenRouter no `.env` (ADR-NX-005).
 - Neo4j adiado com decisão datada.
 - Auth `dev` headers só teste.
-- Histórico IA local na fatia ChatGPT-style (plano aprovado).
+- ~~Histórico IA local~~ — migrado para Conversation State server-side.
 
 ## Ordem de pagamento restante
 
 1. ~~P3 higiene~~ (feito)
-2. IA: provider real **ou** ADR com expiração do stub; depois Conversation State; depois SSE
+2. ~~IA provider / Conversation State~~ (feito); próximo: **SSE / streaming** (D-AIG-03)
 3. KI: PDF/XLSX; roadmap Neo4j/embeddings
 4. Authz: ADR RBAC explícito **ou** roadmap ABAC
 5. Notification: sink real + saga só onde RN exigir

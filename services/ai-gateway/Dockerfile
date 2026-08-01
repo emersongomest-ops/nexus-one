@@ -1,14 +1,19 @@
 FROM node:24-bookworm-slim
 WORKDIR /workspace
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends python3 make g++ \
+  && rm -rf /var/lib/apt/lists/*
 COPY packages/satellite-kit ./packages/satellite-kit
 COPY services/ai-gateway/package.json ./services/ai-gateway/
 WORKDIR /workspace/services/ai-gateway
 RUN npm install --omit=dev \
-  && npm install -D tsx typescript @types/node
+  && npm install -D tsx typescript @types/node @types/better-sqlite3
 COPY services/ai-gateway/src ./src
 COPY services/ai-gateway/tsconfig.json ./
-RUN chown -R node:node /workspace
+RUN mkdir -p /workspace/services/ai-gateway/data \
+  && chown -R node:node /workspace
 USER node
 ENV NODE_ENV=production
+ENV DATABASE_PATH=/workspace/services/ai-gateway/data/ai-gateway.sqlite
 EXPOSE 8005
 CMD ["npx", "tsx", "src/index.ts"]
