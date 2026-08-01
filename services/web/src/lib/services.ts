@@ -135,6 +135,33 @@ export type SatelliteProbe = {
   sampleBody?: Record<string, unknown>;
 };
 
+export type WorkspaceProductTab =
+  | "dashboard"
+  | "accounts"
+  | "tickets"
+  | "knowledge"
+  | "team"
+  | "billing"
+  | "workflows"
+  | "notifications"
+  | "ai"
+  | "account";
+
+/** Product surface for each satellite (Diagnóstico → uso real). */
+export const SATELLITE_PRODUCT_TAB: Partial<
+  Record<string, WorkspaceProductTab>
+> = {
+  core: "account",
+  cx: "accounts",
+  ti: "tickets",
+  ki: "knowledge",
+  aig: "ai",
+  wf: "workflows",
+  billing: "billing",
+  analytics: "dashboard",
+  notification: "notifications",
+};
+
 export const SATELLITE_PROBES: SatelliteProbe[] = [
   {
     id: 'core',
@@ -206,5 +233,6 @@ export const SATELLITE_PROBES: SatelliteProbe[] = [
     port: 8010,
     base: notificationBase,
     healthPath: '/health',
+    samplePath: '/api/v1/notifications/outbox',
   },
 ];

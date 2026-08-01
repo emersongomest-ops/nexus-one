@@ -47,6 +47,7 @@ export type Messages = {
   navKnowledge: string;
   navWorkflows: string;
   navNotifications: string;
+  navAi: string;
   navAccount: string;
   navDiagnostics: string;
   leave: string;
@@ -227,6 +228,14 @@ export type Messages = {
   teamRemove: string;
   teamLoadFail: string;
   teamForbidden: string;
+  roleOwner: string;
+  roleAdmin: string;
+  roleMember: string;
+  roleAgent: string;
+  membershipActive: string;
+  membershipInvited: string;
+  membershipSuspended: string;
+  membershipRevoked: string;
   billingTitle: string;
   billingLede: string;
   billingCurrent: string;
@@ -289,6 +298,20 @@ export type Messages = {
   notificationsOutbox: string;
   notificationsEmpty: string;
   notificationsLoadFail: string;
+  chatTitle: string;
+  chatLede: string;
+  chatNeedPeer: string;
+  chatPeer: string;
+  chatMessage: string;
+  chatPlaceholder: string;
+  chatSend: string;
+  chatSending: string;
+  chatSendOk: string;
+  chatSendFail: string;
+  chatLoadFail: string;
+  chatEmpty: string;
+  chatYou: string;
+  chatThem: string;
   accountTitle: string;
   accountLede: string;
   accountScopeNote: string;
@@ -319,6 +342,23 @@ export type Messages = {
   servicesSampleOk: string;
   servicesSampleFail: string;
   servicesSampleSkip: string;
+  servicesOpenProduct: string;
+  aiTitle: string;
+  aiLede: string;
+  aiForbidden: string;
+  aiPrompts: string;
+  aiPromptsEmpty: string;
+  aiTry: string;
+  aiPromptId: string;
+  aiPromptBody: string;
+  aiPromptPlaceholder: string;
+  aiRun: string;
+  aiRunning: string;
+  aiAnswer: string;
+  aiProvider: string;
+  aiNoCitations: string;
+  aiLoadFail: string;
+  aiRunFail: string;
 };
 
 const ptBR: Messages = {
@@ -368,10 +408,11 @@ const ptBR: Messages = {
   navAccounts: "Contas",
   navTickets: "Tickets",
   navTeam: "Equipe",
-  navBilling: "Assinatura",
-  navKnowledge: "Conhecimento",
-  navWorkflows: "Automações",
-  navNotifications: "Notificações",
+  navBilling: "Plano",
+  navKnowledge: "Base",
+  navWorkflows: "Fluxos",
+  navNotifications: "Alertas",
+  navAi: "IA",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
   leave: "Sair",
@@ -392,7 +433,7 @@ const ptBR: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Receita, saúde de contas e atividade do tenant ativo. Troque a organização na topbar para ver outro portfólio.",
+    "KPIs do serviço Analytics para o tenant ativo. Troque a organização na topbar para ver outro portfólio.",
   personaHqBadge: "HQ · master",
   personaHqLede:
     "Você está no Nexus Demo (operador master): CRM completo, equipe com senha, assinatura, diagnóstico e sugestão de resposta por IA (stub).",
@@ -556,7 +597,7 @@ const ptBR: Messages = {
   ticketsPresenceOffline: "Reverb ausente / offline",
   ticketsPresenceCount: "{count} na room",
   teamTitle: "Equipe",
-  teamLede: "Memberships deste ambiente. Owner e admin convidam e alteram papéis.",
+  teamLede: "Membros deste ambiente. Dono e admin convidam e alteram papéis.",
   teamInvite: "Convidar",
   teamInviting: "Convidando…",
   teamEmail: "Email",
@@ -565,6 +606,14 @@ const ptBR: Messages = {
   teamRemove: "Remover",
   teamLoadFail: "Falha ao carregar a equipe.",
   teamForbidden: "Sem permissão para gerenciar a equipe neste tenant.",
+  roleOwner: "Dono",
+  roleAdmin: "Admin",
+  roleMember: "Membro",
+  roleAgent: "Agente",
+  membershipActive: "Ativo",
+  membershipInvited: "Convidado",
+  membershipSuspended: "Suspenso",
+  membershipRevoked: "Revogado",
   billingTitle: "Assinatura",
   billingLede: "Planos disponíveis e assinatura do tenant ativo.",
   billingCurrent: "Plano atual",
@@ -616,7 +665,7 @@ const ptBR: Messages = {
   workflowsNotifyOk: "Notificação enfileirada ({template}) — veja Notificações.",
   notificationsTitle: "Notificações",
   notificationsLede:
-    "Outbox real: SLA de ticket, execução de automação e envio manual. Rabbit quando disponível.",
+    "Chat entre membros (push `chat_dm`) + outbox manual. Rabbit quando disponível.",
   ticketsKbSearch: "Buscar na base",
   ticketsKbSearching: "Buscando…",
   ticketsKbEmpty: "Nada na base para este ticket — indexe em Conhecimento.",
@@ -633,6 +682,22 @@ const ptBR: Messages = {
   notificationsOutbox: "Outbox recente",
   notificationsEmpty: "Outbox vazio.",
   notificationsLoadFail: "Falha ao carregar outbox.",
+  chatTitle: "Chat entre usuários",
+  chatLede:
+    "Envie mensagem a outro membro do tenant: grava o thread e enfileira push `chat_dm` no outbox (teste real do Notification).",
+  chatNeedPeer:
+    "Convide outro membro em Equipe (status ativo) para conversar — o demo sozinho não tem peer.",
+  chatPeer: "Para",
+  chatMessage: "Mensagem",
+  chatPlaceholder: "Escreva a mensagem…",
+  chatSend: "Enviar + notificar",
+  chatSending: "Enviando…",
+  chatSendOk: "Mensagem ok · outbox {id} · {status}",
+  chatSendFail: "Falha ao enviar chat.",
+  chatLoadFail: "Falha ao carregar o thread.",
+  chatEmpty: "Nenhuma mensagem ainda — envie a primeira.",
+  chatYou: "Você",
+  chatThem: "Eles",
   accountTitle: "Conta",
   accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
   accountScopeNote:
@@ -655,7 +720,7 @@ const ptBR: Messages = {
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
   servicesLede:
-    "Health e amostra autenticada dos satélites (owner/admin). Troque o tenant na topbar e atualize.",
+    "Health/SSO dos satélites. Cada card abre a tela de produto quando existir — Diagnóstico não substitui o uso real.",
   servicesRefresh: "Testar de novo",
   servicesProbing: "Testando…",
   servicesHealth: "Health",
@@ -665,6 +730,24 @@ const ptBR: Messages = {
   servicesSampleOk: "ok",
   servicesSampleFail: "falha",
   servicesSampleSkip: "sem amostra",
+  servicesOpenProduct: "Abrir produto",
+  aiTitle: "Assistente IA",
+  aiLede:
+    "AI Gateway: prompts do registry e completion stub com citações do Knowledge. Também usado em Tickets → sugerir resposta.",
+  aiForbidden: "Só owner/admin usam o assistente neste tenant.",
+  aiPrompts: "Prompts registrados",
+  aiPromptsEmpty: "Nenhum prompt no registry.",
+  aiTry: "Experimentar completion",
+  aiPromptId: "Prompt",
+  aiPromptBody: "Contexto / pergunta",
+  aiPromptPlaceholder: "ex.: boleto vencido, cliente sem acesso…",
+  aiRun: "Gerar",
+  aiRunning: "Gerando…",
+  aiAnswer: "Resposta",
+  aiProvider: "Provider",
+  aiNoCitations: "Sem citações na base — indexe em Base (Knowledge).",
+  aiLoadFail: "Falha ao carregar prompts.",
+  aiRunFail: "Falha ao gerar completion.",
 };
 
 const en: Messages = {
@@ -714,10 +797,11 @@ const en: Messages = {
   navAccounts: "Accounts",
   navTickets: "Tickets",
   navTeam: "Team",
-  navBilling: "Subscription",
+  navBilling: "Plan",
   navKnowledge: "Knowledge",
-  navWorkflows: "Automations",
-  navNotifications: "Notifications",
+  navWorkflows: "Flows",
+  navNotifications: "Alerts",
+  navAi: "AI",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
   leave: "Sign out",
@@ -738,7 +822,7 @@ const en: Messages = {
   copied: "Copied",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Revenue, account health and activity for the active tenant. Switch organization in the topbar to see another portfolio.",
+    "KPIs from the Analytics service for the active tenant. Switch organization in the topbar to see another portfolio.",
   personaHqBadge: "HQ · master",
   personaHqLede:
     "You are on Nexus Demo (master operator): full CRM, team with password, billing, diagnostics and AI reply suggest (stub).",
@@ -902,7 +986,7 @@ const en: Messages = {
   ticketsPresenceOffline: "Reverb missing / offline",
   ticketsPresenceCount: "{count} in room",
   teamTitle: "Team",
-  teamLede: "Memberships for this environment. Owners and admins invite and change roles.",
+  teamLede: "Members of this environment. Owners and admins invite and change roles.",
   teamInvite: "Invite",
   teamInviting: "Inviting…",
   teamEmail: "Email",
@@ -911,6 +995,14 @@ const en: Messages = {
   teamRemove: "Remove",
   teamLoadFail: "Failed to load the team.",
   teamForbidden: "You cannot manage the team in this tenant.",
+  roleOwner: "Owner",
+  roleAdmin: "Admin",
+  roleMember: "Member",
+  roleAgent: "Agent",
+  membershipActive: "Active",
+  membershipInvited: "Invited",
+  membershipSuspended: "Suspended",
+  membershipRevoked: "Revoked",
   billingTitle: "Subscription",
   billingLede: "Available plans and the active tenant subscription.",
   billingCurrent: "Current plan",
@@ -962,7 +1054,7 @@ const en: Messages = {
   workflowsNotifyOk: "Notification enqueued ({template}) — see Notifications.",
   notificationsTitle: "Notifications",
   notificationsLede:
-    "Real outbox: ticket SLA, automation runs, and manual enqueue. Rabbit when available.",
+    "User chat (push `chat_dm`) + manual outbox. Rabbit when available.",
   ticketsKbSearch: "Search knowledge",
   ticketsKbSearching: "Searching…",
   ticketsKbEmpty: "Nothing in the base for this ticket — index under Knowledge.",
@@ -979,6 +1071,22 @@ const en: Messages = {
   notificationsOutbox: "Recent outbox",
   notificationsEmpty: "Outbox empty.",
   notificationsLoadFail: "Failed to load outbox.",
+  chatTitle: "User chat",
+  chatLede:
+    "Message another tenant member: stores the thread and enqueues push `chat_dm` in the outbox (real Notification test).",
+  chatNeedPeer:
+    "Invite another member under Team (active) to chat — solo demo has no peer.",
+  chatPeer: "To",
+  chatMessage: "Message",
+  chatPlaceholder: "Write a message…",
+  chatSend: "Send + notify",
+  chatSending: "Sending…",
+  chatSendOk: "Message ok · outbox {id} · {status}",
+  chatSendFail: "Failed to send chat.",
+  chatLoadFail: "Failed to load the thread.",
+  chatEmpty: "No messages yet — send the first one.",
+  chatYou: "You",
+  chatThem: "Them",
   accountTitle: "Account",
   accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
   accountScopeNote:
@@ -1001,7 +1109,7 @@ const en: Messages = {
   servicesBadge: "SSO diagnostics",
   servicesTitle: "Diagnostics",
   servicesLede:
-    "Authenticated health samples for satellites (owner/admin). Switch tenant in the topbar and refresh.",
+    "Satellite health/SSO. Each card opens the product screen when one exists — Diagnostics does not replace real usage.",
   servicesRefresh: "Test again",
   servicesProbing: "Testing…",
   servicesHealth: "Health",
@@ -1011,6 +1119,24 @@ const en: Messages = {
   servicesSampleOk: "ok",
   servicesSampleFail: "fail",
   servicesSampleSkip: "no sample",
+  servicesOpenProduct: "Open product",
+  aiTitle: "AI assist",
+  aiLede:
+    "AI Gateway: registry prompts and stub completion with Knowledge citations. Also used in Tickets → suggest reply.",
+  aiForbidden: "Only owners/admins can use the assistant in this tenant.",
+  aiPrompts: "Registered prompts",
+  aiPromptsEmpty: "No prompts in the registry.",
+  aiTry: "Try a completion",
+  aiPromptId: "Prompt",
+  aiPromptBody: "Context / question",
+  aiPromptPlaceholder: "e.g. overdue boleto, customer locked out…",
+  aiRun: "Generate",
+  aiRunning: "Generating…",
+  aiAnswer: "Answer",
+  aiProvider: "Provider",
+  aiNoCitations: "No citations in the base — index under Knowledge.",
+  aiLoadFail: "Failed to load prompts.",
+  aiRunFail: "Failed to run completion.",
 };
 
 const es: Messages = {
@@ -1060,10 +1186,11 @@ const es: Messages = {
   navAccounts: "Cuentas",
   navTickets: "Tickets",
   navTeam: "Equipo",
-  navBilling: "Suscripción",
-  navKnowledge: "Conocimiento",
-  navWorkflows: "Automatizaciones",
-  navNotifications: "Notificaciones",
+  navBilling: "Plan",
+  navKnowledge: "Base",
+  navWorkflows: "Flujos",
+  navNotifications: "Alertas",
+  navAi: "IA",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
   leave: "Salir",
@@ -1084,7 +1211,7 @@ const es: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "Ingresos, salud de cuentas y actividad del tenant activo. Cambia la organización en la topbar para ver otro portafolio.",
+    "KPIs del servicio Analytics para el tenant activo. Cambia la organización en la topbar para ver otro portafolio.",
   personaHqBadge: "HQ · master",
   personaHqLede:
     "Estás en Nexus Demo (operador master): CRM completo, equipo con contraseña, billing, diagnóstico y sugerencia IA (stub).",
@@ -1248,7 +1375,7 @@ const es: Messages = {
   ticketsPresenceOffline: "Reverb ausente / offline",
   ticketsPresenceCount: "{count} en la room",
   teamTitle: "Equipo",
-  teamLede: "Memberships de este entorno. Owner y admin invitan y cambian roles.",
+  teamLede: "Miembros de este entorno. Dueño y admin invitan y cambian roles.",
   teamInvite: "Invitar",
   teamInviting: "Invitando…",
   teamEmail: "Email",
@@ -1257,6 +1384,14 @@ const es: Messages = {
   teamRemove: "Quitar",
   teamLoadFail: "Error al cargar el equipo.",
   teamForbidden: "Sin permiso para gestionar el equipo en este tenant.",
+  roleOwner: "Dueño",
+  roleAdmin: "Admin",
+  roleMember: "Miembro",
+  roleAgent: "Agente",
+  membershipActive: "Activo",
+  membershipInvited: "Invitado",
+  membershipSuspended: "Suspendido",
+  membershipRevoked: "Revocado",
   billingTitle: "Suscripción",
   billingLede: "Planes disponibles y suscripción del tenant activo.",
   billingCurrent: "Plan actual",
@@ -1308,7 +1443,7 @@ const es: Messages = {
   workflowsNotifyOk: "Notificación encolada ({template}) — ver Notificaciones.",
   notificationsTitle: "Notificaciones",
   notificationsLede:
-    "Outbox real: SLA de ticket, ejecución de automatización y envío manual. Rabbit si está disponible.",
+    "Chat entre miembros (push `chat_dm`) + outbox manual. Rabbit si está disponible.",
   ticketsKbSearch: "Buscar en la base",
   ticketsKbSearching: "Buscando…",
   ticketsKbEmpty: "Nada en la base para este ticket — indexa en Conocimiento.",
@@ -1325,6 +1460,22 @@ const es: Messages = {
   notificationsOutbox: "Outbox reciente",
   notificationsEmpty: "Outbox vacío.",
   notificationsLoadFail: "Error al cargar outbox.",
+  chatTitle: "Chat entre usuarios",
+  chatLede:
+    "Envía mensaje a otro miembro del tenant: guarda el hilo y encola push `chat_dm` en el outbox (prueba real de Notification).",
+  chatNeedPeer:
+    "Invita a otro miembro en Equipo (activo) para chatear — el demo solo no tiene peer.",
+  chatPeer: "Para",
+  chatMessage: "Mensaje",
+  chatPlaceholder: "Escribe el mensaje…",
+  chatSend: "Enviar + notificar",
+  chatSending: "Enviando…",
+  chatSendOk: "Mensaje ok · outbox {id} · {status}",
+  chatSendFail: "Error al enviar chat.",
+  chatLoadFail: "Error al cargar el hilo.",
+  chatEmpty: "Aún no hay mensajes — envía el primero.",
+  chatYou: "Tú",
+  chatThem: "Ellos",
   accountTitle: "Cuenta",
   accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
   accountScopeNote:
@@ -1347,7 +1498,7 @@ const es: Messages = {
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
   servicesLede:
-    "Health y muestra autenticada de satélites (owner/admin). Cambia el tenant en la topbar y actualiza.",
+    "Health/SSO de satélites. Cada tarjeta abre la pantalla de producto si existe — Diagnóstico no sustituye el uso real.",
   servicesRefresh: "Probar de nuevo",
   servicesProbing: "Probando…",
   servicesHealth: "Health",
@@ -1357,6 +1508,24 @@ const es: Messages = {
   servicesSampleOk: "ok",
   servicesSampleFail: "fallo",
   servicesSampleSkip: "sin muestra",
+  servicesOpenProduct: "Abrir producto",
+  aiTitle: "Asistente IA",
+  aiLede:
+    "AI Gateway: prompts del registry y completion stub con citas de Knowledge. También en Tickets → sugerir respuesta.",
+  aiForbidden: "Solo owner/admin usan el asistente en este tenant.",
+  aiPrompts: "Prompts registrados",
+  aiPromptsEmpty: "No hay prompts en el registry.",
+  aiTry: "Probar completion",
+  aiPromptId: "Prompt",
+  aiPromptBody: "Contexto / pregunta",
+  aiPromptPlaceholder: "ej.: boleto vencido, cliente sin acceso…",
+  aiRun: "Generar",
+  aiRunning: "Generando…",
+  aiAnswer: "Respuesta",
+  aiProvider: "Provider",
+  aiNoCitations: "Sin citas en la base — indexa en Base (Knowledge).",
+  aiLoadFail: "Error al cargar prompts.",
+  aiRunFail: "Error al generar completion.",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

@@ -35,6 +35,7 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     await expect(page.getByTestId("nav-workflows")).toBeVisible();
     await expect(page.getByTestId("nav-notifications")).toBeVisible();
     await expect(page.getByTestId("nav-knowledge")).toBeVisible();
+    await expect(page.getByTestId("nav-ai")).toBeVisible();
     await expect(page.getByTestId("nav-diagnostics")).toBeVisible();
 
     const tenant = page.getByTestId("tenant-switch");
@@ -61,6 +62,7 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     await expect(page.getByTestId("nav-workflows")).toHaveCount(0);
     await expect(page.getByTestId("nav-notifications")).toHaveCount(0);
     await expect(page.getByTestId("nav-diagnostics")).toHaveCount(0);
+    await expect(page.getByTestId("nav-ai")).toHaveCount(0);
     await expect(page.getByTestId("nav-tickets")).toBeVisible();
     await expect(page.getByTestId("nav-accounts")).toBeVisible();
     await expect(page.getByTestId("nav-knowledge")).toBeVisible();

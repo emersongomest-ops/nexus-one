@@ -1106,15 +1106,23 @@ a {
   top: 0;
   z-index: 200;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
-  padding: 0.85rem clamp(1.1rem, 3.5vw, 2rem);
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 0.7rem clamp(1.1rem, 3.5vw, 2rem) 0.45rem;
   border-bottom: 1px solid var(--nx-line);
   background: color-mix(in oklab, var(--nx-topbar-bg) 88%, transparent);
   backdrop-filter: blur(12px);
   overflow: visible;
+}
+
+.nx-topbar-chrome {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
 .nx-topbar-actions {
@@ -1123,6 +1131,7 @@ a {
   gap: 0.65rem;
   flex-wrap: wrap;
   overflow: visible;
+  margin-left: auto;
 }
 
 .nx-topbar-actions .nx-btn-ghost {
@@ -1135,16 +1144,19 @@ a {
   align-items: center;
 }
 
+/* legacy alias — chrome replaces left+nav side-by-side */
 .nx-topbar-left {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  flex-wrap: wrap;
+  display: contents;
 }
 
 .nx-nav {
-  display: inline-flex;
-  gap: 0.15rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.05rem 0.1rem;
+  width: 100%;
+  min-width: 0;
+  padding-bottom: 0.15rem;
 }
 
 .nx-nav__item {
@@ -1152,12 +1164,14 @@ a {
   background: transparent;
   color: var(--nx-mute);
   font-family: var(--font-sora), system-ui, sans-serif;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  padding: 0.4rem 0.65rem;
+  padding: 0.35rem 0.5rem;
   cursor: pointer;
   border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 .nx-nav__item[data-active="true"] {
@@ -1334,23 +1348,25 @@ a {
   }
 
   .nx-topbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 0.75rem;
-    padding: 0.75rem 0.9rem;
+    gap: 0.55rem;
+    padding: 0.75rem 0.9rem 0.5rem;
   }
 
-  .nx-topbar-left {
+  .nx-topbar-chrome {
     width: 100%;
-    justify-content: space-between;
     gap: 0.65rem;
   }
 
   .nx-topbar-actions {
     width: 100%;
+    margin-left: 0;
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.55rem;
+  }
+
+  .nx-nav {
+    width: 100%;
   }
 
   .nx-topbar-actions .nx-prefs {
@@ -2695,10 +2711,6 @@ a {
   font-size: 0.82rem;
   font-weight: 650;
   color: var(--nx-mute);
-}
-
-.nx-nav {
-  flex-wrap: wrap;
 }
 
 /* Workspace dialogs (Contas / Tickets / Equipe) — alinhados ao LegalDocModal */

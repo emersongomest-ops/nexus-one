@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import { getAccessToken, getTenantId } from "@/lib/session";
-import { SATELLITE_PROBES, newCorrelationId } from "@/lib/services";
+import { SATELLITE_PROBES, SATELLITE_PRODUCT_TAB, newCorrelationId, type WorkspaceProductTab } from "@/lib/services";
 
 type ProbeResult = {
   healthOk: boolean | null;
@@ -23,7 +23,13 @@ const idle: ProbeResult = {
   error: null,
 };
 
-export function ServicesHubPanel({ tenantId }: { tenantId: string | null }) {
+export function ServicesHubPanel({
+  tenantId,
+  onOpenProduct,
+}: {
+  tenantId: string | null;
+  onOpenProduct?: (tab: WorkspaceProductTab) => void;
+}) {
   const { t } = usePrefs();
   const [results, setResults] = useState<Record<string, ProbeResult>>({});
   const [running, setRunning] = useState(false);
@@ -180,6 +186,20 @@ export function ServicesHubPanel({ tenantId }: { tenantId: string | null }) {
               {row.error ? (
                 <p className="nx-services__error">{row.error}</p>
               ) : null}
+              {(() => {
+                const product = SATELLITE_PRODUCT_TAB[probe.id];
+                if (!product || !onOpenProduct) return null;
+                return (
+                  <button
+                    type="button"
+                    className="nx-btn nx-btn-ghost"
+                    data-testid={`service-open-${probe.id}`}
+                    onClick={() => onOpenProduct(product)}
+                  >
+                    {t.servicesOpenProduct}
+                  </button>
+                );
+              })()}
             </li>
           );
         })}

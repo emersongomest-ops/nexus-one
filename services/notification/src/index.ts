@@ -1,5 +1,7 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
+import { z } from 'zod';
+import { ChatStore } from './chat.js';
 import { OutboxStore } from './outbox.js';
 import { RabbitBus, type NotificationMessage } from './rabbit.js';
 
@@ -12,16 +14,37 @@ const allowTestEndpoints =
 
 const ALLOWED_CHANNELS = new Set(['email', 'sms', 'push']);
 
+const chatBody = z.object({
+  to_user_id: z.union([z.string().trim().min(1).max(64), z.number().int().positive()]),
+  body: z.string().trim().min(1).max(2000),
+});
+
 const store = new OutboxStore(databasePath);
+const chat = new ChatStore(store.db);
 const bus = new RabbitBus(rabbitUrl);
 const metrics = {
   enqueued: 0,
   published: 0,
   delivered: 0,
   publish_errors: 0,
+  chat_sent: 0,
 };
 
 const app = Fastify({ logger: true });
+
+function requireActor(request: {
+  headers: Record<string, unknown>;
+}): { tenantId: string; userId: string } | { error: string; code: string } {
+  const tenantId = String(request.headers['x-tenant-id'] ?? '').trim();
+  const userId = String(request.headers['x-user-id'] ?? '').trim();
+  if (!tenantId || !userId) {
+    return {
+      error: 'X-Tenant-Id and X-User-Id are required.',
+      code: 'ACTOR_REQUIRED',
+    };
+  }
+  return { tenantId, userId };
+}
 
 app.addHook('onRequest', async (req, reply) => {
   const incoming =
@@ -124,6 +147,91 @@ app.get('/api/v1/notifications/outbox', async (request, reply) => {
   });
 });
 
+/**
+ * Chat entre membros do tenant — persiste thread e enfileira push `chat_dm`
+ * no outbox (prova real do Notification).
+ */
+app.post('/api/v1/chat/messages', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const parsed = chatBody.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.status(422).send({
+      message: 'Invalid chat payload (to_user_id + body 1–2000).',
+      error: 'VALIDATION_ERROR',
+      details: parsed.error.flatten(),
+    });
+  }
+  const toUserId = String(parsed.data.to_user_id);
+  if (toUserId === actor.userId) {
+    return reply.status(422).send({
+      message: 'Cannot chat with yourself.',
+      error: 'SELF_CHAT',
+    });
+  }
+
+  const correlationId =
+    (request as { correlationId?: string }).correlationId ?? randomUUID();
+  const preview = parsed.data.body.slice(0, 80).replace(/\s+/g, ' ');
+  const outbox = store.insertPending({
+    channel: 'push',
+    template: `chat_dm:${actor.userId}->${toUserId}:${preview}`,
+    correlationId,
+    idempotencyKey: null,
+  });
+  metrics.enqueued += 1;
+
+  const message = chat.insert({
+    tenantId: actor.tenantId,
+    fromUserId: actor.userId,
+    toUserId,
+    body: parsed.data.body,
+    outboxId: outbox.id,
+  });
+  metrics.chat_sent += 1;
+
+  return reply.status(201).send({
+    message,
+    notification: {
+      id: outbox.id,
+      channel: outbox.channel,
+      template: outbox.template,
+      status: outbox.status,
+    },
+  });
+});
+
+app.get('/api/v1/chat/messages', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const peer = String((request.query as { peer_user_id?: string }).peer_user_id ?? '').trim();
+  if (!peer) {
+    return reply.status(422).send({
+      message: 'peer_user_id is required.',
+      error: 'VALIDATION_ERROR',
+    });
+  }
+  if (peer === actor.userId) {
+    return reply.status(422).send({
+      message: 'Cannot chat with yourself.',
+      error: 'SELF_CHAT',
+    });
+  }
+  const data = chat.listThread({
+    tenantId: actor.tenantId,
+    userId: actor.userId,
+    peerUserId: peer,
+  });
+  return reply.send({
+    peer_user_id: peer,
+    data,
+  });
+});
+
 if (allowTestEndpoints) {
   app.get('/api/v1/notifications/delivered/:outboxId', async (request, reply) => {
     const { outboxId } = request.params as { outboxId: string };
@@ -173,7 +281,6 @@ async function startConsumer(): Promise<void> {
   if (!rabbitUrl) return;
   await bus.connect();
   await bus.consume(async (msg) => {
-    // sink log — sem SMTP no portfólio
     app.log.info(
       {
         outbox_id: msg.outbox_id,

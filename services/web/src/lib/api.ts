@@ -726,6 +726,12 @@ export type AiCitation = {
   excerpt?: string;
 };
 
+export type AiPromptMeta = {
+  id: string;
+  version: string;
+  description: string;
+};
+
 export type AiCompletion = {
   answer: string;
   provider: string;
@@ -734,10 +740,25 @@ export type AiCompletion = {
   citations_source?: string;
 };
 
-export async function suggestTicketReply(
-  prompt: string,
-  locale?: string,
-): Promise<AiCompletion> {
+export async function fetchAiPrompts(): Promise<AiPromptMeta[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/ai/prompts', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: AiPromptMeta[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
+}
+
+export async function completeAi(input: {
+  prompt: string;
+  promptId?: string;
+  locale?: string;
+}): Promise<AiCompletion> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/ai/completions', {
     method: 'POST',
@@ -746,9 +767,9 @@ export async function suggestTicketReply(
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      prompt,
-      prompt_id: 'nx.tickets.suggest_reply',
-      locale: locale ?? 'pt-BR',
+      prompt: input.prompt,
+      prompt_id: input.promptId ?? 'nx.generic.assist',
+      locale: input.locale ?? 'pt-BR',
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & AiCompletion;
@@ -756,6 +777,17 @@ export async function suggestTicketReply(
     throw new ApiError(res.status, body);
   }
   return body;
+}
+
+export async function suggestTicketReply(
+  prompt: string,
+  locale?: string,
+): Promise<AiCompletion> {
+  return completeAi({
+    prompt,
+    promptId: 'nx.tickets.suggest_reply',
+    locale,
+  });
 }
 
 export type DemoTicketSeed = {
@@ -1050,6 +1082,71 @@ export async function enqueueNotification(input: {
     status: body.status ?? 'pending',
     channel: body.channel ?? 'email',
     template: body.template ?? 'generic',
+  };
+}
+
+export type ChatMessage = {
+  id: string;
+  tenant_id: string;
+  from_user_id: string;
+  to_user_id: string;
+  body: string;
+  outbox_id: string | null;
+  created_at: number;
+};
+
+export async function fetchChatMessages(peerUserId: number | string): Promise<{
+  peer_user_id: string;
+  data: ChatMessage[];
+}> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/chat', window.location.origin);
+  url.searchParams.set('peer_user_id', String(peerUserId));
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    peer_user_id?: string;
+    data?: ChatMessage[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    peer_user_id: body.peer_user_id ?? String(peerUserId),
+    data: body.data ?? [],
+  };
+}
+
+export async function sendChatMessage(input: {
+  toUserId: number | string;
+  body: string;
+}): Promise<{ message: ChatMessage; notification: { id: string; status: string } }> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/chat', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      to_user_id: input.toUserId,
+      body: input.body,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    message?: ChatMessage;
+    notification?: { id?: string; status?: string };
+  };
+  if (!res.ok || !body.message) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    message: body.message,
+    notification: {
+      id: body.notification?.id ?? '',
+      status: body.notification?.status ?? 'pending',
+    },
   };
 }
 

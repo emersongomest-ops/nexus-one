@@ -15,6 +15,52 @@ import {
 
 const ROLES = ["owner", "admin", "member", "agent"] as const;
 
+function roleLabel(
+  role: string,
+  t: {
+    roleOwner: string;
+    roleAdmin: string;
+    roleMember: string;
+    roleAgent: string;
+  },
+): string {
+  switch (role) {
+    case "owner":
+      return t.roleOwner;
+    case "admin":
+      return t.roleAdmin;
+    case "member":
+      return t.roleMember;
+    case "agent":
+      return t.roleAgent;
+    default:
+      return role;
+  }
+}
+
+function statusLabel(
+  status: string,
+  t: {
+    membershipActive: string;
+    membershipInvited: string;
+    membershipSuspended: string;
+    membershipRevoked: string;
+  },
+): string {
+  switch (status) {
+    case "active":
+      return t.membershipActive;
+    case "invited":
+      return t.membershipInvited;
+    case "suspended":
+      return t.membershipSuspended;
+    case "revoked":
+      return t.membershipRevoked;
+    default:
+      return status;
+  }
+}
+
 export function TeamPanel() {
   const { t } = usePrefs();
   const [rows, setRows] = useState<MembershipRow[]>([]);
@@ -150,15 +196,15 @@ export function TeamPanel() {
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
-                            {r}
+                            {roleLabel(r, t)}
                           </option>
                         ))}
                       </select>
                     ) : (
-                      row.role
+                      roleLabel(row.role, t)
                     )}
                   </td>
-                  <td>{row.status}</td>
+                  <td>{statusLabel(row.status, t)}</td>
                   <td>
                     {manage ? (
                       <button
@@ -217,7 +263,7 @@ export function TeamPanel() {
               >
                 {ROLES.map((r) => (
                   <option key={r} value={r}>
-                    {r}
+                    {roleLabel(r, t)}
                   </option>
                 ))}
               </select>

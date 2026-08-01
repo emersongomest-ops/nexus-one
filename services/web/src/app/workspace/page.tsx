@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AccountsPanel } from "@/components/AccountsPanel";
+import { AiAssistPanel } from "@/components/AiAssistPanel";
 import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
 import { DashboardPanel } from "@/components/DashboardPanel";
@@ -17,7 +18,14 @@ import { TeamPanel } from "@/components/TeamPanel";
 import { TicketsPanel } from "@/components/TicketsPanel";
 import { WorkflowsPanel } from "@/components/WorkflowsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
-import { ApiError, canManageTenant, fetchMe, logout, type TenantSummary } from "@/lib/api";
+import {
+  ApiError,
+  canManageTenant,
+  canUseAiAssist,
+  fetchMe,
+  logout,
+  type TenantSummary,
+} from "@/lib/api";
 import { createEchoClient, tenantChannel } from "@/lib/echo";
 import {
   clearSession,
@@ -36,6 +44,7 @@ type Tab =
   | "billing"
   | "workflows"
   | "notifications"
+  | "ai"
   | "account"
   | "diagnostics";
 
@@ -145,7 +154,8 @@ export default function WorkspacePage() {
         tab === "team" ||
         tab === "billing" ||
         tab === "workflows" ||
-        tab === "notifications") &&
+        tab === "notifications" ||
+        tab === "ai") &&
       !canManageTenant(role)
     ) {
       setTab("dashboard");
@@ -153,6 +163,7 @@ export default function WorkspacePage() {
   }, [tab, role]);
 
   const showAdmin = canManageTenant(role);
+  const showAi = canUseAiAssist(role);
 
   return (
     <div className="nx-shell nx-fade">
@@ -162,72 +173,73 @@ export default function WorkspacePage() {
         <BrandMesh className="nx-shell__mesh" />
       </div>
       <header className="nx-topbar">
-        <div className="nx-topbar-left">
+        <div className="nx-topbar-chrome">
           <p className="nx-topbar-brand">
             <span className="nx-topbar-brand__mark" aria-hidden />
             Nexus <span>One</span>
           </p>
-          <nav className="nx-nav" aria-label="Workspace">
-            {(
-              [
-                ["dashboard", t.navDashboard],
-                ["accounts", t.navAccounts],
-                ["tickets", t.navTickets],
-                ["knowledge", t.navKnowledge],
-                ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
-                ...(showAdmin ? ([["billing", t.navBilling]] as const) : []),
-                ...(showAdmin ? ([["workflows", t.navWorkflows]] as const) : []),
-                ...(showAdmin
-                  ? ([["notifications", t.navNotifications]] as const)
-                  : []),
-                ["account", t.navAccount],
-                ...(showAdmin
-                  ? ([["diagnostics", t.navDiagnostics]] as const)
-                  : []),
-              ] as const
-            ).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                className="nx-nav__item"
-                data-active={tab === id}
-                data-testid={`nav-${id}`}
-                onClick={() => setTab(id)}
-              >
-                {label}
-              </button>
-            ))}
-          </nav>
+          <div className="nx-topbar-actions">
+            <PrefsControls compact />
+            {tenants.length > 0 ? (
+              <label className="nx-tenant-switch nx-tenant-switch--bar">
+                <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
+                <select
+                  className="nx-select"
+                  value={tenantId ?? ""}
+                  aria-label={t.tenantSwitchHint}
+                  data-testid="tenant-switch"
+                  onChange={(e) => switchTenant(e.target.value)}
+                >
+                  {tenants.map((row) => (
+                    <option key={row.id} value={row.id}>
+                      {row.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              onClick={() => startTransition(() => leave())}
+              disabled={pending}
+            >
+              {t.leave}
+            </button>
+          </div>
         </div>
-        <div className="nx-topbar-actions">
-          <PrefsControls compact />
-          {tenants.length > 0 ? (
-            <label className="nx-tenant-switch nx-tenant-switch--bar">
-              <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
-              <select
-                className="nx-select"
-                value={tenantId ?? ""}
-                aria-label={t.tenantSwitchHint}
-                data-testid="tenant-switch"
-                onChange={(e) => switchTenant(e.target.value)}
-              >
-                {tenants.map((row) => (
-                  <option key={row.id} value={row.id}>
-                    {row.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
-          <button
-            type="button"
-            className="nx-btn nx-btn-ghost"
-            onClick={() => startTransition(() => leave())}
-            disabled={pending}
-          >
-            {t.leave}
-          </button>
-        </div>
+        <nav className="nx-nav" aria-label="Workspace">
+          {(
+            [
+              ["dashboard", t.navDashboard],
+              ["accounts", t.navAccounts],
+              ["tickets", t.navTickets],
+              ["knowledge", t.navKnowledge],
+              ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
+              ...(showAdmin ? ([["billing", t.navBilling]] as const) : []),
+              ...(showAdmin ? ([["workflows", t.navWorkflows]] as const) : []),
+              ...(showAdmin
+                ? ([["notifications", t.navNotifications]] as const)
+                : []),
+              ...(showAi ? ([["ai", t.navAi]] as const) : []),
+              ["account", t.navAccount],
+              ...(showAdmin
+                ? ([["diagnostics", t.navDiagnostics]] as const)
+                : []),
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className="nx-nav__item"
+              data-active={tab === id}
+              data-testid={`nav-${id}`}
+              onClick={() => setTab(id as Tab)}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
 
       <main className="nx-main nx-main--wide nx-rise" key={`${tenantId}-${reloadKey}`}>
@@ -240,10 +252,16 @@ export default function WorkspacePage() {
           {tab === "billing" ? <BillingPanel /> : null}
           {tab === "workflows" ? <WorkflowsPanel /> : null}
           {tab === "notifications" ? <NotificationsPanel /> : null}
+          {tab === "ai" ? <AiAssistPanel /> : null}
           {tab === "account" ? (
             <AccountPanel onOpenDiagnostics={() => setTab("diagnostics")} />
           ) : null}
-          {tab === "diagnostics" ? <ServicesHubPanel tenantId={tenantId} /> : null}
+          {tab === "diagnostics" ? (
+            <ServicesHubPanel
+              tenantId={tenantId}
+              onOpenProduct={(next) => setTab(next)}
+            />
+          ) : null}
         </div>
       </main>
 

@@ -25,7 +25,7 @@ export type DeliveredRow = {
 };
 
 export class OutboxStore {
-  private readonly db: Database.Database;
+  readonly db: Database.Database;
 
   constructor(databasePath: string) {
     mkdirSync(dirname(databasePath), { recursive: true });
