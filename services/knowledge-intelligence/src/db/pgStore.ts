@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { chunkText } from '../agent/chunking.js';
-import { embedTextStub } from '../agent/embeddings.js';
+import { createEmbedder, type EmbedFn } from '../agent/embedder.js';
 import {
   applyGraphBoost,
   hybridRetrieveStub,
@@ -69,12 +69,13 @@ function parseEmbedding(raw: ChunkRow['embedding']): number[] | null {
 
 export async function openPgStore(
   databaseUrl: string,
-  options?: { graph?: RelationshipGraph },
+  options?: { graph?: RelationshipGraph; embed?: EmbedFn },
 ): Promise<KnowledgeDocStore> {
   const sql = postgres(databaseUrl, { max: 10 });
   await sql.unsafe(DDL);
   await sql.unsafe(MIGRATE);
   const graph = options?.graph ?? openRelationshipGraph();
+  const embed = options?.embed ?? createEmbedder({ apiKey: null });
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const doc: KnowledgeDoc = {
@@ -98,7 +99,7 @@ export async function openPgStore(
     const indexedChunks: Array<{ chunkId: string; text: string }> = [];
     for (const part of parts) {
       const chunkId = randomUUID();
-      const embedding = embedTextStub(`${doc.title} ${part.text}`);
+      const { vector: embedding } = await embed(`${doc.title} ${part.text}`);
       await sql`
         INSERT INTO knowledge_chunks
           (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding)
@@ -151,7 +152,7 @@ export async function openPgStore(
         embedding: parseEmbedding(c.embedding) ?? undefined,
       }));
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
-      const qEmb = hasEmbed ? embedTextStub(query) : undefined;
+      const qEmb = hasEmbed ? (await embed(query)).vector : undefined;
       const base = hybridRetrieveStub(indexed, query, Math.min(50, limit * 4), qEmb);
       const boosts = await graph.chunkBoosts(tenantId, query);
       const citations = applyGraphBoost(base, boosts).slice(0, Math.max(1, Math.min(50, limit)));

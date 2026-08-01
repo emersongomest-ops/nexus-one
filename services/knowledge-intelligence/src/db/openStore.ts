@@ -1,3 +1,4 @@
+import { createEmbedder, type EmbedFn } from '../agent/embedder.js';
 import { openRelationshipGraph } from '../agent/openGraph.js';
 import type { RelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
@@ -11,6 +12,12 @@ export async function openDocStore(options: {
   neo4jPassword?: string | null;
   neo4jDatabase?: string | null;
   graph?: RelationshipGraph;
+  embed?: EmbedFn;
+  openRouterApiKey?: string | null;
+  embedBaseUrl?: string;
+  embedModel?: string;
+  openRouterHttpReferer?: string | null;
+  openRouterAppTitle?: string | null;
 }): Promise<KnowledgeDocStore> {
   const graph =
     options.graph ??
@@ -20,8 +27,17 @@ export async function openDocStore(options: {
       neo4jPassword: options.neo4jPassword,
       neo4jDatabase: options.neo4jDatabase,
     });
+  const embed =
+    options.embed ??
+    createEmbedder({
+      apiKey: options.openRouterApiKey ?? null,
+      baseUrl: options.embedBaseUrl,
+      model: options.embedModel,
+      httpReferer: options.openRouterHttpReferer,
+      appTitle: options.openRouterAppTitle,
+    });
   if (options.databaseUrl && options.databaseUrl.startsWith('postgres')) {
-    return openPgStore(options.databaseUrl, { graph });
+    return openPgStore(options.databaseUrl, { graph, embed });
   }
-  return openMemoryStore({ graph });
+  return openMemoryStore({ graph, embed });
 }

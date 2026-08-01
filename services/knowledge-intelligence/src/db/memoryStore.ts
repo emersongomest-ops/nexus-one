@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { chunkText } from '../agent/chunking.js';
-import { embedTextStub } from '../agent/embeddings.js';
+import { createEmbedder, type EmbedFn } from '../agent/embedder.js';
 import {
   applyGraphBoost,
   hybridRetrieveStub,
@@ -13,10 +13,12 @@ import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
 
 export function openMemoryStore(options?: {
   graph?: RelationshipGraph;
+  embed?: EmbedFn;
 }): KnowledgeDocStore {
   const docs = new Map<string, KnowledgeDoc>();
   const chunks = new Map<string, KnowledgeChunk>();
   const graph = options?.graph ?? openRelationshipGraph();
+  const embed = options?.embed ?? createEmbedder({ apiKey: null });
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const id = randomUUID();
@@ -36,6 +38,7 @@ export function openMemoryStore(options?: {
     const parts = chunkText(input.body);
     const indexedChunks: Array<{ chunkId: string; text: string }> = [];
     for (const part of parts) {
+      const { vector } = await embed(`${doc.title} ${part.text}`);
       const chunk: KnowledgeChunk = {
         id: randomUUID(),
         doc_id: doc.id,
@@ -46,7 +49,7 @@ export function openMemoryStore(options?: {
         text: part.text,
         approved: doc.approved,
         expires_at: doc.expires_at,
-        embedding: embedTextStub(`${doc.title} ${part.text}`),
+        embedding: vector,
       };
       chunks.set(chunk.id, chunk);
       indexedChunks.push({ chunkId: chunk.id, text: chunk.text });
@@ -90,7 +93,7 @@ export function openMemoryStore(options?: {
           embedding: c.embedding ?? undefined,
         }));
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
-      const qEmb = hasEmbed ? embedTextStub(query) : undefined;
+      const qEmb = hasEmbed ? (await embed(query)).vector : undefined;
       const base = hybridRetrieveStub(indexed, query, Math.min(50, limit * 4), qEmb);
       const boosts = await graph.chunkBoosts(tenantId, query);
       const citations = applyGraphBoost(base, boosts).slice(0, Math.max(1, Math.min(50, limit)));

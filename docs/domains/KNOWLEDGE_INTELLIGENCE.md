@@ -9,7 +9,7 @@
 | Metadata | Aprovação, validade, permissões, classificação, tags |
 | Document versioning | Nova publicação = nova versão; índice aponta versões ativas |
 | Chunking | Particiona corpo para retrieve (O(n) no texto) |
-| Embeddings | Vetores por chunk (lab: stub; prod: provider) |
+| Embeddings | Vetores por chunk (lab: stub **ou** OpenRouter `/embeddings` com chave) |
 | Semantic / Hybrid search | Ranking lexical + semântico (+ grafo depois) |
 | Neo4j / relationship graph | Relacionamentos conceito/chunk (lab: `MemoryRelationshipGraph`; prod: Neo4j) |
 | Context builder | Monta `context_pack` citável para AIG (`POST /context`) |
@@ -44,5 +44,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** pipeline lab completo + UI + **Neo4j Bolt opt-in** (`NEO4J_URI`; senão memory graph).  
-- **Depois:** embeddings provider; PDF/DOCX nativo.
+- **Agora:** pipeline lab completo + UI + Neo4j opt-in + **embed provider** (`OPENROUTER_API_KEY` → OpenRouter; senão stub).  
+- **Depois:** PDF/DOCX/XLSX nativo + OCR (`D-KI-02`).

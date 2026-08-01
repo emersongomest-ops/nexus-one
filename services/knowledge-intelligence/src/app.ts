@@ -15,6 +15,11 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     neo4jUser: cfg.neo4jUser,
     neo4jPassword: cfg.neo4jPassword,
     neo4jDatabase: cfg.neo4jDatabase,
+    openRouterApiKey: cfg.openRouterApiKey,
+    embedBaseUrl: cfg.embedBaseUrl,
+    embedModel: cfg.embedModel,
+    openRouterHttpReferer: cfg.openRouterHttpReferer,
+    openRouterAppTitle: cfg.openRouterAppTitle,
   });
   const config: SatelliteConfig = {
     port: cfg.port,

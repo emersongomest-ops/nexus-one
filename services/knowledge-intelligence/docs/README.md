@@ -7,7 +7,8 @@
 - `POST /api/v1/knowledge/publish` (alias `documents`) — version + chunk + embed + graph
 - `GET /search` — compat lexical (deprecated)
 
-**Grafo:** `NEO4J_URI` → Bolt (`neo4j-driver`); senão memory stub.  
-Compose opcional: `docker compose --profile neo4j up -d neo4j` → `NEO4J_URI=bolt://localhost:7687`.
+**Embed:** `OPENROUTER_API_KEY` (ou `EMBED_API_KEY`) → OpenRouter `/embeddings`; senão stub 64-d (fail-open).  
+**Grafo:** `NEO4J_URI` → Bolt; senão memory.  
+Compose Neo4j: `docker compose --profile neo4j up -d neo4j`.
 
 Rooms: status de indexação em ops (roadmap).

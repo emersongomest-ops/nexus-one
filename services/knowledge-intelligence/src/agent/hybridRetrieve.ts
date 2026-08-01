@@ -83,7 +83,11 @@ export function hybridRetrieveStub(
     const lex = lexicalScore(query, `${c.title} ${c.text}`);
     let sem: number;
     if (useEmbed && queryEmbedding && c.embedding && c.embedding.length > 0) {
-      sem = Math.max(0, cosineSimilarity(queryEmbedding, c.embedding));
+      if (queryEmbedding.length === c.embedding.length) {
+        sem = Math.max(0, cosineSimilarity(queryEmbedding, c.embedding));
+      } else {
+        sem = jaccard(qTokens, tokens(c.text));
+      }
     } else {
       sem = jaccard(qTokens, tokens(c.text));
     }
