@@ -6,6 +6,20 @@ export type KnowledgeDoc = {
   approved: boolean;
   expires_at: string | null;
   created_at: string;
+  /** Document version (publish increments). */
+  version: number;
+};
+
+export type KnowledgeChunk = {
+  id: string;
+  doc_id: string;
+  tenant_id: string;
+  title: string;
+  version: number;
+  ordinal: number;
+  text: string;
+  approved: boolean;
+  expires_at: string | null;
 };
 
 export type KnowledgeHit = {
@@ -15,3 +29,8 @@ export type KnowledgeHit = {
 };
 
 export type KnowledgeBackend = 'memory' | 'postgres';
+
+export type PublishResult = {
+  doc: KnowledgeDoc;
+  chunk_count: number;
+};

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { FastifyInstance } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
 import type { KnowledgeDocStore } from './db/docStore.js';
 
@@ -10,12 +10,17 @@ const ingestBody = z.object({
   expires_at: z.string().datetime().nullable().optional(),
 });
 
+const retrieveBody = z.object({
+  query: z.string().trim().min(1).max(500),
+  limit: z.number().int().min(1).max(50).optional(),
+});
+
 export function registerKiRoutes(
   app: FastifyInstance,
   metrics: MetricsRegistry,
   store: KnowledgeDocStore,
 ): void {
-  app.post('/api/v1/knowledge/documents', async (request, reply) => {
+  async function publishHandler(request: FastifyRequest, reply: FastifyReply) {
     const parsed = ingestBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -27,7 +32,7 @@ export function registerKiRoutes(
       });
     }
 
-    const doc = await store.create({
+    const { doc, chunk_count } = await store.publish({
       tenantId: request.principal!.tenantId,
       title: parsed.data.title,
       body: parsed.data.body,
@@ -40,12 +45,45 @@ export function registerKiRoutes(
       title: doc.title,
       approved: doc.approved,
       expires_at: doc.expires_at,
+      version: doc.version,
+      chunk_count,
       indexed: true,
       backend: store.backend,
       correlation_id: request.correlationId,
     });
+  }
+
+  /** Ingestão no pipeline do agente (não CRUD de produto). */
+  app.post('/api/v1/knowledge/documents', publishHandler);
+  app.post('/api/v1/knowledge/publish', publishHandler);
+
+  /** API principal do agente — ranked citations. */
+  app.post('/api/v1/knowledge/retrieve', async (request, reply) => {
+    const parsed = retrieveBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'query required (1–500 chars).',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    const result = await store.retrieve(
+      request.principal!.tenantId,
+      parsed.data.query,
+      parsed.data.limit ?? 8,
+    );
+    metrics.incDomainOp();
+    return {
+      query: parsed.data.query,
+      mode: result.mode,
+      citations: result.citations,
+      backend: store.backend,
+      correlation_id: request.correlationId,
+    };
   });
 
+  /** Compat lexical — preferir POST /retrieve. */
   app.get<{ Querystring: { q?: string } }>('/api/v1/knowledge/search', async (request, reply) => {
     const q = (request.query.q ?? '').trim().toLowerCase();
     if (!q || q.length > 200) {
@@ -62,6 +100,8 @@ export function registerKiRoutes(
       query: q,
       backend: store.backend,
       data: hits,
+      deprecated: true,
+      prefer: 'POST /api/v1/knowledge/retrieve',
       correlation_id: request.correlationId,
     };
   });

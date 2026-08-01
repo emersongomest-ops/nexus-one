@@ -37,3 +37,4 @@
 | 2026-08-01 | AI provider | OpenRouter via `OPENROUTER_API_KEY` no .env; fallback stub sem chave | ADR-NX-005 |
 | 2026-08-01 | Conversation State | Histórico IA no AI Gateway (SQLite); UI deixa de usar localStorage como fonte da verdade | ADR-NX-005 / D-AIG-02 |
 | 2026-08-01 | AI streaming | SSE HTTP `completions/stream`; Reverb rooms residual | ADR-NX-005 / D-AIG-03 |
+| 2026-08-01 | DOM-KI | Knowledge Base = **agente** (retrieve/citations), não CRUD; ADR-NX-009 | ADR-NX-009 / D-KI-01 |
