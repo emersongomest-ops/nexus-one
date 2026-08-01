@@ -20,7 +20,10 @@ export type KnowledgeDocStore = {
     tenantId: string,
     query: string,
     limit?: number,
-  ): Promise<{ citations: Citation[]; mode: 'hybrid_stub' | 'hybrid_embed_stub' }>;
+  ): Promise<{
+    citations: Citation[];
+    mode: 'hybrid_stub' | 'hybrid_embed_stub' | 'hybrid_embed_graph_stub';
+  }>;
   clearForTests?(): Promise<void>;
   close(): Promise<void>;
 };

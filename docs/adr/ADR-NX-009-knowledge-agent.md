@@ -14,12 +14,12 @@ Tratar a Knowledge Base como CRUD de documentos induz UI e APIs erradas (list/ed
 2. **Publish ≠ CRUD.** `POST /api/v1/knowledge/documents` (e alias `.../publish`) = ingestão no pipeline (versionamento + chunking + indexação). Não é o produto “gerenciar tabela”.  
 3. **GET `/search`** = compatibilidade lexical; consumidores novos usam `retrieve`.  
 4. **Fronteiras:** DB próprio do KI; AIG e Web falam só por API/eventos (ADR-NX-008). Sem JOIN SQL cross-service.  
-5. **Roadmap técnico (ordem):** chunking+version+retrieve stub → **embeddings stub (lab)** → embeddings provider / hybrid real → Neo4j relationship graph → context builder/memory de consulta.  
+5. **Roadmap técnico (ordem):** chunking+version+retrieve stub → embeddings stub → **relationship graph stub (lab)** → Neo4j Bolt / embeddings provider → context builder/memory de consulta.  
 6. **RN-KI-001 / RN-KI-002** aplicam-se ao índice ativo e ao retrieve (aprovado, não expirado, authz/classificação).
 
 ## Consequências
 
 - UI deve evoluir para “perguntar / citar / explicar”, não formulário CRUD.  
-- AIG chama `retrieve` (citations honestas).  
-- Neo4j continua fora desta fatia; contrato de citation estável; mode `hybrid_embed_stub` no lab.  
-- Débito `D-KI-01` mitigado (agente + embed stub + cosine); Neo4j / provider embedding ainda GAP.
+- AIG chama `retrieve` (citations honestas; `graph_score` opcional).  
+- Neo4j Bolt continua fora (dep + ops); contrato lab usa `MemoryRelationshipGraph`.  
+- Débito `D-KI-01` mitigado (agente + embed + grafo stub); Neo4j / provider embedding ainda GAP.

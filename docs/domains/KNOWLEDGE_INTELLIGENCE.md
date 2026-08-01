@@ -11,7 +11,7 @@
 | Chunking | Particiona corpo para retrieve (O(n) no texto) |
 | Embeddings | Vetores por chunk (lab: stub; prod: provider) |
 | Semantic / Hybrid search | Ranking lexical + semântico (+ grafo depois) |
-| Neo4j / relationship graph | Relacionamentos entre conceitos/docs (roadmap) |
+| Neo4j / relationship graph | Relacionamentos conceito/chunk (lab: `MemoryRelationshipGraph`; prod: Neo4j) |
 | Context builder | Monta contexto citável para AIG |
 | Memory | Memória de consulta / sessão (com AIG; ADR-NX-005) |
 | Ranking + Citation | Score + `chunk_id`/`doc_id`/`version` obrigatórios na resposta |
@@ -19,11 +19,11 @@
 ## Publish pipeline
 
 ```
-Publish → Version++ → Chunking → Embeddings → Index
-→ (depois) Neo4j edges → Cache → Disponível no retrieve
+Publish → Version++ → Chunking → Embeddings → Index → Graph edges
+→ Cache → Disponível no retrieve
 ```
 
-Admin publica playbook em linguagem natural → nova versão → chunk/embed → IA usa na próxima consulta **sem deploy de código**.
+Admin publica playbook em linguagem natural → nova versão → chunk/embed/grafo → IA usa na próxima consulta **sem deploy de código**.
 
 ## API (contrato agente)
 
@@ -43,5 +43,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** version + chunk + `embedTextStub` (64-d) no publish + hybrid retrieve `hybrid_embed_stub` (lexical + cosine; Jaccard se sem vetor).  
-- **Depois:** embeddings de provider, Neo4j, context builder dedicado, UI agente.
+- **Agora:** version + chunk + embed stub + relationship graph stub (`hybrid_embed_graph_stub`: lexical + cosine + boost 1-hop).  
+- **Depois:** embeddings provider, Neo4j Bolt real, context builder dedicado, UI agente.

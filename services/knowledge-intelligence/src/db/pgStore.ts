@@ -2,7 +2,12 @@ import { randomUUID } from 'node:crypto';
 import postgres from 'postgres';
 import { chunkText } from '../agent/chunking.js';
 import { embedTextStub } from '../agent/embeddings.js';
-import { hybridRetrieveStub, type IndexedChunk } from '../agent/hybridRetrieve.js';
+import {
+  applyGraphBoost,
+  hybridRetrieveStub,
+  type IndexedChunk,
+} from '../agent/hybridRetrieve.js';
+import { MemoryRelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
 
@@ -65,6 +70,7 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
   const sql = postgres(databaseUrl, { max: 10 });
   await sql.unsafe(DDL);
   await sql.unsafe(MIGRATE);
+  const graph = new MemoryRelationshipGraph();
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const doc: KnowledgeDoc = {
@@ -85,6 +91,7 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
          ${doc.approved}, ${doc.expires_at}, ${doc.created_at}, ${doc.version})
     `;
     const parts = chunkText(input.body);
+    const indexedChunks: Array<{ chunkId: string; text: string }> = [];
     for (const part of parts) {
       const chunkId = randomUUID();
       const embedding = embedTextStub(`${doc.title} ${part.text}`);
@@ -96,7 +103,14 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
            ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at},
            ${sql.json(embedding)})
       `;
+      indexedChunks.push({ chunkId, text: part.text });
     }
+    graph.indexPublish({
+      tenantId: doc.tenant_id,
+      docId: doc.id,
+      title: doc.title,
+      chunks: indexedChunks,
+    });
     return { doc, chunk_count: parts.length };
   }
 
@@ -134,18 +148,22 @@ export async function openPgStore(databaseUrl: string): Promise<KnowledgeDocStor
       }));
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
       const qEmb = hasEmbed ? embedTextStub(query) : undefined;
-      return {
-        citations: hybridRetrieveStub(indexed, query, limit, qEmb),
-        mode: (hasEmbed ? 'hybrid_embed_stub' : 'hybrid_stub') as
-          | 'hybrid_embed_stub'
-          | 'hybrid_stub',
-      };
+      const base = hybridRetrieveStub(indexed, query, Math.min(50, limit * 4), qEmb);
+      const boosts = graph.chunkBoosts(tenantId, query);
+      const citations = applyGraphBoost(base, boosts).slice(0, Math.max(1, Math.min(50, limit)));
+      let mode: 'hybrid_stub' | 'hybrid_embed_stub' | 'hybrid_embed_graph_stub' = 'hybrid_stub';
+      if (hasEmbed && boosts.size > 0) mode = 'hybrid_embed_graph_stub';
+      else if (hasEmbed) mode = 'hybrid_embed_stub';
+      else if (boosts.size > 0) mode = 'hybrid_embed_graph_stub';
+      return { citations, mode };
     },
     async clearForTests() {
       await sql`DELETE FROM knowledge_chunks`;
       await sql`DELETE FROM knowledge_documents`;
+      graph.clear();
     },
     async close() {
+      graph.clear();
       await sql.end({ timeout: 5 });
     },
   };

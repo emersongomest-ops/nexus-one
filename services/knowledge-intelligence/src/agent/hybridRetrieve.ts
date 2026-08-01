@@ -25,6 +25,7 @@ export type Citation = {
   score: number;
   lexical_score: number;
   semantic_stub_score: number;
+  graph_score?: number;
 };
 
 function tokens(s: string): Set<string> {
@@ -102,4 +103,24 @@ export function hybridRetrieveStub(
 
   scored.sort((a, b) => b.score - a.score);
   return scored.slice(0, Math.max(1, Math.min(50, limit)));
+}
+
+/**
+ * Mix relationship-graph boost into hybrid scores and re-sort.
+ * weight default 0.15 keeps lexical+semantic dominant.
+ */
+export function applyGraphBoost(
+  citations: Citation[],
+  boosts: Map<string, number>,
+  weight = 0.15,
+): Citation[] {
+  if (boosts.size === 0) return citations;
+  const w = Math.max(0, Math.min(0.4, weight));
+  const next = citations.map((c) => {
+    const g = boosts.get(c.chunk_id) ?? 0;
+    const score = Number((c.score * (1 - w) + g * w).toFixed(4));
+    return { ...c, score, graph_score: Number(g.toFixed(4)) };
+  });
+  next.sort((a, b) => b.score - a.score);
+  return next;
 }

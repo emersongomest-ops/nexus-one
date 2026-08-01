@@ -89,7 +89,7 @@ describe('knowledge agent retrieve (ADR-NX-009)', () => {
     });
     expect(retrieved.statusCode).toBe(200);
     const body = retrieved.json();
-    expect(body.mode).toBe('hybrid_embed_stub');
+    expect(body.mode).toBe('hybrid_embed_graph_stub');
     expect(Array.isArray(body.citations)).toBe(true);
     expect(body.citations.length).toBeGreaterThan(0);
     const top = body.citations[0];
@@ -100,6 +100,7 @@ describe('knowledge agent retrieve (ADR-NX-009)', () => {
     });
     expect(top.chunk_id).toBeTruthy();
     expect(typeof top.score).toBe('number');
+    expect(typeof top.graph_score).toBe('number');
     expect(top.excerpt.toLowerCase()).toMatch(/boleto|multa/);
   });
 
