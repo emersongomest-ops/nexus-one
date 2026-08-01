@@ -11,7 +11,7 @@ import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
   canUseAiAssist,
-  completeAi,
+  completeAiStream,
   createAiConversation,
   deleteAiConversation,
   fetchAiPrompts,
@@ -355,16 +355,64 @@ export function AiAssistPanel() {
     setDraft("");
     setPending(true);
     setError(null);
+    const assistantId = newId();
     try {
-      const completion = await completeAi({
-        prompt: text,
-        promptId: working.promptId,
-        locale,
-        conversationId: working.id,
-      });
+      const completion = await completeAiStream(
+        {
+          prompt: text,
+          promptId: working.promptId,
+          locale,
+          conversationId: working.id,
+        },
+        {
+          onMeta: (meta) => {
+            if (meta.title) {
+              setThreads((prev) =>
+                prev.map((row) =>
+                  row.id === working.id || row.id === meta.conversation_id
+                    ? { ...row, title: meta.title || row.title }
+                    : row,
+                ),
+              );
+            }
+          },
+          onToken: (token) => {
+            setThreads((prev) => {
+              const existing = prev.find(
+                (row) => row.id === working.id || row.id === active.id,
+              );
+              if (!existing) return prev;
+              const msgs = [...existing.messages];
+              const last = msgs[msgs.length - 1];
+              if (last?.role === "assistant" && last.id === assistantId) {
+                msgs[msgs.length - 1] = {
+                  ...last,
+                  content: last.content + token,
+                };
+              } else {
+                msgs.push({
+                  id: assistantId,
+                  role: "assistant",
+                  content: token,
+                  createdAt: Date.now(),
+                });
+              }
+              const next: AiThread = {
+                ...existing,
+                messages: msgs,
+                updatedAt: Date.now(),
+              };
+              return [
+                next,
+                ...prev.filter((row) => row.id !== existing.id),
+              ];
+            });
+          },
+        },
+      );
       const conversationId = completion.conversation_id ?? working.id;
       const assistantMsg: AiMessage = {
-        id: completion.id ?? newId(),
+        id: completion.id ?? assistantId,
         role: "assistant",
         content: completion.answer,
         citations: completion.citations ?? [],
@@ -637,7 +685,12 @@ export function AiAssistPanel() {
                   ) : null}
                 </li>
               ))}
-              {pending ? (
+              {pending &&
+              !(
+                active?.messages.length &&
+                active.messages[active.messages.length - 1]?.role ===
+                  "assistant"
+              ) ? (
                 <li
                   className="nx-ai-bubble"
                   data-role="assistant"

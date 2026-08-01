@@ -5,6 +5,7 @@
 ### Added
 
 - AI Gateway Conversation State (SQLite): CRUD conversas + histórico multi-turn server-side; BFF `/api/ai/conversations*`; migração one-shot do `localStorage` (D-AIG-02 / ADR-NX-005)
+- AI Gateway SSE streaming: `POST /api/v1/ai/completions/stream` + BFF + UI `completeAiStream` (D-AIG-03; Reverb rooms residual)
 
 ## [0.2.1] — 2026-07-28
 

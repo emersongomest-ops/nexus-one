@@ -13,7 +13,13 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 - APIs: `GET/POST /api/v1/ai/conversations`, `GET/PATCH/DELETE /:id`, `POST /import`.
 - `POST /api/v1/ai/completions` carrega histórico do store (fonte da verdade), persiste turn user+assistant, auto-título na 1ª mensagem.
 - UI (`AiAssistPanel`) usa BFF `/api/ai/conversations*`; migração one-shot de `localStorage` via `/import`.
-- SSE / rooms: ainda GAP (D-AIG-03).
+
+## Streaming (D-AIG-03)
+
+- `POST /api/v1/ai/completions/stream` — SSE (`meta` / `token` / `done` / `error`).
+- Stub faz chunk de palavras; OpenRouter usa `stream: true`.
+- BFF: `/api/ai/completions/stream`; UI consome via `completeAiStream`.
+- Room hint no `meta.room` = `tenant.{tenantId}.conversation.{conversationId}` — **fan-out Reverb ainda GAP**.
 
 ## Regra de ouro
 

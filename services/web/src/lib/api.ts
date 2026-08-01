@@ -789,6 +789,99 @@ export async function completeAi(input: {
   return body;
 }
 
+export type AiStreamHandlers = {
+  onMeta?: (meta: {
+    conversation_id: string;
+    title?: string;
+    room?: string;
+  }) => void;
+  onToken?: (text: string) => void;
+};
+
+/** SSE completion — falls back to non-stream completeAi on non-SSE error body. */
+export async function completeAiStream(
+  input: {
+    prompt: string;
+    promptId?: string;
+    locale?: string;
+    conversationId?: string;
+  },
+  handlers: AiStreamHandlers = {},
+): Promise<AiCompletion> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/ai/completions/stream', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      Accept: 'text/event-stream',
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      prompt: input.prompt,
+      prompt_id: input.promptId ?? 'nx.generic.assist',
+      locale: input.locale ?? 'pt-BR',
+      conversation_id: input.conversationId,
+    }),
+  });
+
+  const contentType = res.headers.get('content-type') ?? '';
+  if (!res.ok || !contentType.includes('text/event-stream') || !res.body) {
+    const body = (await parseJson(res)) as ApiErrorBody & AiCompletion;
+    if (res.ok && body.answer) return body;
+    throw new ApiError(res.status || 502, body);
+  }
+
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let donePayload: AiCompletion | null = null;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const chunks = buffer.split('\n\n');
+    buffer = chunks.pop() ?? '';
+    for (const chunk of chunks) {
+      const lines = chunk.split('\n');
+      let event = 'message';
+      const dataLines: string[] = [];
+      for (const line of lines) {
+        if (line.startsWith('event:')) event = line.slice(6).trim();
+        else if (line.startsWith('data:')) dataLines.push(line.slice(5).trim());
+      }
+      if (!dataLines.length) continue;
+      let data: Record<string, unknown>;
+      try {
+        data = JSON.parse(dataLines.join('\n')) as Record<string, unknown>;
+      } catch {
+        continue;
+      }
+      if (event === 'meta') {
+        handlers.onMeta?.({
+          conversation_id: String(data.conversation_id ?? ''),
+          title: data.title ? String(data.title) : undefined,
+          room: data.room ? String(data.room) : undefined,
+        });
+      } else if (event === 'token' && typeof data.text === 'string') {
+        handlers.onToken?.(data.text);
+      } else if (event === 'done') {
+        donePayload = data as unknown as AiCompletion;
+      } else if (event === 'error') {
+        throw new ApiError(502, data as ApiErrorBody);
+      }
+    }
+  }
+
+  if (!donePayload || typeof donePayload.answer !== 'string' || !donePayload.answer) {
+    throw new ApiError(502, {
+      message: 'Stream ended without answer.',
+      error: 'STREAM_INCOMPLETE',
+    });
+  }
+  return donePayload;
+}
+
 export type AiConversationMessage = {
   id: string;
   role: 'user' | 'assistant';

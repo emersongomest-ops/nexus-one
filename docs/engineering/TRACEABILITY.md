@@ -58,5 +58,6 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | DOM-CHAT / Notification | — | chat-presence-audiences | `58c3996` | DM + broadcast + presença + badge FAB |
 | DOM-AIG / web | — | ai-chat-panel | `3ae8611` `28efc20` | assist ChatGPT-like + search + rename |
 | RNF-NX-004 G4 | — | tech-debt-inventory | (este commit) | `docs/engineering/TECH_DEBT.md` + P3 higiene |
-| DOM-AIG / ADR-NX-005 | — | conversation-state | (este commit) | SQLite conversations + BFF + migrate localStorage |
+| DOM-AIG / ADR-NX-005 | — | conversation-state | `3086b7c` | SQLite conversations + BFF + migrate localStorage |
+| DOM-AIG / ADR-NX-005 | — | ai-sse-stream | (este commit) | SSE completions/stream; rooms Reverb residual |
 

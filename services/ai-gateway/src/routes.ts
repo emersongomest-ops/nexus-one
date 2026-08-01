@@ -9,9 +9,11 @@ import {
 } from './conversationStore.js';
 import {
   completeViaOpenRouter,
+  streamViaOpenRouter,
   OpenRouterError,
   type ChatTurn,
 } from './openrouter.js';
+import { beginSse, writeSse } from './sse.js';
 
 const PROMPT_REGISTRY = [
   {
@@ -204,6 +206,157 @@ function actor(request: {
     return null;
   }
   return { tenantId, userId: String(userId) };
+}
+
+function chunkStubAnswer(answer: string): string[] {
+  const parts = answer.split(/(\s+)/).filter((p) => p.length > 0);
+  if (parts.length === 0) return [answer];
+  return parts;
+}
+
+type PreparedCompletion = {
+  who: { tenantId: string; userId: string };
+  prompt: string;
+  promptMeta: (typeof PROMPT_REGISTRY)[number];
+  replyLocale: 'pt-BR' | 'en' | 'es';
+  conversationId: string;
+  historyForLlm: Array<{ role: 'user' | 'assistant'; content: string }>;
+  citations: Array<{ source?: string; title?: string; excerpt?: string }>;
+  citationsText: string;
+  title: string;
+};
+
+async function prepareCompletion(
+  store: ConversationStore,
+  searchKnowledge: KnowledgeSearchFn,
+  request: {
+    principal?: { tenantId: string; userId: number };
+    headers: { authorization?: string };
+    correlationId: string;
+  },
+  body: {
+    prompt: string;
+    prompt_id?: string;
+    conversation_id?: string;
+    locale?: 'pt-BR' | 'en' | 'es';
+    messages?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  },
+): Promise<
+  | { ok: true; data: PreparedCompletion }
+  | { ok: false; status: number; payload: Record<string, unknown> }
+> {
+  const who = actor(request);
+  if (!who) {
+    return {
+      ok: false,
+      status: 401,
+      payload: {
+        message: 'Authenticated principal required.',
+        error: 'UNAUTHENTICATED',
+        correlation_id: request.correlationId,
+      },
+    };
+  }
+
+  const { prompt, prompt_id, conversation_id, locale, messages } = body;
+  const promptMeta =
+    PROMPT_REGISTRY.find((p) => p.id === (prompt_id ?? 'nx.generic.assist')) ??
+    PROMPT_REGISTRY[1];
+  const replyLocale = locale ?? 'pt-BR';
+
+  const conversationOrForbidden = store.ensureOwned({
+    id: conversation_id,
+    tenantId: who.tenantId,
+    userId: who.userId,
+    promptId: promptMeta.id,
+  });
+  if (conversationOrForbidden === 'forbidden') {
+    return {
+      ok: false,
+      status: 404,
+      payload: {
+        message: 'Conversation not found.',
+        error: 'NOT_FOUND',
+        correlation_id: request.correlationId,
+      },
+    };
+  }
+  const conversation = conversationOrForbidden;
+
+  if (prompt_id && conversation.prompt_id !== promptMeta.id) {
+    store.setPromptId({
+      id: conversation.id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+      promptId: promptMeta.id,
+    });
+  }
+
+  if (messages?.length) {
+    const withoutTrailingUser =
+      messages[messages.length - 1]?.role === 'user' &&
+      messages[messages.length - 1]?.content === prompt
+        ? messages.slice(0, -1)
+        : messages;
+    store.seedMessagesIfEmpty(conversation.id, withoutTrailingUser);
+  }
+
+  let history = store.listMessages(conversation.id);
+  const last = history[history.length - 1];
+  if (!last || last.role !== 'user' || last.content !== prompt) {
+    store.appendMessage({
+      conversationId: conversation.id,
+      role: 'user',
+      content: prompt,
+    });
+    store.maybeAutoTitle({
+      id: conversation.id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+      firstUserText: prompt,
+    });
+    history = store.listMessages(conversation.id);
+  }
+
+  const citations = await searchKnowledge({
+    query: prompt,
+    tenantId: who.tenantId,
+    userId: who.userId,
+    authorization: request.headers.authorization,
+    correlationId: request.correlationId,
+  });
+
+  const citationsText = citations
+    .map(
+      (c, i) =>
+        `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
+    )
+    .join('\n');
+
+  const title =
+    store.getTitle({
+      id: conversation.id,
+      tenantId: who.tenantId,
+      userId: who.userId,
+    }) ?? conversation.title;
+
+  return {
+    ok: true,
+    data: {
+      who,
+      prompt,
+      promptMeta,
+      replyLocale,
+      conversationId: conversation.id,
+      historyForLlm: history.map((m) => ({
+        role: m.role,
+        content: m.content,
+      })),
+      citations,
+      citationsText,
+      title,
+    },
+  };
 }
 
 /** LLM via stub or OpenRouter — citations from KI when available. */
@@ -468,16 +621,8 @@ export function registerAiRoutes(
     return reply.status(204).send();
   });
 
-  app.post('/api/v1/ai/completions', async (request, reply) => {
-    const who = actor(request);
-    if (!who) {
-      return reply.status(401).send({
-        message: 'Authenticated principal required.',
-        error: 'UNAUTHENTICATED',
-        correlation_id: request.correlationId,
-      });
-    }
 
+  app.post('/api/v1/ai/completions', async (request, reply) => {
     const parsed = completionBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -488,84 +633,29 @@ export function registerAiRoutes(
       });
     }
 
-    const { prompt, prompt_id, conversation_id, locale, messages } = parsed.data;
-    const promptMeta =
-      PROMPT_REGISTRY.find((p) => p.id === (prompt_id ?? 'nx.generic.assist')) ??
-      PROMPT_REGISTRY[1];
-    const replyLocale = locale ?? 'pt-BR';
-
-    const conversationOrForbidden = store.ensureOwned({
-      id: conversation_id,
-      tenantId: who.tenantId,
-      userId: who.userId,
-      promptId: promptMeta.id,
-    });
-    if (conversationOrForbidden === 'forbidden') {
-      return reply.status(404).send({
-        message: 'Conversation not found.',
-        error: 'NOT_FOUND',
-        correlation_id: request.correlationId,
-      });
-    }
-    const conversation = conversationOrForbidden;
-
-    if (prompt_id && conversation.prompt_id !== promptMeta.id) {
-      store.setPromptId({
-        id: conversation.id,
-        tenantId: who.tenantId,
-        userId: who.userId,
-        promptId: promptMeta.id,
-      });
+    const prepared = await prepareCompletion(
+      store,
+      searchKnowledge,
+      request,
+      parsed.data,
+    );
+    if (!prepared.ok) {
+      return reply.status(prepared.status).send(prepared.payload);
     }
 
-    if (messages?.length) {
-      const withoutTrailingUser =
-        messages.length > 0 &&
-        messages[messages.length - 1]?.role === 'user' &&
-        messages[messages.length - 1]?.content === prompt
-          ? messages.slice(0, -1)
-          : messages;
-      store.seedMessagesIfEmpty(conversation.id, withoutTrailingUser);
-    }
-
-    let history = store.listMessages(conversation.id);
-    const last = history[history.length - 1];
-    if (!last || last.role !== 'user' || last.content !== prompt) {
-      store.appendMessage({
-        conversationId: conversation.id,
-        role: 'user',
-        content: prompt,
-      });
-      store.maybeAutoTitle({
-        id: conversation.id,
-        tenantId: who.tenantId,
-        userId: who.userId,
-        firstUserText: prompt,
-      });
-      history = store.listMessages(conversation.id);
-    }
+    const {
+      who,
+      prompt,
+      promptMeta,
+      replyLocale,
+      conversationId,
+      historyForLlm,
+      citations,
+      citationsText,
+      title,
+    } = prepared.data;
 
     metrics.incDomainOp();
-
-    const citations = await searchKnowledge({
-      query: prompt,
-      tenantId: who.tenantId,
-      userId: who.userId,
-      authorization: request.headers.authorization,
-      correlationId: request.correlationId,
-    });
-
-    const citationsText = citations
-      .map(
-        (c, i) =>
-          `[${i + 1}] ${c.title ?? c.source ?? 'source'}: ${c.excerpt ?? ''}`.trim(),
-      )
-      .join('\n');
-
-    const historyForLlm = history.map((m) => ({
-      role: m.role,
-      content: m.content,
-    }));
 
     let answer: string;
     let provider: string = cfg.aiProvider;
@@ -604,21 +694,14 @@ export function registerAiRoutes(
     }
 
     const assistantMsg = store.appendMessage({
-      conversationId: conversation.id,
+      conversationId,
       role: 'assistant',
       content: answer,
     });
 
-    const title =
-      store.getTitle({
-        id: conversation.id,
-        tenantId: who.tenantId,
-        userId: who.userId,
-      }) ?? conversation.title;
-
     return {
       id: assistantMsg.id,
-      conversation_id: conversation.id,
+      conversation_id: conversationId,
       provider,
       model,
       prompt_id: promptMeta.id,
@@ -638,5 +721,147 @@ export function registerAiRoutes(
       turns_received: historyForLlm.length,
       title,
     };
+  });
+
+  /**
+   * SSE streaming completion (D-AIG-03).
+   * Events: meta | token | done | error
+   * Reverb room fan-out still GAP — HTTP SSE is the lab path.
+   */
+  app.post('/api/v1/ai/completions/stream', async (request, reply) => {
+    const parsed = completionBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Invalid completion payload.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+
+    const prepared = await prepareCompletion(
+      store,
+      searchKnowledge,
+      request,
+      parsed.data,
+    );
+    if (!prepared.ok) {
+      return reply.status(prepared.status).send(prepared.payload);
+    }
+
+    const {
+      who,
+      prompt,
+      promptMeta,
+      replyLocale,
+      conversationId,
+      historyForLlm,
+      citations,
+      citationsText,
+      title,
+    } = prepared.data;
+
+    metrics.incDomainOp();
+    beginSse(reply, request.correlationId);
+    writeSse(reply, 'meta', {
+      conversation_id: conversationId,
+      title,
+      prompt_id: promptMeta.id,
+      prompt_version: promptMeta.version,
+      locale: replyLocale,
+      tenant_id: who.tenantId,
+      correlation_id: request.correlationId,
+      room: `tenant.${who.tenantId}.conversation.${conversationId}`,
+    });
+
+    let answer = '';
+    let provider: string = cfg.aiProvider;
+    let model: string =
+      cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1';
+
+    try {
+      if (cfg.aiProvider === 'openrouter') {
+        const chatMessages = buildChatMessages({
+          promptId: promptMeta.id,
+          locale: replyLocale,
+          prompt,
+          history: historyForLlm,
+          citationsText,
+        });
+        for await (const ev of streamViaOpenRouter(cfg, {
+          messages: chatMessages,
+        })) {
+          if (ev.type === 'token') {
+            answer += ev.text;
+            writeSse(reply, 'token', { text: ev.text });
+          } else if (ev.type === 'model') {
+            model = ev.model;
+            provider = 'openrouter';
+          }
+        }
+        if (!answer.trim()) {
+          writeSse(reply, 'error', {
+            message: 'OpenRouter returned empty content.',
+            error: 'OPENROUTER_EMPTY',
+            correlation_id: request.correlationId,
+          });
+          reply.raw.end();
+          return;
+        }
+      } else {
+        answer =
+          promptMeta.id === 'nx.tickets.suggest_reply'
+            ? stubTicketReply(prompt, replyLocale)
+            : stubMultiTurnAware(prompt, replyLocale, historyForLlm.length);
+        for (const part of chunkStubAnswer(answer)) {
+          writeSse(reply, 'token', { text: part });
+        }
+      }
+
+      const assistantMsg = store.appendMessage({
+        conversationId,
+        role: 'assistant',
+        content: answer,
+      });
+
+      writeSse(reply, 'done', {
+        id: assistantMsg.id,
+        conversation_id: conversationId,
+        provider,
+        model,
+        prompt_id: promptMeta.id,
+        prompt_version: promptMeta.version,
+        answer,
+        confidence:
+          provider === 'openrouter'
+            ? 0.7
+            : promptMeta.id === 'nx.tickets.suggest_reply'
+              ? 0.55
+              : 0.42,
+        citations,
+        citations_source: 'knowledge-intelligence',
+        locale: replyLocale,
+        correlation_id: request.correlationId,
+        tenant_id: who.tenantId,
+        turns_received: historyForLlm.length,
+        title,
+      });
+    } catch (err) {
+      if (err instanceof OpenRouterError) {
+        writeSse(reply, 'error', {
+          message: err.message,
+          error: err.code,
+          correlation_id: request.correlationId,
+        });
+      } else {
+        writeSse(reply, 'error', {
+          message: 'Stream failed.',
+          error: 'STREAM_ERROR',
+          correlation_id: request.correlationId,
+        });
+      }
+    }
+
+    reply.raw.end();
   });
 }

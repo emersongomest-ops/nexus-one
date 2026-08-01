@@ -392,7 +392,7 @@ export class ConversationStore {
       );
       let lastAt = base;
       for (let i = 0; i < messages.length; i++) {
-        const m = messages[i];
+        const m = messages[i]!;
         lastAt = m.created_at ?? base + i * 1000;
         insert.run({
           id: m.id?.trim() || randomUUID(),
