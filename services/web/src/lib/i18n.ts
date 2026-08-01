@@ -390,6 +390,8 @@ export type Messages = {
   aiSearch: string;
   aiSearchPlaceholder: string;
   aiSearchEmpty: string;
+  aiRename: string;
+  aiRenameHint: string;
 };
 
 const ptBR: Messages = {
@@ -813,6 +815,8 @@ const ptBR: Messages = {
   aiSearch: "Buscar conversas",
   aiSearchPlaceholder: "Buscar conversas…",
   aiSearchEmpty: "Nenhuma conversa encontrada.",
+  aiRename: "Renomear conversa",
+  aiRenameHint: "Clique duas vezes ou use o lápis para renomear",
 };
 
 const en: Messages = {
@@ -1235,6 +1239,8 @@ const en: Messages = {
   aiSearch: "Search chats",
   aiSearchPlaceholder: "Search chats…",
   aiSearchEmpty: "No chats found.",
+  aiRename: "Rename chat",
+  aiRenameHint: "Double-click or use the pencil to rename",
 };
 
 const es: Messages = {
@@ -1658,6 +1664,8 @@ const es: Messages = {
   aiSearch: "Buscar conversaciones",
   aiSearchPlaceholder: "Buscar conversaciones…",
   aiSearchEmpty: "No se encontraron conversaciones.",
+  aiRename: "Renombrar conversación",
+  aiRenameHint: "Doble clic o usa el lápiz para renombrar",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

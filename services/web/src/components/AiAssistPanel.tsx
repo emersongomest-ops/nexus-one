@@ -36,6 +36,8 @@ type AiThread = {
   promptId: string;
   messages: AiMessage[];
   updatedAt: number;
+  /** When true, auto-title from first message will not overwrite. */
+  titleManual?: boolean;
 };
 
 function storageKey(tenantId: string, userId: number): string {
@@ -73,10 +75,25 @@ function newId(): string {
   return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
+/** ChatGPT-like: first sentence / line, word-bounded truncate. */
 function titleFromPrompt(text: string): string {
   const clean = text.replace(/\s+/g, " ").trim();
-  if (clean.length <= 48) return clean || "…";
-  return `${clean.slice(0, 48)}…`;
+  if (!clean) return "";
+  const sentence = clean.split(/(?<=[.!?])\s+/)[0] ?? clean;
+  const line = sentence.split(/\n/)[0]?.trim() || sentence;
+  const max = 56;
+  if (line.length <= max) return line.replace(/[.!?]+$/, "") || line;
+  const slice = line.slice(0, max);
+  const cut = slice.lastIndexOf(" ");
+  const base = (cut > 24 ? slice.slice(0, cut) : slice).trim();
+  return `${base}…`;
+}
+
+function displayTitle(thread: AiThread, untitled: string): string {
+  if (thread.title.trim()) return thread.title.trim();
+  const firstUser = thread.messages.find((m) => m.role === "user");
+  if (firstUser) return titleFromPrompt(firstUser.content) || untitled;
+  return untitled;
 }
 
 function emptyThread(promptId: string): AiThread {
@@ -86,6 +103,7 @@ function emptyThread(promptId: string): AiThread {
     promptId,
     messages: [],
     updatedAt: Date.now(),
+    titleManual: false,
   };
 }
 
@@ -102,7 +120,10 @@ export function AiAssistPanel() {
   const [hydrated, setHydrated] = useState(false);
   const [citeOpen, setCiteOpen] = useState<Record<string, boolean>>({});
   const [search, setSearch] = useState("");
+  const [renamingId, setRenamingId] = useState<string | null>(null);
+  const [renameDraft, setRenameDraft] = useState("");
   const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const renameInputRef = useRef<HTMLInputElement | null>(null);
   const tenantId = getTenantId();
 
   const active = useMemo(
@@ -129,8 +150,18 @@ export function AiAssistPanel() {
         const tid = getTenantId() ?? me.tenant_id;
         const stored = loadThreads(tid, me.user_id);
         if (stored.length > 0) {
-          setThreads(stored);
-          setActiveId(stored[0].id);
+          const backfilled = stored.map((row) => {
+            if (row.title.trim() || row.titleManual) return row;
+            const firstUser = row.messages.find((m) => m.role === "user");
+            if (!firstUser) return row;
+            const auto = titleFromPrompt(firstUser.content);
+            return auto
+              ? { ...row, title: auto, titleManual: false }
+              : row;
+          });
+          setThreads(backfilled);
+          setActiveId(backfilled[0].id);
+          saveThreads(tid, me.user_id, backfilled);
         } else {
           const fresh = emptyThread("nx.generic.assist");
           setThreads([fresh]);
@@ -166,6 +197,12 @@ export function AiAssistPanel() {
     threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [active?.messages.length, pending, activeId]);
 
+  useEffect(() => {
+    if (!renamingId) return;
+    renameInputRef.current?.focus();
+    renameInputRef.current?.select();
+  }, [renamingId]);
+
   function startNewChat() {
     const promptId = active?.promptId ?? "nx.generic.assist";
     const fresh = emptyThread(promptId);
@@ -173,9 +210,39 @@ export function AiAssistPanel() {
     setActiveId(fresh.id);
     setDraft("");
     setError(null);
+    setRenamingId(null);
+  }
+
+  function beginRename(thread: AiThread) {
+    setRenamingId(thread.id);
+    setRenameDraft(displayTitle(thread, t.aiUntitled));
+  }
+
+  function commitRename() {
+    if (!renamingId) return;
+    const nextTitle = renameDraft.replace(/\s+/g, " ").trim();
+    persist(
+      threads.map((row) =>
+        row.id === renamingId
+          ? {
+              ...row,
+              title: nextTitle || displayTitle(row, t.aiUntitled),
+              titleManual: true,
+              updatedAt: Date.now(),
+            }
+          : row,
+      ),
+    );
+    setRenamingId(null);
+  }
+
+  function cancelRename() {
+    setRenamingId(null);
+    setRenameDraft("");
   }
 
   function deleteThread(id: string) {
+    if (renamingId === id) cancelRename();
     const next = threads.filter((row) => row.id !== id);
     if (next.length === 0) {
       const fresh = emptyThread(active?.promptId ?? "nx.generic.assist");
@@ -209,11 +276,15 @@ export function AiAssistPanel() {
       createdAt: Date.now(),
     };
     const prior = [...active.messages, userMsg];
+    const autoTitle = titleFromPrompt(text);
     const titled =
-      active.title || titleFromPrompt(text) || t.aiNewChat;
+      active.titleManual || active.title.trim()
+        ? active.title
+        : autoTitle || t.aiUntitled;
     let working: AiThread = {
       ...active,
       title: titled,
+      titleManual: Boolean(active.titleManual),
       messages: prior,
       updatedAt: Date.now(),
     };
@@ -332,27 +403,68 @@ export function AiAssistPanel() {
           ) : (
             sorted.map((row) => (
               <li key={row.id}>
-                <button
-                  type="button"
-                  className="nx-ai-side__item"
-                  data-active={row.id === activeId ? "true" : "false"}
-                  data-testid={`ai-thread-${row.id}`}
-                  onClick={() => {
-                    setActiveId(row.id);
-                    setError(null);
-                  }}
-                >
-                  <span>{row.title || t.aiUntitled}</span>
-                </button>
-                <button
-                  type="button"
-                  className="nx-ai-side__del"
-                  aria-label={t.aiDeleteChat}
-                  data-testid={`ai-delete-${row.id}`}
-                  onClick={() => deleteThread(row.id)}
-                >
-                  ×
-                </button>
+                {renamingId === row.id ? (
+                  <input
+                    ref={renameInputRef}
+                    className="nx-ai-side__rename"
+                    value={renameDraft}
+                    maxLength={80}
+                    aria-label={t.aiRename}
+                    data-testid={`ai-rename-${row.id}`}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    onBlur={() => commitRename()}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        commitRename();
+                      }
+                      if (e.key === "Escape") {
+                        e.preventDefault();
+                        cancelRename();
+                      }
+                    }}
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="nx-ai-side__item"
+                    data-active={row.id === activeId ? "true" : "false"}
+                    data-testid={`ai-thread-${row.id}`}
+                    title={t.aiRenameHint}
+                    onClick={() => {
+                      setActiveId(row.id);
+                      setError(null);
+                    }}
+                    onDoubleClick={(e) => {
+                      e.preventDefault();
+                      beginRename(row);
+                    }}
+                  >
+                    <span>{displayTitle(row, t.aiUntitled)}</span>
+                  </button>
+                )}
+                <div className="nx-ai-side__actions">
+                  {renamingId === row.id ? null : (
+                    <button
+                      type="button"
+                      className="nx-ai-side__ren"
+                      aria-label={t.aiRename}
+                      data-testid={`ai-rename-btn-${row.id}`}
+                      onClick={() => beginRename(row)}
+                    >
+                      ✎
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="nx-ai-side__del"
+                    aria-label={t.aiDeleteChat}
+                    data-testid={`ai-delete-${row.id}`}
+                    onClick={() => deleteThread(row.id)}
+                  >
+                    ×
+                  </button>
+                </div>
               </li>
             ))
           )}
@@ -361,9 +473,29 @@ export function AiAssistPanel() {
 
       <div className="nx-ai-main">
         <header className="nx-ai-main__bar">
-          <div>
+          <div className="nx-ai-main__title">
             <p className="nx-dash-badge">{t.navAi}</p>
-            <h1>{active?.title || t.aiEmptyTitle}</h1>
+            <div className="nx-ai-main__title-row">
+              <h1 data-testid="ai-title">
+                {active && renamingId === active.id
+                  ? renameDraft || t.aiEmptyTitle
+                  : active
+                    ? displayTitle(active, t.aiEmptyTitle)
+                    : t.aiEmptyTitle}
+              </h1>
+              {active ? (
+                <button
+                  type="button"
+                  className="nx-ai-main__rename-btn"
+                  aria-label={t.aiRename}
+                  title={t.aiRenameHint}
+                  data-testid="ai-rename-header-btn"
+                  onClick={() => beginRename(active)}
+                >
+                  ✎
+                </button>
+              ) : null}
+            </div>
           </div>
           <label className="nx-ai-mode">
             <span>{t.aiMode}</span>

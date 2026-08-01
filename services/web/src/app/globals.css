@@ -3522,6 +3522,68 @@ a {
   gap: 0.15rem;
 }
 
+.nx-ai-side__actions {
+  display: inline-flex;
+  align-items: center;
+}
+
+.nx-ai-side__rename {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--nx-signal);
+  border-radius: 0.45rem;
+  padding: 0.4rem 0.5rem;
+  font: inherit;
+  font-size: 0.82rem;
+  color: var(--nx-ink);
+  background: var(--nx-surface);
+}
+
+.nx-ai-side__ren {
+  border: 0;
+  background: transparent;
+  color: var(--nx-mute);
+  width: 1.6rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.nx-ai-side__ren:hover {
+  background: color-mix(in oklab, var(--nx-signal) 14%, transparent);
+  color: var(--nx-ink);
+}
+
+.nx-ai-main__title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.nx-ai-main__title-row h1 {
+  margin: 0.2rem 0 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-ai-main__rename-btn {
+  border: 0;
+  background: transparent;
+  color: var(--nx-mute);
+  cursor: pointer;
+  border-radius: 0.4rem;
+  padding: 0.2rem 0.35rem;
+  flex: 0 0 auto;
+}
+
+.nx-ai-main__rename-btn:hover {
+  background: color-mix(in oklab, var(--nx-signal) 12%, transparent);
+  color: var(--nx-ink);
+}
+
 .nx-ai-side__item {
   border: 0;
   background: transparent;
