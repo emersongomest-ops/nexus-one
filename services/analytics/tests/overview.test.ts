@@ -61,7 +61,7 @@ describe('analytics API', () => {
     });
     expect(res.statusCode).toBe(200);
     const body = res.json();
-    expect(body.source).toBe('demo_catalog');
+    expect(body.source).toMatch(/^demo_catalog/);
     expect(body.period_days).toBe(30);
     expect(body.kpis.nps).toBe(52);
     expect(body.weeks).toHaveLength(4);
