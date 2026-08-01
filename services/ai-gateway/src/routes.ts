@@ -22,11 +22,18 @@ const PROMPT_REGISTRY = [
   },
 ] as const;
 
+const chatMessageSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string().trim().min(1).max(4000),
+});
+
 const completionBody = z.object({
   prompt: z.string().trim().min(1).max(4000),
   prompt_id: z.string().trim().min(1).max(120).optional(),
   conversation_id: z.string().trim().min(1).max(120).optional(),
   locale: z.enum(['pt-BR', 'en', 'es']).optional(),
+  /** Prior turns (oldest → newest). Last user turn should match `prompt`. */
+  messages: z.array(chatMessageSchema).max(40).optional(),
 });
 
 function stubTicketReply(prompt: string, locale: 'pt-BR' | 'en' | 'es'): string {
@@ -67,6 +74,30 @@ function stubTicketReply(prompt: string, locale: 'pt-BR' | 'en' | 'es'): string 
   ].join('\n');
 }
 
+function stubMultiTurnAware(
+  prompt: string,
+  locale: 'pt-BR' | 'en' | 'es',
+  historyLen: number,
+): string {
+  const turnNote =
+    historyLen > 1
+      ? locale === 'en'
+        ? `(continuing conversation · ${historyLen} prior messages)`
+        : locale === 'es'
+          ? `(continuando la conversación · ${historyLen} mensajes previos)`
+          : `(continuando a conversa · ${historyLen} mensagens anteriores)`
+      : null;
+
+  const base =
+    locale === 'en'
+      ? `Stub reply (no external provider): ${prompt.slice(0, 200)}`
+      : locale === 'es'
+        ? `Respuesta stub (sin provider externo): ${prompt.slice(0, 200)}`
+        : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
+
+  return turnNote ? `${base}\n\n${turnNote}` : base;
+}
+
 /** Stub LLM — citations from KI when available (honest empty if none). */
 export function registerAiRoutes(
   app: FastifyInstance,
@@ -89,22 +120,20 @@ export function registerAiRoutes(
       });
     }
 
-    const { prompt, prompt_id, conversation_id, locale } = parsed.data;
+    const { prompt, prompt_id, conversation_id, locale, messages } = parsed.data;
     const promptMeta =
       PROMPT_REGISTRY.find((p) => p.id === (prompt_id ?? 'nx.generic.assist')) ??
       PROMPT_REGISTRY[1];
     const replyLocale = locale ?? 'pt-BR';
+    const history = messages ?? [];
+    const conversationId = conversation_id ?? randomUUID();
 
     metrics.incDomainOp();
 
     const answer =
       promptMeta.id === 'nx.tickets.suggest_reply'
         ? stubTicketReply(prompt, replyLocale)
-        : replyLocale === 'en'
-          ? `Stub reply (no external provider): ${prompt.slice(0, 200)}`
-          : replyLocale === 'es'
-            ? `Respuesta stub (sin provider externo): ${prompt.slice(0, 200)}`
-            : `Resposta stub (sem provider externo): ${prompt.slice(0, 200)}`;
+        : stubMultiTurnAware(prompt, replyLocale, history.length);
 
     const citations = await searchKnowledge({
       query: prompt,
@@ -116,7 +145,7 @@ export function registerAiRoutes(
 
     return {
       id: randomUUID(),
-      conversation_id: conversation_id ?? randomUUID(),
+      conversation_id: conversationId,
       provider: 'stub',
       model: 'stub-v1',
       prompt_id: promptMeta.id,
@@ -128,6 +157,7 @@ export function registerAiRoutes(
       locale: replyLocale,
       correlation_id: request.correlationId,
       tenant_id: request.principal?.tenantId,
+      turns_received: history.length,
     };
   });
 }

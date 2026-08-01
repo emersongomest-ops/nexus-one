@@ -3441,3 +3441,330 @@ a {
     height: min(68vh, 28rem);
   }
 }
+
+/* —— AI assist (ChatGPT-like shell) —— */
+.nx-ai-shell {
+  display: grid;
+  grid-template-columns: minmax(12rem, 16rem) minmax(0, 1fr);
+  gap: 0;
+  min-height: min(72vh, 40rem);
+  margin: -0.15rem;
+  border-radius: calc(var(--radius) + 2px);
+  overflow: hidden;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in oklab, var(--nx-paper) 92%, #dce8e2);
+}
+
+.nx-ai-side {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.75rem;
+  background: color-mix(in oklab, var(--nx-ink) 4%, var(--nx-surface));
+  border-right: 1px solid var(--nx-line);
+  min-height: 0;
+}
+
+.nx-ai-side__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.nx-ai-side__head strong {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nx-mute);
+}
+
+.nx-ai-side__new {
+  width: 100%;
+  justify-content: center;
+}
+
+.nx-ai-side__search {
+  display: block;
+  width: 100%;
+}
+
+.nx-ai-side__search-input {
+  width: 100%;
+  border: 1px solid var(--nx-line);
+  border-radius: 0.55rem;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--nx-ink);
+  background: var(--nx-surface);
+}
+
+.nx-ai-side__search-input:focus {
+  outline: 2px solid color-mix(in oklab, var(--nx-signal) 55%, transparent);
+  outline-offset: 1px;
+}
+
+.nx-ai-side__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.nx-ai-side__list > li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: stretch;
+  gap: 0.15rem;
+}
+
+.nx-ai-side__item {
+  border: 0;
+  background: transparent;
+  color: var(--nx-ink);
+  text-align: left;
+  padding: 0.5rem 0.55rem;
+  border-radius: 0.55rem;
+  cursor: pointer;
+  font-size: 0.82rem;
+  line-height: 1.3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-ai-side__item:hover,
+.nx-ai-side__item[data-active="true"] {
+  background: color-mix(in oklab, var(--nx-signal) 14%, transparent);
+}
+
+.nx-ai-side__del {
+  border: 0;
+  background: transparent;
+  color: var(--nx-mute);
+  width: 1.6rem;
+  border-radius: 0.45rem;
+  cursor: pointer;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.nx-ai-side__del:hover {
+  background: color-mix(in oklab, #e03131 16%, transparent);
+  color: #c92a2a;
+}
+
+.nx-ai-side__empty {
+  font-size: 0.78rem;
+  color: var(--nx-mute);
+  padding: 0.5rem;
+}
+
+.nx-ai-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: color-mix(in oklab, var(--nx-surface) 88%, transparent);
+}
+
+.nx-ai-main__bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 0.65rem;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-ai-main__bar h1 {
+  margin: 0.2rem 0 0;
+  font-size: clamp(1.05rem, 1.8vw, 1.3rem);
+}
+
+.nx-ai-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.72rem;
+  color: var(--nx-mute);
+  min-width: 11rem;
+}
+
+.nx-ai-error {
+  margin: 0.5rem 1rem 0;
+}
+
+.nx-ai-thread {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 1rem;
+  min-height: 14rem;
+}
+
+.nx-ai-empty {
+  max-width: 28rem;
+  margin: 3rem auto;
+  text-align: center;
+}
+
+.nx-ai-empty h2 {
+  margin: 0;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  letter-spacing: -0.03em;
+}
+
+.nx-ai-empty p {
+  margin: 0.55rem 0 0;
+  color: var(--nx-mute);
+  font-size: 0.9rem;
+}
+
+.nx-ai-bubbles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-width: 48rem;
+  margin-inline: auto;
+}
+
+.nx-ai-bubble {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid var(--nx-line);
+  background: var(--nx-surface);
+}
+
+.nx-ai-bubble[data-role="user"] {
+  background: color-mix(in oklab, var(--nx-signal) 12%, var(--nx-surface));
+  margin-left: clamp(1rem, 8vw, 4rem);
+}
+
+.nx-ai-bubble[data-role="assistant"] {
+  margin-right: clamp(1rem, 8vw, 4rem);
+}
+
+.nx-ai-bubble[data-pending="true"] {
+  opacity: 0.72;
+}
+
+.nx-ai-bubble__role {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--nx-mute);
+}
+
+.nx-ai-bubble__body {
+  white-space: pre-wrap;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--nx-ink);
+}
+
+.nx-ai-cites {
+  margin-top: 0.35rem;
+}
+
+.nx-ai-cites__toggle {
+  border: 0;
+  background: transparent;
+  color: var(--nx-signal-ink, var(--nx-signal));
+  font-size: 0.78rem;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.nx-ai-cites ul {
+  list-style: none;
+  margin: 0.45rem 0 0;
+  padding: 0.55rem;
+  border-radius: 0.55rem;
+  background: color-mix(in oklab, var(--nx-ink) 4%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.nx-ai-cites li strong {
+  display: block;
+  font-size: 0.8rem;
+}
+
+.nx-ai-cites li p {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: var(--nx-mute);
+}
+
+.nx-ai-composer {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.55rem;
+  align-items: end;
+  padding: 0.75rem 1rem 1rem;
+  border-top: 1px solid var(--nx-line);
+  background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
+}
+
+.nx-ai-composer__input {
+  width: 100%;
+  resize: none;
+  min-height: 2.8rem;
+  max-height: 8rem;
+  border: 1px solid var(--nx-line);
+  border-radius: 0.85rem;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  color: var(--nx-ink);
+  background: var(--nx-paper, var(--nx-surface));
+}
+
+.nx-ai-composer__input:focus {
+  outline: 2px solid color-mix(in oklab, var(--nx-signal) 55%, transparent);
+  outline-offset: 1px;
+}
+
+@media (max-width: 840px) {
+  .nx-ai-shell {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .nx-ai-side {
+    border-right: 0;
+    border-bottom: 1px solid var(--nx-line);
+    max-height: 11rem;
+  }
+
+  .nx-ai-main__bar {
+    flex-direction: column;
+  }
+
+  .nx-ai-mode {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .nx-ai-bubble[data-role="user"],
+  .nx-ai-bubble[data-role="assistant"] {
+    margin-left: 0;
+    margin-right: 0;
+  }
+}
+
+

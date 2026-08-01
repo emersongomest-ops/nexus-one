@@ -733,11 +733,16 @@ export type AiPromptMeta = {
 };
 
 export type AiCompletion = {
+  id?: string;
   answer: string;
   provider: string;
+  model?: string;
   prompt_id: string;
+  conversation_id?: string;
   citations?: AiCitation[];
   citations_source?: string;
+  confidence?: number;
+  locale?: string;
 };
 
 export async function fetchAiPrompts(): Promise<AiPromptMeta[]> {
@@ -758,6 +763,8 @@ export async function completeAi(input: {
   prompt: string;
   promptId?: string;
   locale?: string;
+  conversationId?: string;
+  messages?: Array<{ role: 'user' | 'assistant'; content: string }>;
 }): Promise<AiCompletion> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/ai/completions', {
@@ -770,6 +777,8 @@ export async function completeAi(input: {
       prompt: input.prompt,
       prompt_id: input.promptId ?? 'nx.generic.assist',
       locale: input.locale ?? 'pt-BR',
+      conversation_id: input.conversationId,
+      messages: input.messages,
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & AiCompletion;

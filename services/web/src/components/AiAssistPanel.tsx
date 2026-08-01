@@ -1,64 +1,267 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import {
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
   canUseAiAssist,
   completeAi,
   fetchAiPrompts,
+  fetchMe,
   type AiCitation,
   type AiPromptMeta,
 } from "@/lib/api";
+import { getTenantId } from "@/lib/session";
+
+type AiRole = "user" | "assistant";
+
+type AiMessage = {
+  id: string;
+  role: AiRole;
+  content: string;
+  citations?: AiCitation[];
+  createdAt: number;
+};
+
+type AiThread = {
+  id: string;
+  title: string;
+  promptId: string;
+  messages: AiMessage[];
+  updatedAt: number;
+};
+
+function storageKey(tenantId: string, userId: number): string {
+  return `nx.ai.threads.${tenantId}.${userId}`;
+}
+
+function loadThreads(tenantId: string, userId: number): AiThread[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(storageKey(tenantId, userId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as AiThread[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveThreads(tenantId: string, userId: number, threads: AiThread[]) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(
+      storageKey(tenantId, userId),
+      JSON.stringify(threads),
+    );
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+function newId(): string {
+  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
+    return crypto.randomUUID();
+  }
+  return `ai-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+}
+
+function titleFromPrompt(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= 48) return clean || "…";
+  return `${clean.slice(0, 48)}…`;
+}
+
+function emptyThread(promptId: string): AiThread {
+  return {
+    id: newId(),
+    title: "",
+    promptId,
+    messages: [],
+    updatedAt: Date.now(),
+  };
+}
 
 export function AiAssistPanel() {
   const { t, locale } = usePrefs();
   const allowed = canUseAiAssist();
+  const [userId, setUserId] = useState<number | null>(null);
   const [prompts, setPrompts] = useState<AiPromptMeta[]>([]);
-  const [promptId, setPromptId] = useState("nx.tickets.suggest_reply");
-  const [prompt, setPrompt] = useState("");
-  const [answer, setAnswer] = useState("");
-  const [citations, setCitations] = useState<AiCitation[]>([]);
-  const [provider, setProvider] = useState("");
+  const [threads, setThreads] = useState<AiThread[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
+  const [citeOpen, setCiteOpen] = useState<Record<string, boolean>>({});
+  const [search, setSearch] = useState("");
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
+  const tenantId = getTenantId();
 
-  const reload = useCallback(async () => {
+  const active = useMemo(
+    () => threads.find((row) => row.id === activeId) ?? null,
+    [threads, activeId],
+  );
+
+  const persist = useCallback(
+    (next: AiThread[]) => {
+      setThreads(next);
+      if (tenantId && userId != null) saveThreads(tenantId, userId, next);
+    },
+    [tenantId, userId],
+  );
+
+  useEffect(() => {
     if (!allowed) return;
-    try {
-      const list = await fetchAiPrompts();
-      setPrompts(list);
-      setError(null);
-      setPromptId((current) =>
-        list.length > 0 && !list.some((p) => p.id === current)
-          ? list[0].id
-          : current,
-      );
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.aiLoadFail);
-    }
+    let cancelled = false;
+    (async () => {
+      try {
+        const me = await fetchMe();
+        if (cancelled) return;
+        setUserId(me.user_id);
+        const tid = getTenantId() ?? me.tenant_id;
+        const stored = loadThreads(tid, me.user_id);
+        if (stored.length > 0) {
+          setThreads(stored);
+          setActiveId(stored[0].id);
+        } else {
+          const fresh = emptyThread("nx.generic.assist");
+          setThreads([fresh]);
+          setActiveId(fresh.id);
+        }
+      } catch {
+        const fresh = emptyThread("nx.generic.assist");
+        setThreads([fresh]);
+        setActiveId(fresh.id);
+      } finally {
+        if (!cancelled) setHydrated(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [allowed]);
+
+  useEffect(() => {
+    if (!allowed) return;
+    (async () => {
+      try {
+        const list = await fetchAiPrompts();
+        setPrompts(list);
+        setError(null);
+      } catch (err) {
+        setError(err instanceof ApiError ? err.message : t.aiLoadFail);
+      }
+    })();
   }, [allowed, t]);
 
   useEffect(() => {
-    void reload();
-  }, [reload]);
+    threadEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [active?.messages.length, pending, activeId]);
 
-  async function onRun(e: FormEvent) {
-    e.preventDefault();
-    if (!allowed || !prompt.trim()) return;
+  function startNewChat() {
+    const promptId = active?.promptId ?? "nx.generic.assist";
+    const fresh = emptyThread(promptId);
+    persist([fresh, ...threads]);
+    setActiveId(fresh.id);
+    setDraft("");
+    setError(null);
+  }
+
+  function deleteThread(id: string) {
+    const next = threads.filter((row) => row.id !== id);
+    if (next.length === 0) {
+      const fresh = emptyThread(active?.promptId ?? "nx.generic.assist");
+      persist([fresh]);
+      setActiveId(fresh.id);
+      return;
+    }
+    persist(next);
+    if (activeId === id) setActiveId(next[0].id);
+  }
+
+  function setMode(promptId: string) {
+    if (!active) return;
+    persist(
+      threads.map((row) =>
+        row.id === active.id
+          ? { ...row, promptId, updatedAt: Date.now() }
+          : row,
+      ),
+    );
+  }
+
+  async function onSend(e?: FormEvent) {
+    e?.preventDefault();
+    if (!allowed || !active || !draft.trim() || pending) return;
+    const text = draft.trim();
+    const userMsg: AiMessage = {
+      id: newId(),
+      role: "user",
+      content: text,
+      createdAt: Date.now(),
+    };
+    const prior = [...active.messages, userMsg];
+    const titled =
+      active.title || titleFromPrompt(text) || t.aiNewChat;
+    let working: AiThread = {
+      ...active,
+      title: titled,
+      messages: prior,
+      updatedAt: Date.now(),
+    };
+    const withUser = [
+      working,
+      ...threads.filter((row) => row.id !== working.id),
+    ];
+    persist(withUser);
+    setDraft("");
     setPending(true);
     setError(null);
     try {
+      const history = prior.map((m) => ({
+        role: m.role,
+        content: m.content,
+      }));
       const completion = await completeAi({
-        prompt: prompt.trim(),
-        promptId,
+        prompt: text,
+        promptId: working.promptId,
         locale,
+        conversationId: working.id,
+        messages: history,
       });
-      setAnswer(completion.answer);
-      setCitations(completion.citations ?? []);
-      setProvider(completion.provider);
+      const conversationId = completion.conversation_id ?? working.id;
+      const assistantMsg: AiMessage = {
+        id: completion.id ?? newId(),
+        role: "assistant",
+        content: completion.answer,
+        citations: completion.citations ?? [],
+        createdAt: Date.now(),
+      };
+      working = {
+        ...working,
+        id: conversationId,
+        messages: [...prior, assistantMsg],
+        updatedAt: Date.now(),
+      };
+      const next = [
+        working,
+        ...withUser.filter(
+          (row) => row.id !== active.id && row.id !== conversationId,
+        ),
+      ];
+      persist(next);
+      setActiveId(conversationId);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.aiRunFail);
+      // keep user message; allow retry
     } finally {
       setPending(false);
     }
@@ -78,120 +281,223 @@ export function AiAssistPanel() {
     );
   }
 
+  const sorted = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const list = [...threads].sort((a, b) => b.updatedAt - a.updatedAt);
+    if (!q) return list;
+    return list.filter((row) => {
+      if ((row.title || "").toLowerCase().includes(q)) return true;
+      if (row.promptId.toLowerCase().includes(q)) return true;
+      return row.messages.some((m) => m.content.toLowerCase().includes(q));
+    });
+  }, [threads, search]);
+
   return (
-    <section data-testid="ai-panel">
-      <div className="nx-dash-head">
-        <div>
-          <p className="nx-dash-badge">{t.navAi}</p>
-          <h1>{t.aiTitle}</h1>
-          <p className="nx-lede">{t.aiLede}</p>
-        </div>
-      </div>
-      {error ? (
-        <p className="nx-error" role="alert">
-          {error}
-        </p>
-      ) : null}
-
-      <h2 className="nx-account-form__title">{t.aiPrompts}</h2>
-      <ul className="nx-list" data-testid="ai-prompts">
-        {prompts.length === 0 ? (
-          <li className="nx-lede nx-lede--soft">{t.aiPromptsEmpty}</li>
-        ) : (
-          prompts.map((row) => (
-            <li key={row.id} className="nx-list__item">
-              <button
-                type="button"
-                className="nx-btn nx-btn-ghost"
-                data-active={promptId === row.id ? "true" : "false"}
-                data-testid={`ai-prompt-${row.id}`}
-                onClick={() => setPromptId(row.id)}
-              >
-                {row.id}
-              </button>
-              <p className="nx-lede nx-lede--soft">
-                v{row.version} · {row.description}
-              </p>
-            </li>
-          ))
-        )}
-      </ul>
-
-      <form
-        className="nx-account-form"
-        onSubmit={(e) => void onRun(e)}
-        data-testid="ai-run-form"
-      >
-        <h2 className="nx-account-form__title">{t.aiTry}</h2>
-        <label className="nx-field">
-          <span>{t.aiPromptId}</span>
-          <select
-            className="nx-select"
-            value={promptId}
-            onChange={(e) => setPromptId(e.target.value)}
-            data-testid="ai-prompt-select"
+    <section
+      className="nx-ai-shell"
+      data-testid="ai-panel"
+      data-hydrated={hydrated ? "true" : "false"}
+    >
+      <aside className="nx-ai-side" aria-label={t.aiConversations}>
+        <div className="nx-ai-side__head">
+          <strong>{t.aiTitle}</strong>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary nx-ai-side__new"
+            data-testid="ai-new-chat"
+            onClick={startNewChat}
           >
-            {(prompts.length > 0
-              ? prompts
-              : [{ id: promptId, version: "1", description: "" }]
-            ).map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.id}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="nx-field">
-          <span>{t.aiPromptBody}</span>
+            {t.aiNewChat}
+          </button>
+          <label className="nx-ai-side__search">
+            <span className="nx-sr-only">{t.aiSearch}</span>
+            <input
+              type="search"
+              className="nx-ai-side__search-input"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t.aiSearchPlaceholder}
+              data-testid="ai-search"
+              autoComplete="off"
+            />
+          </label>
+        </div>
+        <ul className="nx-ai-side__list">
+          {threads.length === 0 ? (
+            <li className="nx-ai-side__empty">{t.aiConversationsEmpty}</li>
+          ) : sorted.length === 0 ? (
+            <li className="nx-ai-side__empty" data-testid="ai-search-empty">
+              {t.aiSearchEmpty}
+            </li>
+          ) : (
+            sorted.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  className="nx-ai-side__item"
+                  data-active={row.id === activeId ? "true" : "false"}
+                  data-testid={`ai-thread-${row.id}`}
+                  onClick={() => {
+                    setActiveId(row.id);
+                    setError(null);
+                  }}
+                >
+                  <span>{row.title || t.aiUntitled}</span>
+                </button>
+                <button
+                  type="button"
+                  className="nx-ai-side__del"
+                  aria-label={t.aiDeleteChat}
+                  data-testid={`ai-delete-${row.id}`}
+                  onClick={() => deleteThread(row.id)}
+                >
+                  ×
+                </button>
+              </li>
+            ))
+          )}
+        </ul>
+      </aside>
+
+      <div className="nx-ai-main">
+        <header className="nx-ai-main__bar">
+          <div>
+            <p className="nx-dash-badge">{t.navAi}</p>
+            <h1>{active?.title || t.aiEmptyTitle}</h1>
+          </div>
+          <label className="nx-ai-mode">
+            <span>{t.aiMode}</span>
+            <select
+              className="nx-select"
+              value={active?.promptId ?? "nx.generic.assist"}
+              onChange={(e) => setMode(e.target.value)}
+              data-testid="ai-mode"
+            >
+              {(prompts.length > 0
+                ? prompts
+                : [
+                    {
+                      id: "nx.generic.assist",
+                      version: "1",
+                      description: "",
+                    },
+                  ]
+              ).map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.id}
+                </option>
+              ))}
+            </select>
+          </label>
+        </header>
+
+        {error ? (
+          <p className="nx-error nx-ai-error" role="alert">
+            {error}
+          </p>
+        ) : null}
+
+        <div className="nx-ai-thread" data-testid="ai-thread">
+          {!active || active.messages.length === 0 ? (
+            <div className="nx-ai-empty" data-testid="ai-empty">
+              <h2>{t.aiEmptyTitle}</h2>
+              <p>{t.aiEmptyLede}</p>
+            </div>
+          ) : (
+            <ul className="nx-ai-bubbles">
+              {active.messages.map((msg) => (
+                <li
+                  key={msg.id}
+                  className="nx-ai-bubble"
+                  data-role={msg.role}
+                  data-testid={`ai-msg-${msg.role}`}
+                >
+                  <span className="nx-ai-bubble__role">
+                    {msg.role === "user" ? t.aiYou : t.aiAssistant}
+                  </span>
+                  <div className="nx-ai-bubble__body">{msg.content}</div>
+                  {msg.role === "assistant" &&
+                  msg.citations &&
+                  msg.citations.length > 0 ? (
+                    <div className="nx-ai-cites">
+                      <button
+                        type="button"
+                        className="nx-ai-cites__toggle"
+                        data-testid={`ai-cites-${msg.id}`}
+                        onClick={() =>
+                          setCiteOpen((prev) => ({
+                            ...prev,
+                            [msg.id]: !prev[msg.id],
+                          }))
+                        }
+                      >
+                        {citeOpen[msg.id]
+                          ? t.aiCitationsHide
+                          : t.aiCitationsShow}{" "}
+                        ({msg.citations.length})
+                      </button>
+                      {citeOpen[msg.id] ? (
+                        <ul>
+                          {msg.citations.map((c, i) => (
+                            <li key={`${c.source ?? i}-${i}`}>
+                              <strong>
+                                {c.title ?? c.source ?? t.ticketsCitationSource}
+                              </strong>
+                              {c.excerpt ? <p>{c.excerpt}</p> : null}
+                            </li>
+                          ))}
+                        </ul>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </li>
+              ))}
+              {pending ? (
+                <li
+                  className="nx-ai-bubble"
+                  data-role="assistant"
+                  data-pending="true"
+                >
+                  <span className="nx-ai-bubble__role">{t.aiAssistant}</span>
+                  <div className="nx-ai-bubble__body">{t.aiRunning}</div>
+                </li>
+              ) : null}
+            </ul>
+          )}
+          <div ref={threadEndRef} />
+        </div>
+
+        <form
+          className="nx-ai-composer"
+          onSubmit={(e) => void onSend(e)}
+          data-testid="ai-run-form"
+        >
           <textarea
-            className="nx-input-plain"
-            required
-            rows={4}
+            className="nx-ai-composer__input"
+            rows={2}
             maxLength={4000}
-            value={prompt}
-            onChange={(e) => setPrompt(e.target.value)}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
             placeholder={t.aiPromptPlaceholder}
             data-testid="ai-prompt-body"
+            disabled={pending}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void onSend();
+              }
+            }}
           />
-        </label>
-        <button
-          type="submit"
-          className="nx-btn nx-btn-primary"
-          disabled={pending}
-          data-testid="ai-run"
-        >
-          {pending ? t.aiRunning : t.aiRun}
-        </button>
-      </form>
-
-      {answer ? (
-        <div data-testid="ai-answer">
-          <h2 className="nx-account-form__title">{t.aiAnswer}</h2>
-          <p className="nx-lede nx-lede--soft">
-            {t.aiProvider}: {provider || "stub"}
-          </p>
-          <pre className="nx-lede" style={{ whiteSpace: "pre-wrap" }}>
-            {answer}
-          </pre>
-          {citations.length > 0 ? (
-            <>
-              <h3 className="nx-account-form__title">{t.ticketsCitations}</h3>
-              <ul className="nx-list">
-                {citations.map((c, i) => (
-                  <li key={`${c.source ?? i}-${i}`} className="nx-list__item">
-                    <strong>{c.title ?? c.source ?? t.ticketsCitationSource}</strong>
-                    {c.excerpt ? (
-                      <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            </>
-          ) : (
-            <p className="nx-lede nx-lede--soft">{t.aiNoCitations}</p>
-          )}
-        </div>
-      ) : null}
+          <button
+            type="submit"
+            className="nx-btn nx-btn-primary"
+            disabled={pending || !draft.trim()}
+            data-testid="ai-run"
+          >
+            {pending ? t.aiRunning : t.aiRun}
+          </button>
+        </form>
+      </div>
     </section>
   );
 }

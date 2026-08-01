@@ -375,6 +375,21 @@ export type Messages = {
   aiNoCitations: string;
   aiLoadFail: string;
   aiRunFail: string;
+  aiNewChat: string;
+  aiDeleteChat: string;
+  aiConversations: string;
+  aiConversationsEmpty: string;
+  aiUntitled: string;
+  aiEmptyTitle: string;
+  aiEmptyLede: string;
+  aiMode: string;
+  aiYou: string;
+  aiAssistant: string;
+  aiCitationsShow: string;
+  aiCitationsHide: string;
+  aiSearch: string;
+  aiSearchPlaceholder: string;
+  aiSearchEmpty: string;
 };
 
 const ptBR: Messages = {
@@ -767,21 +782,37 @@ const ptBR: Messages = {
   servicesOpenProduct: "Abrir produto",
   aiTitle: "Assistente IA",
   aiLede:
-    "AI Gateway: prompts do registry e completion stub com citações do Knowledge. Também usado em Tickets → sugerir resposta.",
+    "Converse com o AI Gateway: modos do registry, citações do Knowledge e histórico local.",
   aiForbidden: "Só owner/admin usam o assistente neste tenant.",
   aiPrompts: "Prompts registrados",
   aiPromptsEmpty: "Nenhum prompt no registry.",
   aiTry: "Experimentar completion",
   aiPromptId: "Prompt",
   aiPromptBody: "Contexto / pergunta",
-  aiPromptPlaceholder: "ex.: boleto vencido, cliente sem acesso…",
-  aiRun: "Gerar",
+  aiPromptPlaceholder: "Pergunte qualquer coisa…",
+  aiRun: "Enviar",
   aiRunning: "Gerando…",
   aiAnswer: "Resposta",
   aiProvider: "Provider",
   aiNoCitations: "Sem citações na base — indexe em Base (Knowledge).",
   aiLoadFail: "Falha ao carregar prompts.",
   aiRunFail: "Falha ao gerar completion.",
+  aiNewChat: "Nova conversa",
+  aiDeleteChat: "Excluir conversa",
+  aiConversations: "Conversas",
+  aiConversationsEmpty: "Nenhuma conversa ainda.",
+  aiUntitled: "Nova conversa",
+  aiEmptyTitle: "Como posso ajudar?",
+  aiEmptyLede:
+    "Envie uma mensagem para começar. O histórico fica neste dispositivo.",
+  aiMode: "Modo",
+  aiYou: "Você",
+  aiAssistant: "Assistente",
+  aiCitationsShow: "Ver citações",
+  aiCitationsHide: "Ocultar citações",
+  aiSearch: "Buscar conversas",
+  aiSearchPlaceholder: "Buscar conversas…",
+  aiSearchEmpty: "Nenhuma conversa encontrada.",
 };
 
 const en: Messages = {
@@ -1174,21 +1205,36 @@ const en: Messages = {
   servicesOpenProduct: "Open product",
   aiTitle: "AI assist",
   aiLede:
-    "AI Gateway: registry prompts and stub completion with Knowledge citations. Also used in Tickets → suggest reply.",
+    "Chat with the AI Gateway: registry modes, Knowledge citations, and local history.",
   aiForbidden: "Only owners/admins can use the assistant in this tenant.",
   aiPrompts: "Registered prompts",
   aiPromptsEmpty: "No prompts in the registry.",
   aiTry: "Try a completion",
   aiPromptId: "Prompt",
   aiPromptBody: "Context / question",
-  aiPromptPlaceholder: "e.g. overdue boleto, customer locked out…",
-  aiRun: "Generate",
+  aiPromptPlaceholder: "Ask anything…",
+  aiRun: "Send",
   aiRunning: "Generating…",
   aiAnswer: "Answer",
   aiProvider: "Provider",
   aiNoCitations: "No citations in the base — index under Knowledge.",
   aiLoadFail: "Failed to load prompts.",
   aiRunFail: "Failed to run completion.",
+  aiNewChat: "New chat",
+  aiDeleteChat: "Delete chat",
+  aiConversations: "Chats",
+  aiConversationsEmpty: "No chats yet.",
+  aiUntitled: "New chat",
+  aiEmptyTitle: "How can I help?",
+  aiEmptyLede: "Send a message to start. History stays on this device.",
+  aiMode: "Mode",
+  aiYou: "You",
+  aiAssistant: "Assistant",
+  aiCitationsShow: "Show citations",
+  aiCitationsHide: "Hide citations",
+  aiSearch: "Search chats",
+  aiSearchPlaceholder: "Search chats…",
+  aiSearchEmpty: "No chats found.",
 };
 
 const es: Messages = {
@@ -1581,21 +1627,37 @@ const es: Messages = {
   servicesOpenProduct: "Abrir producto",
   aiTitle: "Asistente IA",
   aiLede:
-    "AI Gateway: prompts del registry y completion stub con citas de Knowledge. También en Tickets → sugerir respuesta.",
+    "Chatea con el AI Gateway: modos del registry, citas de Knowledge e historial local.",
   aiForbidden: "Solo owner/admin usan el asistente en este tenant.",
   aiPrompts: "Prompts registrados",
   aiPromptsEmpty: "No hay prompts en el registry.",
   aiTry: "Probar completion",
   aiPromptId: "Prompt",
   aiPromptBody: "Contexto / pregunta",
-  aiPromptPlaceholder: "ej.: boleto vencido, cliente sin acceso…",
-  aiRun: "Generar",
+  aiPromptPlaceholder: "Pregunta lo que quieras…",
+  aiRun: "Enviar",
   aiRunning: "Generando…",
   aiAnswer: "Respuesta",
   aiProvider: "Provider",
   aiNoCitations: "Sin citas en la base — indexa en Base (Knowledge).",
   aiLoadFail: "Error al cargar prompts.",
   aiRunFail: "Error al generar completion.",
+  aiNewChat: "Nueva conversación",
+  aiDeleteChat: "Eliminar conversación",
+  aiConversations: "Conversaciones",
+  aiConversationsEmpty: "Aún no hay conversaciones.",
+  aiUntitled: "Nueva conversación",
+  aiEmptyTitle: "¿Cómo puedo ayudar?",
+  aiEmptyLede:
+    "Envía un mensaje para empezar. El historial queda en este dispositivo.",
+  aiMode: "Modo",
+  aiYou: "Tú",
+  aiAssistant: "Asistente",
+  aiCitationsShow: "Ver citas",
+  aiCitationsHide: "Ocultar citas",
+  aiSearch: "Buscar conversaciones",
+  aiSearchPlaceholder: "Buscar conversaciones…",
+  aiSearchEmpty: "No se encontraron conversaciones.",
 };
 
 export const dictionaries: Record<Locale, Messages> = {

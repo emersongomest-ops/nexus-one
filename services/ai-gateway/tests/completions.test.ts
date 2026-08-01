@@ -130,4 +130,32 @@ describe('ai-gateway', () => {
     });
     expect(res.statusCode).toBe(422);
   });
+
+  it('echoes stable conversation_id and accepts messages history', async () => {
+    const conversationId = 'conv-stable-1';
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: {
+        prompt: 'segunda pergunta',
+        prompt_id: 'nx.generic.assist',
+        conversation_id: conversationId,
+        messages: [
+          { role: 'user', content: 'primeira pergunta' },
+          { role: 'assistant', content: 'resposta stub anterior' },
+          { role: 'user', content: 'segunda pergunta' },
+        ],
+      },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.conversation_id).toBe(conversationId);
+    expect(body.turns_received).toBe(3);
+    expect(body.answer).toMatch(/continuando a conversa/);
+  });
 });
