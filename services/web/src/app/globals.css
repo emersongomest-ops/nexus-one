@@ -2455,7 +2455,7 @@ a {
 
 .nx-tickets-dash {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0.55rem;
   margin: 0.75rem 0 0.25rem;
 }
@@ -2483,6 +2483,110 @@ a {
   .nx-tickets-dash {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.nx-view-toggle {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+}
+
+.nx-view-toggle .nx-btn[data-active="true"] {
+  border-color: var(--nx-accent, var(--nx-line));
+  background: color-mix(in srgb, var(--nx-accent, #2563eb) 12%, transparent);
+}
+
+.nx-ticket-kanban {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(11rem, 1fr));
+  gap: 0.55rem;
+  overflow-x: auto;
+  padding-bottom: 0.35rem;
+}
+
+.nx-ticket-kanban__col {
+  min-width: 11rem;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-surface) 90%, transparent);
+  padding: 0.45rem;
+}
+
+.nx-ticket-kanban__col > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin-bottom: 0.45rem;
+}
+
+.nx-ticket-kanban__col > header h3 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.nx-ticket-kanban__col > ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-height: 4rem;
+}
+
+.nx-ticket-kanban__card {
+  border: 1px solid var(--nx-line);
+  padding: 0.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  background: var(--nx-bg, var(--nx-surface));
+}
+
+.nx-ticket-kanban__card[data-selected="true"] {
+  outline: 1px solid var(--nx-accent, #2563eb);
+}
+
+.nx-ticket-kanban__open {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  cursor: pointer;
+}
+
+.nx-ticket-kanban__open strong {
+  font-size: 0.72rem;
+  letter-spacing: 0.02em;
+}
+
+.nx-ticket-kanban__open span {
+  font-size: 0.82rem;
+  line-height: 1.3;
+}
+
+.nx-ticket-kanban__move .nx-select {
+  width: 100%;
+  font-size: 0.75rem;
+}
+
+.nx-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .nx-panel-toolbar {

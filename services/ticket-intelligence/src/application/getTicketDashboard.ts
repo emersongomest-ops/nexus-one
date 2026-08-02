@@ -21,6 +21,7 @@ export class GetTicketDashboardAction {
       awaiting_first_response: 0,
       at_risk: 0,
       breached: 0,
+      gmud: 0,
       closed: 0,
     };
 
@@ -31,6 +32,10 @@ export class GetTicketDashboardAction {
       }
       if (ticket.status === 'sla_breached') {
         dash.breached += 1;
+        continue;
+      }
+      if (ticket.status === 'gmud') {
+        dash.gmud += 1;
         continue;
       }
       if (ticket.status === 'open') {

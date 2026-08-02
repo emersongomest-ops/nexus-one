@@ -414,9 +414,37 @@ describe('ticket-intelligence API', () => {
       awaiting_first_response: expect.any(Number),
       at_risk: expect.any(Number),
       breached: expect.any(Number),
+      gmud: expect.any(Number),
       closed: expect.any(Number),
     });
     expect(dash.json().breached).toBeGreaterThanOrEqual(1);
     expect(dash.json().open + dash.json().breached).toBeGreaterThanOrEqual(2);
+  });
+
+  it('PATCH moves ticket to gmud (RN-TI-005)', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Change window' },
+    });
+    const id = created.json().id as string;
+
+    const gmud = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+      payload: { status: 'gmud' },
+    });
+    expect(gmud.statusCode).toBe(200);
+    expect(gmud.json()).toMatchObject({ status: 'gmud' });
+
+    const dash = await app.inject({
+      method: 'GET',
+      url: '/api/v1/tickets/dashboard',
+      headers: authHeaders(),
+    });
+    expect(dash.json().gmud).toBeGreaterThanOrEqual(1);
   });
 });

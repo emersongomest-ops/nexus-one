@@ -17,7 +17,7 @@
 | GET | `/api/v1/tickets/dashboard` | contagens open / awaiting / at_risk / breached |
 | POST | `/api/v1/tickets` | body `{ subject }` — `sla_due_at` = prazo 1ª resposta |
 | POST | `/api/v1/tickets/:id/replies` | 1ª reply agente (`author ≠ creator`) → `first_response_at` |
-| POST | `/api/v1/tickets/:id/sla-breach` | RN-TI-001 evento `ticket.sla_breached` |
+| PATCH | `/api/v1/tickets/:id` | status `open` \| `gmud` \| `sla_breached` \| `closed` |
 
 Headers: `Authorization: Bearer …`, `X-Tenant-Id`, `X-User-Id` (dev), `X-Correlation-Id`.
 

@@ -36,7 +36,8 @@ const THEMES: TicketTheme[] = [
   "other",
 ];
 
-const STATUSES = ["open", "sla_breached", "closed"] as const;
+const STATUSES = ["open", "gmud", "sla_breached", "closed"] as const;
+const KANBAN_COLUMNS = ["open", "gmud", "sla_breached", "closed"] as const;
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
 function ticketNumber(row: TicketRow): string {
@@ -91,6 +92,7 @@ export function TicketsPanel() {
   >("all");
   const [themeFilter, setThemeFilter] = useState<"all" | TicketTheme>("all");
   const [query, setQuery] = useState("");
+  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [pending, setPending] = useState(false);
   const [slaPending, setSlaPending] = useState<string | null>(null);
   const [statusPending, setStatusPending] = useState(false);
@@ -193,6 +195,7 @@ export function TicketsPanel() {
   const statusLabel = (value: string) => {
     const map: Record<string, string> = {
       open: t.statusOpen,
+      gmud: t.statusGmud,
       sla_breached: t.statusSlaBreached,
       closed: t.statusClosed,
     };
@@ -338,6 +341,22 @@ export function TicketsPanel() {
     try {
       const updated = await updateTicketStatus(selectedId, next);
       setDetail(updated);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+    } finally {
+      setStatusPending(false);
+    }
+  }
+
+  async function onKanbanMove(
+    ticketId: string,
+    next: (typeof STATUSES)[number],
+  ) {
+    setStatusPending(true);
+    try {
+      const updated = await updateTicketStatus(ticketId, next);
+      if (selectedId === ticketId) setDetail(updated);
       await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
@@ -503,6 +522,10 @@ export function TicketsPanel() {
             <span>{t.ticketsDashAtRisk}</span>
           </div>
           <div>
+            <strong>{dash.gmud}</strong>
+            <span>{t.ticketsDashGmud}</span>
+          </div>
+          <div>
             <strong>{dash.breached}</strong>
             <span>{t.ticketsDashBreached}</span>
           </div>
@@ -511,6 +534,26 @@ export function TicketsPanel() {
 
       <div className="nx-panel-toolbar" data-testid="tickets-toolbar">
         <div className="nx-filters">
+          <div className="nx-view-toggle" data-testid="tickets-view-toggle">
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              data-active={viewMode === "list" ? "true" : "false"}
+              data-testid="tickets-view-list"
+              onClick={() => setViewMode("list")}
+            >
+              {t.ticketsViewList}
+            </button>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              data-active={viewMode === "kanban" ? "true" : "false"}
+              data-testid="tickets-view-kanban"
+              onClick={() => setViewMode("kanban")}
+            >
+              {t.ticketsViewKanban}
+            </button>
+          </div>
           <label>
             <span>{t.filterStatus}</span>
             <select
@@ -648,7 +691,7 @@ export function TicketsPanel() {
               {t.ticketsEmpty}
             </p>
           ) : null}
-          {filtered.length > 0 ? (
+          {viewMode === "list" && filtered.length > 0 ? (
             <ul className="nx-ticket-inbox" data-testid="tickets-table">
               {filtered.map((row) => (
                 <li key={row.id}>
@@ -688,6 +731,71 @@ export function TicketsPanel() {
                 </li>
               ))}
             </ul>
+          ) : null}
+          {viewMode === "kanban" && filtered.length > 0 ? (
+            <div className="nx-ticket-kanban" data-testid="tickets-kanban">
+              {KANBAN_COLUMNS.map((col) => {
+                const cards = filtered.filter((row) => row.status === col);
+                return (
+                  <section
+                    key={col}
+                    className="nx-ticket-kanban__col"
+                    data-testid={`kanban-col-${col}`}
+                    data-status={col}
+                  >
+                    <header>
+                      <h3>{statusLabel(col)}</h3>
+                      <span className="nx-mute">{cards.length}</span>
+                    </header>
+                    <ul>
+                      {cards.map((row) => (
+                        <li key={row.id}>
+                          <article
+                            className="nx-ticket-kanban__card"
+                            data-testid={`kanban-card-${row.id}`}
+                            data-selected={
+                              selectedId === row.id ? "true" : "false"
+                            }
+                          >
+                            <button
+                              type="button"
+                              className="nx-ticket-kanban__open"
+                              onClick={() => void openDetail(row.id)}
+                            >
+                              <strong>{ticketNumber(row)}</strong>
+                              <span>{row.subject ?? row.title ?? "—"}</span>
+                            </button>
+                            <label className="nx-ticket-kanban__move">
+                              <span className="nx-visually-hidden">
+                                {t.filterStatus}
+                              </span>
+                              <select
+                                className="nx-select"
+                                value={row.status}
+                                disabled={statusPending}
+                                data-testid={`kanban-move-${row.id}`}
+                                onChange={(e) => {
+                                  void onKanbanMove(
+                                    row.id,
+                                    e.target.value as (typeof STATUSES)[number],
+                                  );
+                                }}
+                              >
+                                {STATUSES.map((value) => (
+                                  <option key={value} value={value}>
+                                    {statusLabel(value)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
+                          </article>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                );
+              })}
+            </div>
           ) : null}
         </div>
 

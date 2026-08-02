@@ -399,6 +399,7 @@ export type TicketDashboard = {
   awaiting_first_response: number;
   at_risk: number;
   breached: number;
+  gmud: number;
   closed: number;
 };
 
@@ -675,6 +676,7 @@ export async function fetchTicketDashboard(): Promise<TicketDashboard> {
     awaiting_first_response: Number(body.awaiting_first_response ?? 0),
     at_risk: Number(body.at_risk ?? 0),
     breached: Number(body.breached ?? 0),
+    gmud: Number(body.gmud ?? 0),
     closed: Number(body.closed ?? 0),
   };
 }

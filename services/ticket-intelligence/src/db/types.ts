@@ -1,4 +1,4 @@
-export type TicketStatus = 'open' | 'sla_breached' | 'closed';
+export type TicketStatus = 'open' | 'gmud' | 'sla_breached' | 'closed';
 
 export type TicketTheme =
   | 'general'
@@ -43,5 +43,6 @@ export type TicketDashboard = {
   awaiting_first_response: number;
   at_risk: number;
   breached: number;
+  gmud: number;
   closed: number;
 };

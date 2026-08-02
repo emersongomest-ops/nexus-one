@@ -60,7 +60,7 @@ const replyBodySchema = z.object({
 
 const patchBodySchema = z
   .object({
-    status: z.enum(['open', 'sla_breached', 'closed']).optional(),
+    status: z.enum(['open', 'gmud', 'sla_breached', 'closed']).optional(),
     priority: prioritySchema.optional(),
     assignee_user_id: z.number().int().positive().nullable().optional(),
   })

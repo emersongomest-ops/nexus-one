@@ -133,6 +133,7 @@ export type Messages = {
   filterStatus: string;
   statusAll: string;
   statusOpen: string;
+  statusGmud: string;
   statusSlaBreached: string;
   statusClosed: string;
   themeAll: string;
@@ -176,6 +177,9 @@ export type Messages = {
   ticketsDashAwaiting: string;
   ticketsDashAtRisk: string;
   ticketsDashBreached: string;
+  ticketsDashGmud: string;
+  ticketsViewList: string;
+  ticketsViewKanban: string;
   ticketsScopeNote: string;
   ticketsEmpty: string;
   ticketsLoadFail: string;
@@ -552,6 +556,7 @@ const ptBR: Messages = {
   filterStatus: "Status",
   statusAll: "Todos",
   statusOpen: "Aberto",
+  statusGmud: "GMUD",
   statusSlaBreached: "SLA estourado",
   statusClosed: "Fechado",
   themeAll: "Todos",
@@ -628,6 +633,9 @@ const ptBR: Messages = {
   ticketsDashAwaiting: "Aguardando 1ª resposta",
   ticketsDashAtRisk: "Em risco",
   ticketsDashBreached: "SLA estourado",
+  ticketsDashGmud: "GMUD",
+  ticketsViewList: "Lista",
+  ticketsViewKanban: "Kanban",
   ticketsDetailHint: "Selecione um ticket na lista para ver descrição e responder.",
   ticketsProperties: "Propriedades",
   ticketsConversation: "Conversa",
@@ -994,6 +1002,7 @@ const en: Messages = {
   filterStatus: "Status",
   statusAll: "All",
   statusOpen: "Open",
+  statusGmud: "GMUD",
   statusSlaBreached: "SLA breached",
   statusClosed: "Closed",
   themeAll: "All",
@@ -1070,6 +1079,9 @@ const en: Messages = {
   ticketsDashAwaiting: "Awaiting 1st response",
   ticketsDashAtRisk: "At risk",
   ticketsDashBreached: "SLA breached",
+  ticketsDashGmud: "GMUD",
+  ticketsViewList: "List",
+  ticketsViewKanban: "Kanban",
   ticketsDetailHint: "Select a ticket in the list to view description and reply.",
   ticketsProperties: "Properties",
   ticketsConversation: "Conversation",
@@ -1435,6 +1447,7 @@ const es: Messages = {
   filterStatus: "Estado",
   statusAll: "Todos",
   statusOpen: "Abierto",
+  statusGmud: "GMUD",
   statusSlaBreached: "SLA incumplido",
   statusClosed: "Cerrado",
   themeAll: "Todos",
@@ -1511,6 +1524,9 @@ const es: Messages = {
   ticketsDashAwaiting: "Esperando 1ª respuesta",
   ticketsDashAtRisk: "En riesgo",
   ticketsDashBreached: "SLA incumplido",
+  ticketsDashGmud: "GMUD",
+  ticketsViewList: "Lista",
+  ticketsViewKanban: "Kanban",
   ticketsDetailHint: "Selecciona un ticket de la lista para ver descripción y responder.",
   ticketsProperties: "Propiedades",
   ticketsConversation: "Conversación",
