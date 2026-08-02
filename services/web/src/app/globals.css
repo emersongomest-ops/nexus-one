@@ -1285,6 +1285,34 @@ a {
   color: var(--nx-mute);
 }
 
+.nx-footer__quotes {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 0.75rem;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.72rem;
+  color: var(--nx-mute);
+}
+
+.nx-footer__quotes-lab {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 650;
+  font-size: 0.62rem;
+  color: var(--nx-signal-ink);
+}
+
+.nx-footer__quote strong {
+  color: var(--nx-ink);
+  font-weight: 650;
+  margin-right: 0.25rem;
+}
+
+.nx-footer__quotes-asof {
+  opacity: 0.85;
+}
+
 .nx-footer__nav {
   display: inline-flex;
   flex-wrap: wrap;

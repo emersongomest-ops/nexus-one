@@ -153,6 +153,9 @@ export type Messages = {
   legalClose: string;
   footerTagline: string;
   footerNavLabel: string;
+  footerFxLabel: string;
+  footerFxLab: string;
+  footerFxAsOf: string;
   accountsTitle: string;
   accountsLede: string;
   accountsScopeNote: string;
@@ -584,6 +587,9 @@ const ptBR: Messages = {
   legalClose: "Fechar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal e políticas",
+  footerFxLabel: "Cotações",
+  footerFxLab: "lab",
+  footerFxAsOf: "em {when}",
   accountsTitle: "Contas",
   accountsLede: "CRM do tenant ativo — cadastre, edite e filtre contas persistidas no CX.",
   accountsScopeNote:
@@ -1035,6 +1041,9 @@ const en: Messages = {
   legalClose: "Close",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal & policies",
+  footerFxLabel: "FX quotes",
+  footerFxLab: "lab",
+  footerFxAsOf: "as of {when}",
   accountsTitle: "Accounts",
   accountsLede: "CRM for the active tenant — create, edit and filter accounts persisted in CX.",
   accountsScopeNote:
@@ -1485,6 +1494,9 @@ const es: Messages = {
   legalClose: "Cerrar",
   footerTagline: "Customer success platform",
   footerNavLabel: "Legal y políticas",
+  footerFxLabel: "Cotizaciones",
+  footerFxLab: "lab",
+  footerFxAsOf: "a {when}",
   accountsTitle: "Cuentas",
   accountsLede: "CRM del tenant activo — crea, edita y filtra cuentas persistidas en CX.",
   accountsScopeNote:

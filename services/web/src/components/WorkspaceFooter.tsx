@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LegalDocModal, type LegalDocKind } from "@/components/LegalDocModal";
 import { usePrefs } from "@/components/PrefsProvider";
+import { formatFxRate, LAB_FX_QUOTES } from "@/lib/fxQuotes";
 
 function parseLegal(raw: string | null): LegalDocKind | null {
   if (raw === "privacy" || raw === "terms") return raw;
@@ -17,7 +18,7 @@ export function WorkspaceFooter({
   roomStatus?: string;
   roomOk?: boolean;
 }) {
-  const { t } = usePrefs();
+  const { t, locale } = usePrefs();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -49,6 +50,9 @@ export function WorkspaceFooter({
   }
 
   const year = new Date().getFullYear();
+  const asOf = LAB_FX_QUOTES[0]?.as_of
+    ? new Date(LAB_FX_QUOTES[0].as_of).toLocaleString(locale)
+    : "";
 
   return (
     <>
@@ -59,6 +63,23 @@ export function WorkspaceFooter({
           <span className="nx-footer__copy">
             © {year} · {t.footerTagline}
           </span>
+        </div>
+        <div
+          className="nx-footer__quotes"
+          data-testid="footer-fx-quotes"
+          aria-label={t.footerFxLabel}
+        >
+          <span className="nx-footer__quotes-lab">{t.footerFxLab}</span>
+          {LAB_FX_QUOTES.map((q) => (
+            <span key={q.pair} className="nx-footer__quote" data-pair={q.pair}>
+              <strong>{q.pair}</strong> {formatFxRate(q, locale)}
+            </span>
+          ))}
+          {asOf ? (
+            <span className="nx-footer__quotes-asof">
+              {t.footerFxAsOf.replace("{when}", asOf)}
+            </span>
+          ) : null}
         </div>
         <nav className="nx-footer__nav" aria-label={t.footerNavLabel}>
           <button
