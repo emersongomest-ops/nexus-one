@@ -1,10 +1,10 @@
 /**
  * Embedding provider — OpenRouter /embeddings when API key present; else stub.
- * Fail-open to stub on HTTP/timeout (lab never blocks publish/retrieve).
+ * Lab: fail-open to stub on HTTP/timeout. Strict stack: dims aligned to pgvector.
  * SSRF: allowlist host openrouter.ai + https only (06-seguranca).
- * Docs: OpenRouter POST /api/v1/embeddings (Context7 /websites/openrouter_ai).
  */
 import { embedTextStub } from './embeddings.js';
+import { padOrTrimVector } from './pgvector.js';
 
 export type EmbedProvider = 'stub' | 'openrouter';
 
@@ -22,6 +22,10 @@ export type EmbedderConfig = {
   httpReferer?: string | null;
   appTitle?: string | null;
   timeoutMs?: number;
+  /** Align with pgvector column (ADR-NX-010). */
+  dimensions?: number;
+  /** When true, OpenRouter failure throws (no stub). */
+  failClosed?: boolean;
 };
 
 const ALLOWED_HOSTS = new Set(['openrouter.ai']);
@@ -45,7 +49,7 @@ export function assertEmbedBaseUrl(url: string): string {
 async function openRouterEmbed(
   text: string,
   cfg: Required<
-    Pick<EmbedderConfig, 'apiKey' | 'baseUrl' | 'model' | 'timeoutMs'>
+    Pick<EmbedderConfig, 'apiKey' | 'baseUrl' | 'model' | 'timeoutMs' | 'dimensions'>
   > &
     Pick<EmbedderConfig, 'httpReferer' | 'appTitle'>,
 ): Promise<number[]> {
@@ -65,6 +69,7 @@ async function openRouterEmbed(
       body: JSON.stringify({
         model: cfg.model,
         input: text.slice(0, 8000),
+        dimensions: cfg.dimensions,
       }),
     });
     if (!res.ok) {
@@ -77,17 +82,25 @@ async function openRouterEmbed(
     if (!Array.isArray(vector) || vector.length === 0) {
       throw new Error('embed_empty');
     }
-    return vector.map(Number);
+    return padOrTrimVector(vector.map(Number), cfg.dimensions);
   } finally {
     clearTimeout(timer);
   }
 }
 
 export function createEmbedder(cfg: EmbedderConfig): EmbedFn {
+  const dims = Math.max(8, cfg.dimensions ?? 64);
   const apiKey = cfg.apiKey?.trim() || null;
+  const failClosed = Boolean(cfg.failClosed);
+
   if (!apiKey) {
+    if (failClosed) {
+      return async () => {
+        throw new Error('EMBED_API_KEY_REQUIRED');
+      };
+    }
     return async (text) => ({
-      vector: embedTextStub(text),
+      vector: padOrTrimVector(embedTextStub(text, dims), dims),
       provider: 'stub',
     });
   }
@@ -105,12 +118,17 @@ export function createEmbedder(cfg: EmbedderConfig): EmbedFn {
         baseUrl,
         model,
         timeoutMs,
+        dimensions: dims,
         httpReferer: cfg.httpReferer,
         appTitle: cfg.appTitle,
       });
       return { vector, provider: 'openrouter' };
-    } catch {
-      return { vector: embedTextStub(text), provider: 'stub' };
+    } catch (err) {
+      if (failClosed) throw err;
+      return {
+        vector: padOrTrimVector(embedTextStub(text, dims), dims),
+        provider: 'stub',
+      };
     }
   };
 }

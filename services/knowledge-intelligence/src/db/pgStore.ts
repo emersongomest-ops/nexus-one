@@ -8,6 +8,7 @@ import {
   type IndexedChunk,
 } from '../agent/hybridRetrieve.js';
 import { openRelationshipGraph } from '../agent/openGraph.js';
+import { padOrTrimVector, toVectorLiteral } from '../agent/pgvector.js';
 import type { RelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
@@ -69,13 +70,35 @@ function parseEmbedding(raw: ChunkRow['embedding']): number[] | null {
 
 export async function openPgStore(
   databaseUrl: string,
-  options?: { graph?: RelationshipGraph; embed?: EmbedFn },
+  options?: {
+    graph?: RelationshipGraph;
+    embed?: EmbedFn;
+    vectorDims?: number;
+    requirePgvector?: boolean;
+  },
 ): Promise<KnowledgeDocStore> {
   const sql = postgres(databaseUrl, { max: 10 });
   await sql.unsafe(DDL);
   await sql.unsafe(MIGRATE);
+  const dims = Math.max(8, options?.vectorDims ?? 64);
+  let pgvector = false;
+  try {
+    await sql.unsafe('CREATE EXTENSION IF NOT EXISTS vector');
+    await sql.unsafe(
+      `ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding_vec vector(${dims})`,
+    );
+    pgvector = true;
+  } catch (err) {
+    if (options?.requirePgvector) {
+      throw new Error(
+        `PGVECTOR_REQUIRED: ${err instanceof Error ? err.message : String(err)}`,
+      );
+    }
+    pgvector = false;
+  }
+
   const graph = options?.graph ?? openRelationshipGraph();
-  const embed = options?.embed ?? createEmbedder({ apiKey: null });
+  const embed = options?.embed ?? createEmbedder({ apiKey: null, dimensions: dims });
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const doc: KnowledgeDoc = {
@@ -99,7 +122,8 @@ export async function openPgStore(
     const indexedChunks: Array<{ chunkId: string; text: string }> = [];
     for (const part of parts) {
       const chunkId = randomUUID();
-      const { vector: embedding } = await embed(`${doc.title} ${part.text}`);
+      const { vector } = await embed(`${doc.title} ${part.text}`);
+      const embedding = padOrTrimVector(vector, dims);
       await sql`
         INSERT INTO knowledge_chunks
           (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding)
@@ -108,6 +132,12 @@ export async function openPgStore(
            ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at},
            ${sql.json(embedding)})
       `;
+      if (pgvector) {
+        const lit = toVectorLiteral(embedding);
+        await sql.unsafe(
+          `UPDATE knowledge_chunks SET embedding_vec = '${lit}'::vector WHERE id = '${chunkId}'`,
+        );
+      }
       indexedChunks.push({ chunkId, text: part.text });
     }
     await graph.indexPublish({
@@ -135,25 +165,62 @@ export async function openPgStore(
       }));
     },
     async retrieve(tenantId, query, limit = 8) {
-      const rows = await sql<ChunkRow[]>`
-        SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
-        FROM knowledge_chunks
-        WHERE tenant_id = ${tenantId}
-      `;
-      const indexed: IndexedChunk[] = rows.map((c) => ({
-        chunk_id: c.id,
-        doc_id: c.doc_id,
-        title: c.title,
-        version: c.version,
-        text: c.text,
-        tenant_id: c.tenant_id,
-        approved: c.approved,
-        expires_at: c.expires_at,
-        embedding: parseEmbedding(c.embedding) ?? undefined,
-      }));
+      const { vector: qVec } = await embed(query);
+      const qEmb = padOrTrimVector(qVec, dims);
+      let indexed: IndexedChunk[] = [];
+
+      if (pgvector) {
+        const lit = toVectorLiteral(qEmb);
+        const rows = await sql.unsafe(
+          `
+          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
+          FROM knowledge_chunks
+          WHERE tenant_id = $1
+            AND approved = TRUE
+            AND (expires_at IS NULL OR expires_at > NOW())
+            AND embedding_vec IS NOT NULL
+          ORDER BY embedding_vec <=> '${lit}'::vector
+          LIMIT $2
+          `,
+          [tenantId, Math.min(50, limit * 4)],
+        );
+        indexed = (rows as ChunkRow[]).map((c) => ({
+          chunk_id: c.id,
+          doc_id: c.doc_id,
+          title: c.title,
+          version: c.version,
+          text: c.text,
+          tenant_id: c.tenant_id,
+          approved: c.approved,
+          expires_at: c.expires_at,
+          embedding: parseEmbedding(c.embedding) ?? qEmb,
+        }));
+      } else {
+        const rows = await sql<ChunkRow[]>`
+          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
+          FROM knowledge_chunks
+          WHERE tenant_id = ${tenantId}
+        `;
+        indexed = rows.map((c) => ({
+          chunk_id: c.id,
+          doc_id: c.doc_id,
+          title: c.title,
+          version: c.version,
+          text: c.text,
+          tenant_id: c.tenant_id,
+          approved: c.approved,
+          expires_at: c.expires_at,
+          embedding: parseEmbedding(c.embedding) ?? undefined,
+        }));
+      }
+
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);
-      const qEmb = hasEmbed ? (await embed(query)).vector : undefined;
-      const base = hybridRetrieveStub(indexed, query, Math.min(50, limit * 4), qEmb);
+      const base = hybridRetrieveStub(
+        indexed,
+        query,
+        Math.min(50, limit * 4),
+        hasEmbed ? qEmb : undefined,
+      );
       const boosts = await graph.chunkBoosts(tenantId, query);
       const citations = applyGraphBoost(base, boosts).slice(0, Math.max(1, Math.min(50, limit)));
       let mode: 'hybrid_stub' | 'hybrid_embed_stub' | 'hybrid_embed_graph_stub' = 'hybrid_stub';

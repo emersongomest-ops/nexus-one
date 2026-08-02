@@ -3,12 +3,13 @@ import {
   createSatelliteApp,
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
-import { loadConfig } from './config.js';
+import { assertStrictStack, loadConfig } from './config.js';
 import { openDocStore } from './db/openStore.js';
 import { registerKiRoutes } from './routes.js';
 
 export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   const cfg = loadConfig(env);
+  assertStrictStack(cfg);
   const store = await openDocStore({
     databaseUrl: cfg.databaseUrl,
     neo4jUri: cfg.neo4jUri,
@@ -20,6 +21,8 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     embedModel: cfg.embedModel,
     openRouterHttpReferer: cfg.openRouterHttpReferer,
     openRouterAppTitle: cfg.openRouterAppTitle,
+    strictStack: cfg.strictStack,
+    vectorDims: cfg.vectorDims,
   });
   const config: SatelliteConfig = {
     port: cfg.port,
@@ -39,7 +42,6 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   app.addHook('onClose', async () => {
     await store.close();
   });
-  // Expose for tests
   (app as typeof app & { knowledgeStore: typeof store }).knowledgeStore = store;
   return app;
 }

@@ -44,5 +44,6 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** pipeline lab + UI + Neo4j/embed opt-in + **PDF/DOCX/XLSX texto** (magic bytes).  
-- **Depois:** OCR de imagem (`D-KI-02` residual).
+- **Agora:** stack **C** (ADR-NX-010): Neo4j + pgvector sob `KI_STRICT_STACK=1`; lab default ainda permite memory/stub.  
+- **Aceite ops:** `KI_SMOKE=1 npm run test:smoke` (publish→restart→retrieve) — **verde** 2026-08-01; host PG lab `:5440`.  
+- **Depois:** OCR imagem (`D-KI-02`); índice ANN ivfflat/hnsw opcional.

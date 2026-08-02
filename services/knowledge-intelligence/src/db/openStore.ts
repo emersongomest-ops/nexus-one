@@ -18,7 +18,21 @@ export async function openDocStore(options: {
   embedModel?: string;
   openRouterHttpReferer?: string | null;
   openRouterAppTitle?: string | null;
+  strictStack?: boolean;
+  vectorDims?: number;
 }): Promise<KnowledgeDocStore> {
+  const strict = Boolean(options.strictStack);
+  const dims = options.vectorDims ?? 64;
+
+  if (strict) {
+    if (!options.neo4jUri?.trim()) {
+      throw new Error('NEO4J_URI required (ADR-NX-010 / KI_STRICT_STACK).');
+    }
+    if (!options.databaseUrl?.startsWith('postgres')) {
+      throw new Error('DATABASE_URL postgres+pgvector required (ADR-NX-010).');
+    }
+  }
+
   const graph =
     options.graph ??
     openRelationshipGraph({
@@ -26,6 +40,8 @@ export async function openDocStore(options: {
       neo4jUser: options.neo4jUser,
       neo4jPassword: options.neo4jPassword,
       neo4jDatabase: options.neo4jDatabase,
+      requireNeo4j: strict,
+      failClosed: strict,
     });
   const embed =
     options.embed ??
@@ -35,9 +51,20 @@ export async function openDocStore(options: {
       model: options.embedModel,
       httpReferer: options.openRouterHttpReferer,
       appTitle: options.openRouterAppTitle,
+      dimensions: dims,
+      failClosed: false,
     });
+
   if (options.databaseUrl && options.databaseUrl.startsWith('postgres')) {
-    return openPgStore(options.databaseUrl, { graph, embed });
+    return openPgStore(options.databaseUrl, {
+      graph,
+      embed,
+      vectorDims: dims,
+      requirePgvector: strict,
+    });
+  }
+  if (strict) {
+    throw new Error('Strict stack cannot use memory store (ADR-NX-010).');
   }
   return openMemoryStore({ graph, embed });
 }

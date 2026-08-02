@@ -30,9 +30,10 @@ services:
       timeout: 3s
       retries: 10
 
-  # Optional: docker compose --profile neo4j up -d neo4j
+  # Profile `ki` (ADR-NX-010): Neo4j + Postgres/pgvector
+  # docker compose --profile ki up -d
   neo4j:
-    profiles: ["neo4j"]
+    profiles: ["ki", "neo4j"]
     image: neo4j:5.26-community
     ports:
       - "7474:7474"
@@ -48,6 +49,25 @@ services:
       retries: 20
       start_period: 40s
 
+  ki-postgres:
+    profiles: ["ki"]
+    image: pgvector/pgvector:pg16
+    ports:
+      # 5433 reserved by compose.platform postgres-ti (FORWARD_PG_TI)
+      - "5440:5432"
+    environment:
+      POSTGRES_USER: ki
+      POSTGRES_PASSWORD: ki
+      POSTGRES_DB: knowledge
+    volumes:
+      - nexus-ki-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ki -d knowledge"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   nexus-mysql:
   nexus-neo4j:
+  nexus-ki-pg:

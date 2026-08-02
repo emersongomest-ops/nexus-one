@@ -73,14 +73,32 @@ describe('relationship graph stub (Neo4j lab stand-in)', () => {
 });
 
 describe('Neo4jRelationshipGraph with mocked driver', () => {
-  it('writes Cypher on indexPublish and boosts via cache', async () => {
+  it('writes Cypher on indexPublish and boosts via Cypher read', async () => {
     const runs: string[] = [];
+    const empty = { records: [] as Array<{ get: (k: string) => unknown }> };
     const session: Session = {
       executeWrite: async (work: (tx: ManagedTransaction) => Promise<unknown>) => {
         const tx = {
           run: async (cypher: string) => {
             runs.push(cypher);
             return { records: [] };
+          },
+        } as ManagedTransaction;
+        return work(tx);
+      },
+      executeRead: async (work: (tx: ManagedTransaction) => Promise<unknown>) => {
+        const tx = {
+          run: async (cypher: string) => {
+            runs.push(cypher);
+            if (cypher.includes('SAME_DOC')) return empty;
+            if (cypher.includes('RELATED_TO')) return empty;
+            return {
+              records: [
+                {
+                  get: (k: string) => (k === 'chunkId' ? 'c1' : 1),
+                },
+              ],
+            };
           },
         } as ManagedTransaction;
         return work(tx);
@@ -98,6 +116,7 @@ describe('Neo4jRelationshipGraph with mocked driver', () => {
       user: 'neo4j',
       password: 'test',
       driver,
+      failClosed: true,
     });
     expect(g.backend).toBe('neo4j');
 
@@ -107,7 +126,6 @@ describe('Neo4jRelationshipGraph with mocked driver', () => {
       title: 'Playbook',
       chunks: [{ chunkId: 'c1', text: 'Boleto vencido exige playbook.' }],
     });
-    expect(runs.length).toBeGreaterThan(0);
     expect(runs.some((c) => c.includes('KiDoc'))).toBe(true);
     expect(runs.some((c) => c.includes('MENTIONS'))).toBe(true);
 

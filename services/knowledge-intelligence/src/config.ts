@@ -16,6 +16,9 @@ export type AppConfig = {
   embedModel: string;
   openRouterHttpReferer: string | null;
   openRouterAppTitle: string | null;
+  /** ADR-NX-010: exige Neo4j + Postgres/pgvector (fail-closed). */
+  strictStack: boolean;
+  vectorDims: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -25,6 +28,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
       env.OPENROUTER_BASE_URL?.trim() ||
       'https://openrouter.ai/api/v1',
   );
+  const strictRaw = (env.KI_STRICT_STACK ?? '').toLowerCase().trim();
+  const strictStack = strictRaw === '1' || strictRaw === 'true' || strictRaw === 'yes';
+  const vectorDims = Math.max(8, Number(env.KI_VECTOR_DIMS ?? 64) || 64);
 
   return {
     port: Number(env.PORT ?? 8004),
@@ -42,5 +48,22 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     embedModel: env.EMBED_MODEL?.trim() || 'openai/text-embedding-3-small',
     openRouterHttpReferer: env.OPENROUTER_HTTP_REFERER?.trim() || null,
     openRouterAppTitle: env.OPENROUTER_APP_TITLE?.trim() || 'Nexus One KI',
+    strictStack,
+    vectorDims,
   };
+}
+
+/** Throws if strict stack deps missing (boot-time). */
+export function assertStrictStack(cfg: AppConfig): void {
+  if (!cfg.strictStack) return;
+  if (!cfg.neo4jUri) {
+    throw new Error(
+      'KI_STRICT_STACK requires NEO4J_URI (ADR-NX-010 Neo4j graph).',
+    );
+  }
+  if (!cfg.databaseUrl || !cfg.databaseUrl.startsWith('postgres')) {
+    throw new Error(
+      'KI_STRICT_STACK requires DATABASE_URL postgres+pgvector (ADR-NX-010).',
+    );
+  }
 }

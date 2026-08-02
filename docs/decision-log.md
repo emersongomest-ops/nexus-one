@@ -46,3 +46,5 @@
 | 2026-08-01 | KI Neo4j | `neo4j-driver` + `NEO4J_URI` opt-in; fallback memory; compose profile | ADR-NX-009 / D-KI-01 |
 | 2026-08-01 | KI embed provider | OpenRouter `/embeddings` se chave; fail-open stub 64-d | ADR-NX-009 / D-KI-01 |
 | 2026-08-01 | KI office parsers | PDF (pdfjs) + DOCX (mammoth) + XLSX (OOXML/fflate); magic bytes | D-KI-02 |
+| 2026-08-01 | KI stack C | Neo4j grafo + pgvector; `KI_STRICT_STACK` fail-closed; ADR-NX-010 | RN bloqueante |
+| 2026-08-01 | KI stack C smoke | publish→restart→retrieve verde; PG lab `:5440` (evita TI `:5433`); `D-KI-01` mitigado | ADR-NX-010 |

@@ -1,7 +1,7 @@
 /**
- * Neo4j Bolt relationship graph — durable edges; local memory cache for boosts
- * (same ranking as MemoryRelationshipGraph). Fail-open on write: cache still works.
- * Docs: neo4j-driver driver/session/executeWrite (Context7 /neo4j/neo4j-javascript-driver).
+ * Neo4j Bolt relationship graph — durable edges; boosts from Cypher (fonte de verdade).
+ * Cache memory só warm/lab fallback quando failClosed=false.
+ * Docs: neo4j-driver (Context7 /neo4j/neo4j-javascript-driver).
  */
 import neo4j, { type Driver, type Session } from 'neo4j-driver';
 import {
@@ -16,19 +16,30 @@ export type Neo4jGraphConfig = {
   user: string;
   password: string;
   database?: string;
-  /** Injected driver for tests. */
   driver?: Driver;
+  /** ADR-NX-010: sem fallback para cache se Cypher falhar. */
+  failClosed?: boolean;
 };
+
+function scoreFromCounts(direct: number, hop: number, sameDoc: number): number {
+  let score = 0;
+  if (direct > 0) score = Math.min(1, 0.55 + 0.15 * direct);
+  else if (hop > 0) score = Math.min(0.7, 0.35 + 0.1 * hop);
+  if (score < 0.5 && sameDoc > 0) score = Math.max(score, 0.45);
+  return score > 0 ? Number(score.toFixed(4)) : 0;
+}
 
 export class Neo4jRelationshipGraph implements RelationshipGraph {
   readonly backend = 'neo4j' as const;
   private readonly driver: Driver;
   private readonly database: string | undefined;
   private readonly ownsDriver: boolean;
+  private readonly failClosed: boolean;
   private readonly cache = new MemoryRelationshipGraph();
 
   constructor(cfg: Neo4jGraphConfig) {
     this.database = cfg.database?.trim() || undefined;
+    this.failClosed = Boolean(cfg.failClosed);
     if (cfg.driver) {
       this.driver = cfg.driver;
       this.ownsDriver = false;
@@ -103,13 +114,85 @@ export class Neo4jRelationshipGraph implements RelationshipGraph {
           );
         }
       });
+    } catch (err) {
+      if (this.failClosed) throw err;
+      throw err;
     } finally {
       await session.close();
     }
   }
 
   async chunkBoosts(tenantId: string, query: string): Promise<Map<string, number>> {
-    return this.cache.chunkBoosts(tenantId, query);
+    const qConcepts = [...extractConcepts(query)];
+    if (qConcepts.length === 0) return new Map();
+
+    const session = this.session();
+    try {
+      const result = await session.executeRead(async (tx) => {
+        const direct = await tx.run(
+          `
+          MATCH (ch:KiChunk {tenant_id: $tenantId})-[:MENTIONS]->(c:KiConcept {tenant_id: $tenantId})
+          WHERE c.name IN $qConcepts
+          RETURN ch.id AS chunkId, count(*) AS n
+          `,
+          { tenantId, qConcepts },
+        );
+        const hop = await tx.run(
+          `
+          MATCH (q:KiConcept {tenant_id: $tenantId})-[:RELATED_TO]-(r:KiConcept {tenant_id: $tenantId})
+          WHERE q.name IN $qConcepts AND NOT r.name IN $qConcepts
+          MATCH (ch:KiChunk {tenant_id: $tenantId})-[:MENTIONS]->(r)
+          RETURN ch.id AS chunkId, count(*) AS n
+          `,
+          { tenantId, qConcepts },
+        );
+        const same = await tx.run(
+          `
+          MATCH (seed:KiChunk {tenant_id: $tenantId})-[:MENTIONS]->(c:KiConcept {tenant_id: $tenantId})
+          WHERE c.name IN $qConcepts
+          MATCH (seed)-[:SAME_DOC]-(nbr:KiChunk {tenant_id: $tenantId})
+          WHERE seed.id <> nbr.id
+          RETURN nbr.id AS chunkId, count(*) AS n
+          `,
+          { tenantId, qConcepts },
+        );
+        return { direct, hop, same };
+      });
+
+      const directMap = new Map<string, number>();
+      const hopMap = new Map<string, number>();
+      const sameMap = new Map<string, number>();
+      for (const rec of result.direct.records) {
+        directMap.set(String(rec.get('chunkId')), Number(rec.get('n')));
+      }
+      for (const rec of result.hop.records) {
+        hopMap.set(String(rec.get('chunkId')), Number(rec.get('n')));
+      }
+      for (const rec of result.same.records) {
+        sameMap.set(String(rec.get('chunkId')), Number(rec.get('n')));
+      }
+
+      const ids = new Set([...directMap.keys(), ...hopMap.keys(), ...sameMap.keys()]);
+      const boosts = new Map<string, number>();
+      for (const id of ids) {
+        const score = scoreFromCounts(
+          directMap.get(id) ?? 0,
+          hopMap.get(id) ?? 0,
+          sameMap.get(id) ?? 0,
+        );
+        if (score > 0) boosts.set(id, score);
+      }
+      return boosts;
+    } catch (err) {
+      if (this.failClosed) {
+        throw new Error(
+          `NEO4J_BOOST_FAILED: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+      return this.cache.chunkBoosts(tenantId, query);
+    } finally {
+      await session.close();
+    }
   }
 
   async clear(): Promise<void> {

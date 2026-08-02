@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-01 · Fatia: **KI PDF/DOCX/XLSX** parsers (OCR ainda GAP).
+Última revisão: 2026-08-01 · Fatia: **ADR-NX-010 stack C** smoke restart+strict verde (`KI_SMOKE=1`).
 
 ---
 
@@ -16,7 +16,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-02 | Memory / Conversation State server-side | `conversationStore.ts` + BFF + `AiAssistPanel` | **pago** 2026-08-01 |
 | D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
-| D-KI-01 | Embeddings OpenRouter opt-in; Neo4j Bolt opt-in | ADR-NX-009; `embedder.ts` + `neo4jGraph.ts` | **pago** lab 2026-08-01 (chave/URI no .env) |
+| D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | `knowledgeOffice.ts` | **mitigado** 2026-08-01; OCR residual |
 | D-AUTHZ-01 | ADR-NX-002 ABAC vs RBAC (`canManageTenant`) | ADR-NX-002; `web/src/lib/api.ts` | ADR revisado ou migração |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) |
@@ -61,7 +61,7 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 |---------|------|-----------|-------|
 | notification | 2026-08-01 | IDOR tenant inbox/unread; logs `service`+`runtime`; 401 actor; Big-O inbox cap 40 | D-NOTIF-01 sink ainda GAP |
 | ticket-intelligence | 2026-08-01 | 401 sem auth; IDOR cross-tenant 404; logger → kit; list by tenant index | — |
-| knowledge-intelligence | 2026-08-01 | 401/422 fail tests; tenant isolation search; X-Service; kit logger | D-KI-01/02 ainda GAP |
+| knowledge-intelligence | 2026-08-01 | stack C smoke + unit 34; tenant isolation; kit logger | D-KI-01 mitigado; D-KI-02 OCR residual |
 | customer-experience | 2026-08-01 | 401/422/IDOR account; X-Service; :memory: tests | — |
 | workflow-engine | 2026-08-01 | 401; IDOR execution; X-Service | — |
 | analytics | 2026-08-01 | 401 overview; X-Service; fix assert source demo_catalog* | logger → kit |

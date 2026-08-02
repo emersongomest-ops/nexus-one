@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "npx tsx src/index.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:smoke": "vitest run tests/stackC.smoke.test.ts"
   },
   "engines": {
     "node": ">=20.9"

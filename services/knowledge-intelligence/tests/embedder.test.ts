@@ -31,10 +31,29 @@ describe('createEmbedder', () => {
       apiKey: 'sk-test',
       baseUrl: 'https://openrouter.ai/api/v1',
       model: 'openai/text-embedding-3-small',
+      dimensions: 8,
     });
     const r = await embed('boleto');
     expect(r.provider).toBe('openrouter');
-    expect(r.vector).toEqual([0.1, 0.2, 0.3, 0.4]);
+    expect(r.vector).toEqual([0.1, 0.2, 0.3, 0.4, 0, 0, 0, 0]);
+  });
+
+  it('pads short OpenRouter vectors to configured dims (min 8)', async () => {
+    globalThis.fetch = async () =>
+      new Response(
+        JSON.stringify({
+          data: [{ embedding: [0.1, 0.2], index: 0 }],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+
+    const embed = createEmbedder({
+      apiKey: 'sk-test',
+      baseUrl: 'https://openrouter.ai/api/v1',
+      dimensions: 8,
+    });
+    const r = await embed('boleto');
+    expect(r.vector).toEqual([0.1, 0.2, 0, 0, 0, 0, 0, 0]);
   });
 
   it('fail-open: HTTP error → stub', async () => {

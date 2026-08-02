@@ -1,14 +1,34 @@
 # Docs — knowledge-intelligence
 
-**Agente de conhecimento** (ADR-NX-009), não CRUD.
+**Agente de conhecimento** (ADR-NX-009 / ADR-NX-010), não CRUD.
 
-- `POST /api/v1/knowledge/retrieve` — ranked citations
-- `POST /api/v1/knowledge/context` — retrieve + `context_pack` (AIG/Web)
-- `POST /api/v1/knowledge/publish` (alias `documents`) — version + chunk + embed + graph
-- `GET /search` — compat lexical (deprecated)
+## Stack C (produto / RN)
 
-**Embed:** `OPENROUTER_API_KEY` (ou `EMBED_API_KEY`) → OpenRouter `/embeddings`; senão stub 64-d (fail-open).  
-**Grafo:** `NEO4J_URI` → Bolt; senão memory.  
-Compose Neo4j: `docker compose --profile neo4j up -d neo4j`.
+```bash
+docker compose --profile ki up -d
+# KI .env:
+KI_STRICT_STACK=1
+NEO4J_URI=bolt://localhost:7687
+NEO4J_USER=neo4j
+NEO4J_PASSWORD=changeme
+DATABASE_URL=postgres://ki:ki@localhost:5440/knowledge
+KI_VECTOR_DIMS=64
+```
 
-Rooms: status de indexação em ops (roadmap).
+- **Neo4j:** grafo (boost Cypher — fonte de verdade)  
+- **Postgres + pgvector:** ANN dos embeddings (`localhost:5440` no lab; evita colisão com TI `:5433`)  
+- Sem strict: memory/stub só para unit tests  
+
+## Smoke (aceite RN)
+
+```bash
+docker compose --profile ki up -d neo4j ki-postgres
+cd services/knowledge-intelligence
+KI_SMOKE=1 npm run test:smoke
+```
+
+Lab benchmark (Win, 2026-08-01): publish ~8.4s · restart app ~56ms · retrieve ~1.5s.
+
+## API
+
+- `POST /retrieve` · `POST /context` · `POST /publish`
