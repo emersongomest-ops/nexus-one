@@ -80,6 +80,70 @@ describe('ai completions SSE', () => {
     expect(done?.data.conversation_id).toBeTruthy();
     expect(done?.data.stream_id).toBeTruthy();
     expect(String(done?.data.room ?? '')).toMatch(/^tenant\./);
+    expect(done?.data.moderation_buffered).toBe(true);
+    const meta = events.find((e) => e.event === 'meta');
+    expect(meta?.data.moderation_buffered).toBe(true);
+  });
+
+  it('buffers OpenRouter stream and refuses secret output (ADR-NX-035)', async () => {
+    const originalFetch = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      const sse = [
+        'data: {"choices":[{"delta":{"content":"here is sk-abcdefghijklmnopqrstuvwxyz1234"}}]}',
+        '',
+        'data: [DONE]',
+        '',
+      ].join('\n');
+      return new Response(sse, {
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream' },
+      });
+    }) as typeof fetch;
+
+    try {
+      const dbPath = join(mkdtempSync(join(tmpdir(), 'aig-buf-')), 'test.sqlite');
+      const localStore = new ConversationStore(dbPath);
+      const localApp = await buildApp(
+        {
+          PORT: '8005',
+          SERVICE_NAME: 'ai-gateway',
+          NEXUS_AUTH_MODE: 'dev',
+          AI_PROVIDER: 'openrouter',
+          OPENROUTER_API_KEY: 'test-key',
+          LOG_LEVEL: 'silent',
+          DATABASE_PATH: dbPath,
+        },
+        {
+          conversationStore: localStore,
+          searchKnowledge: async () => ({ citations: [], contextPack: '' }),
+        },
+      );
+      await localApp.ready();
+      const res = await localApp.inject({
+        method: 'POST',
+        url: '/api/v1/ai/completions/stream',
+        headers: {
+          authorization: 'Bearer lab',
+          'x-tenant-id': 'ten-demo',
+          'x-user-id': '1',
+        },
+        payload: { prompt: 'say hello', prompt_id: 'nx.generic.assist' },
+      });
+      expect(res.statusCode).toBe(200);
+      const events = parseSse(res.body);
+      const tokenText = events
+        .filter((e) => e.event === 'token')
+        .map((e) => String(e.data.text ?? ''))
+        .join('');
+      expect(tokenText).not.toMatch(/sk-abcdefghijklmnopqrstuvwxyz1234/);
+      expect(tokenText.toLowerCase()).toMatch(/guardrail|blocked|segurança|cannot share/);
+      const done = events.find((e) => e.event === 'done');
+      expect(done?.data.moderation_buffered).toBe(true);
+      await localApp.close();
+      localStore.close();
+    } finally {
+      globalThis.fetch = originalFetch;
+    }
   });
 
   it('requires auth on stream', async () => {

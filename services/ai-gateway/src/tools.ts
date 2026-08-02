@@ -73,6 +73,81 @@ export function planTools(input: {
   return plan.filter((p) => ALLOWED.has(p.name));
 }
 
+/** OpenAI / OpenRouter function-calling schema (allowlist only). */
+export function toOpenAiTools(): Array<{
+  type: 'function';
+  function: {
+    name: string;
+    description: string;
+    parameters: {
+      type: 'object';
+      properties: Record<string, { type: string }>;
+      additionalProperties: false;
+    };
+  };
+}> {
+  return TOOL_CATALOG.map((t) => {
+    const properties: Record<string, { type: string }> = {};
+    for (const [key, typ] of Object.entries(t.args_schema)) {
+      properties[key] = { type: typ === 'string' ? 'string' : 'string' };
+    }
+    return {
+      type: 'function' as const,
+      function: {
+        name: t.id,
+        description: t.description,
+        parameters: {
+          type: 'object' as const,
+          properties,
+          additionalProperties: false,
+        },
+      },
+    };
+  });
+}
+
+export function parseNativeToolCalls(
+  raw: Array<{
+    id?: string;
+    type?: string;
+    function?: { name?: string; arguments?: string };
+  }>,
+): ToolPlanItem[] {
+  const out: ToolPlanItem[] = [];
+  for (const call of raw) {
+    const name = call.function?.name?.trim() ?? '';
+    if (!name || !ALLOWED.has(name)) continue;
+    let args: Record<string, unknown> = {};
+    const argStr = call.function?.arguments ?? '{}';
+    try {
+      const parsed = JSON.parse(argStr) as unknown;
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        args = parsed as Record<string, unknown>;
+      }
+    } catch {
+      args = {};
+    }
+    out.push({ name, arguments: args });
+  }
+  return out;
+}
+
+/** Merge planner + native calls; first occurrence of each tool name wins. */
+export function mergeToolPlans(
+  ...plans: ToolPlanItem[][]
+): ToolPlanItem[] {
+  const seen = new Set<string>();
+  const out: ToolPlanItem[] = [];
+  for (const plan of plans) {
+    for (const step of plan) {
+      if (!ALLOWED.has(step.name) || seen.has(step.name)) continue;
+      seen.add(step.name);
+      out.push(step);
+    }
+  }
+  return out;
+}
+
 export function executeToolPlan(
   plan: ToolPlanItem[],
   ctx: {

@@ -22,5 +22,5 @@ listados em `AI_GATEWAY.md` e ADR-NX-005, mas ausentes no runtime.
 
 ## Consequências
 
-`D-AIG-04` **mitigado** no lab. Residual: classifier ML, OpenRouter native tools,
-buffer stream pré-moderação, eval dataset offline.
+`D-AIG-04` **mitigado** no lab. Residual: classifier ML, eval dataset offline,
+tool-loop multi-round em stream (ADR-NX-035 mitiga buffer + native tools no POST).

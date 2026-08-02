@@ -1,4 +1,5 @@
 import type { AppConfig } from './config.js';
+import { parseNativeToolCalls, toOpenAiTools, type ToolPlanItem } from './tools.js';
 
 export type ChatTurn = { role: 'user' | 'assistant' | 'system'; content: string };
 
@@ -6,6 +7,8 @@ export type OpenRouterResult = {
   answer: string;
   model: string;
   provider: 'openrouter';
+  /** Allowlisted native tool calls requested by the model (ADR-NX-035). */
+  native_tool_plan: ToolPlanItem[];
 };
 
 export class OpenRouterError extends Error {
@@ -34,12 +37,12 @@ function openRouterHeaders(cfg: AppConfig): Record<string, string> {
 }
 
 /**
- * OpenRouter chat completions (OpenAI-compatible).
+ * OpenRouter chat completions (OpenAI-compatible) + allowlisted tools.
  * @see https://openrouter.ai/docs/api/api-reference/chat/send-chat-completion-request
  */
 export async function completeViaOpenRouter(
   cfg: AppConfig,
-  input: { messages: ChatTurn[]; model?: string },
+  input: { messages: ChatTurn[]; model?: string; tools?: boolean },
 ): Promise<OpenRouterResult> {
   if (!cfg.openRouterApiKey) {
     throw new OpenRouterError(
@@ -50,6 +53,7 @@ export async function completeViaOpenRouter(
   }
 
   const model = input.model ?? cfg.openRouterModel;
+  const useTools = input.tools !== false;
   const res = await fetch(`${cfg.openRouterBaseUrl}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -59,12 +63,24 @@ export async function completeViaOpenRouter(
     body: JSON.stringify({
       model,
       messages: input.messages,
+      ...(useTools
+        ? { tools: toOpenAiTools(), tool_choice: 'auto' }
+        : {}),
     }),
   });
 
   const raw = await res.text();
   let body: {
-    choices?: Array<{ message?: { content?: string | null } }>;
+    choices?: Array<{
+      message?: {
+        content?: string | null;
+        tool_calls?: Array<{
+          id?: string;
+          type?: string;
+          function?: { name?: string; arguments?: string };
+        }>;
+      };
+    }>;
     model?: string;
     error?: { message?: string };
   };
@@ -86,8 +102,10 @@ export async function completeViaOpenRouter(
     );
   }
 
-  const answer = body.choices?.[0]?.message?.content?.trim();
-  if (!answer) {
+  const message = body.choices?.[0]?.message;
+  const native_tool_plan = parseNativeToolCalls(message?.tool_calls ?? []);
+  const content = message?.content?.trim() ?? '';
+  if (!content && native_tool_plan.length === 0) {
     throw new OpenRouterError(
       'OpenRouter returned empty content.',
       502,
@@ -95,15 +113,21 @@ export async function completeViaOpenRouter(
     );
   }
 
+  const answer =
+    content ||
+    `Tools requested: ${native_tool_plan.map((t) => t.name).join(', ')}.`;
+
   return {
     answer,
     model: body.model ?? model,
     provider: 'openrouter',
+    native_tool_plan,
   };
 }
 
 /**
  * Stream OpenRouter chat completions (SSE, OpenAI-compatible).
+ * Caller must buffer tokens before output moderation (ADR-NX-035).
  */
 export async function* streamViaOpenRouter(
   cfg: AppConfig,
@@ -189,4 +213,18 @@ export async function* streamViaOpenRouter(
   }
 
   yield { type: 'model', model: resolvedModel };
+}
+
+/** Drain stream into a single answer (for buffered moderation). */
+export async function collectOpenRouterStream(
+  cfg: AppConfig,
+  input: { messages: ChatTurn[]; model?: string },
+): Promise<{ answer: string; model: string }> {
+  let answer = '';
+  let model = input.model ?? cfg.openRouterModel;
+  for await (const ev of streamViaOpenRouter(cfg, input)) {
+    if (ev.type === 'token') answer += ev.text;
+    else if (ev.type === 'model') model = ev.model;
+  }
+  return { answer, model };
 }

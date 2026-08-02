@@ -9,7 +9,7 @@ import {
 } from './conversationStore.js';
 import {
   completeViaOpenRouter,
-  streamViaOpenRouter,
+  collectOpenRouterStream,
   OpenRouterError,
   type ChatTurn,
 } from './openrouter.js';
@@ -23,7 +23,7 @@ import {
   moderateOutput,
   refusalAnswer,
 } from './moderation.js';
-import { executeToolPlan, listTools, planTools } from './tools.js';
+import { executeToolPlan, listTools, mergeToolPlans, planTools } from './tools.js';
 import { buildEvalReport, type EvalReport } from './evalGate.js';
 import { randomUUID } from 'node:crypto';
 
@@ -38,6 +38,7 @@ function runPostLlmGate(input: {
   citations: CitationRow[];
   moderationInputFlags: string[];
   moderationInputVerdict: 'pass' | 'flag' | 'block';
+  nativeToolPlan?: ReturnType<typeof planTools>;
 }): {
   answer: string;
   tool_calls: ReturnType<typeof executeToolPlan>;
@@ -50,7 +51,10 @@ function runPostLlmGate(input: {
     answer = refusalAnswer(input.locale);
   }
   const toolCalls = executeToolPlan(
-    planTools({ promptId: input.promptId, prompt: input.prompt }),
+    mergeToolPlans(
+      planTools({ promptId: input.promptId, prompt: input.prompt }),
+      input.nativeToolPlan ?? [],
+    ),
     { citationCount: input.citations.length },
   );
   const flags = [
@@ -738,6 +742,7 @@ export function registerAiRoutes(
     let provider: string = cfg.aiProvider;
     let model: string =
       cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1';
+    let nativeToolPlan: ReturnType<typeof planTools> = [];
 
     if (cfg.aiProvider === 'openrouter') {
       try {
@@ -749,10 +754,12 @@ export function registerAiRoutes(
             history: historyForLlm,
             citationsText,
           }),
+          tools: true,
         });
         answer = llm.answer;
         provider = llm.provider;
         model = llm.model;
+        nativeToolPlan = llm.native_tool_plan;
       } catch (err) {
         if (err instanceof OpenRouterError) {
           return reply.status(err.status >= 400 ? err.status : 502).send({
@@ -779,6 +786,7 @@ export function registerAiRoutes(
       citations,
       moderationInputFlags: inputMod.flags,
       moderationInputVerdict: inputMod.verdict,
+      nativeToolPlan,
     });
 
     const assistantMsg = store.appendMessage({
@@ -888,6 +896,8 @@ export function registerAiRoutes(
       correlation_id: request.correlationId,
       room,
       stream_id: streamId,
+      /** ADR-NX-035 — tokens emitted only after output moderation. */
+      moderation_buffered: true,
     });
     fan('meta', { title });
 
@@ -905,18 +915,12 @@ export function registerAiRoutes(
           history: historyForLlm,
           citationsText,
         });
-        for await (const ev of streamViaOpenRouter(cfg, {
+        const collected = await collectOpenRouterStream(cfg, {
           messages: chatMessages,
-        })) {
-          if (ev.type === 'token') {
-            answer += ev.text;
-            writeSse(reply, 'token', { text: ev.text });
-            fan('token', { text: ev.text });
-          } else if (ev.type === 'model') {
-            model = ev.model;
-            provider = 'openrouter';
-          }
-        }
+        });
+        answer = collected.answer;
+        model = collected.model;
+        provider = 'openrouter';
         if (!answer.trim()) {
           writeSse(reply, 'error', {
             message: 'OpenRouter returned empty content.',
@@ -948,12 +952,9 @@ export function registerAiRoutes(
         moderationInputVerdict: inputMod.verdict,
       });
 
-      // Stub: stream gated text. OpenRouter: tokens already sent; done carries gated answer.
-      if (cfg.aiProvider !== 'openrouter') {
-        for (const part of chunkStubAnswer(gated.answer)) {
-          writeSse(reply, 'token', { text: part });
-          fan('token', { text: part });
-        }
+      for (const part of chunkStubAnswer(gated.answer)) {
+        writeSse(reply, 'token', { text: part });
+        fan('token', { text: part });
       }
 
       const assistantMsg = store.appendMessage({
@@ -982,6 +983,7 @@ export function registerAiRoutes(
         title,
         room,
         stream_id: streamId,
+        moderation_buffered: true,
       });
       fan('done', { answer: gated.answer, title });
     } catch (err) {

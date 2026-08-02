@@ -25,7 +25,8 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 
 - Input moderation → `422 MODERATION_BLOCKED` (injection / jailbreak / secrets).
 - Output moderation → refusal localizada se bloquear.
-- Tools allowlisted: `GET /api/v1/ai/tools`; planner determinístico; `tool_calls[]` na resposta.
+- Tools allowlisted: `GET /api/v1/ai/tools`; planner + **OpenRouter native tools** (ADR-NX-035).
+- Stream: tokens só após gate (`moderation_buffered`) — ADR-NX-035.
 - `eval` + `confidence` pós-LLM (hallucination risk, citation coverage, tools, flags).
 - BFF: `/api/ai/tools`; UI mostra meta de confiança na bolha.
 
