@@ -57,6 +57,10 @@
 | 2026-08-02 | Tema misto | chrome escuro + conteúdo claro; ADR-NX-017 | D-ROAD-D |
 | 2026-08-02 | Cotações footer | catálogo lab USD/EUR→BRL; ADR-NX-018 | D-ROAD-D |
 | 2026-08-02 | KI lista docs | GET documents + UI catálogo; ADR-NX-019 | D-ROAD-D mitigado |
+| 2026-08-02 | Money path audit | float forbid + matriz; ADR-NX-020 | D-ROAD-E parcial E1 |
+| 2026-08-02 | Classif + crypto | KI retrieve gate + support_pin; ADR-NX-021 | D-ROAD-E E2 |
+| 2026-08-02 | Consent server | privacy_consents + banner sync; ADR-NX-022 | D-ROAD-E E3 |
+| 2026-08-02 | DSAR export/erase | Core snapshot + anonimize; ADR-NX-023 | D-ROAD-E mitigado |
 
 
 

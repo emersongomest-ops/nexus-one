@@ -12,6 +12,7 @@ import { padOrTrimVector, toVectorLiteral } from '../agent/pgvector.js';
 import type { RelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
+import { parseDataClassification } from '../agent/classification.js';
 
 const DDL = `
 CREATE TABLE IF NOT EXISTS knowledge_documents (
@@ -22,7 +23,8 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
   approved BOOLEAN NOT NULL DEFAULT TRUE,
   expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
-  version INTEGER NOT NULL DEFAULT 1
+  version INTEGER NOT NULL DEFAULT 1,
+  classification TEXT NOT NULL DEFAULT 'internal'
 );
 CREATE INDEX IF NOT EXISTS knowledge_documents_tenant_idx
   ON knowledge_documents (tenant_id, created_at DESC);
@@ -37,6 +39,7 @@ CREATE TABLE IF NOT EXISTS knowledge_chunks (
   text TEXT NOT NULL,
   approved BOOLEAN NOT NULL DEFAULT TRUE,
   expires_at TIMESTAMPTZ,
+  classification TEXT NOT NULL DEFAULT 'internal',
   embedding JSONB
 );
 CREATE INDEX IF NOT EXISTS knowledge_chunks_tenant_idx
@@ -47,7 +50,9 @@ const MIGRATE = `
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NULL DEFAULT TRUE;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;
+ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS classification TEXT NOT NULL DEFAULT 'internal';
 ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding JSONB;
+ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS classification TEXT NOT NULL DEFAULT 'internal';
 `;
 
 type ChunkRow = Omit<KnowledgeChunk, 'embedding'> & {
@@ -101,6 +106,7 @@ export async function openPgStore(
   const embed = options?.embed ?? createEmbedder({ apiKey: null, dimensions: dims });
 
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
+    const classification = parseDataClassification(input.classification);
     const doc: KnowledgeDoc = {
       id: randomUUID(),
       tenant_id: input.tenantId,
@@ -110,13 +116,14 @@ export async function openPgStore(
       expires_at: input.expiresAt ?? null,
       created_at: new Date().toISOString(),
       version: 1,
+      classification,
     };
     await sql`
       INSERT INTO knowledge_documents
-        (id, tenant_id, title, body, approved, expires_at, created_at, version)
+        (id, tenant_id, title, body, approved, expires_at, created_at, version, classification)
       VALUES
         (${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.body},
-         ${doc.approved}, ${doc.expires_at}, ${doc.created_at}, ${doc.version})
+         ${doc.approved}, ${doc.expires_at}, ${doc.created_at}, ${doc.version}, ${doc.classification})
     `;
     const parts = chunkText(input.body);
     const indexedChunks: Array<{ chunkId: string; text: string }> = [];
@@ -126,10 +133,10 @@ export async function openPgStore(
       const embedding = padOrTrimVector(vector, dims);
       await sql`
         INSERT INTO knowledge_chunks
-          (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding)
+          (id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, classification, embedding)
         VALUES
           (${chunkId}, ${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.version},
-           ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at},
+           ${part.ordinal}, ${part.text}, ${doc.approved}, ${doc.expires_at}, ${doc.classification},
            ${sql.json(embedding)})
       `;
       if (pgvector) {
@@ -166,9 +173,10 @@ export async function openPgStore(
           expires_at: string | null;
           created_at: string;
           version: number;
+          classification: string;
         }>
       >`
-        SELECT id, title, approved, expires_at, created_at, version
+        SELECT id, title, approved, expires_at, created_at, version, classification
         FROM knowledge_documents
         WHERE tenant_id = ${tenantId}
         ORDER BY created_at DESC
@@ -181,6 +189,7 @@ export async function openPgStore(
         expires_at: d.expires_at ? new Date(d.expires_at).toISOString() : null,
         created_at: new Date(d.created_at).toISOString(),
         version: Number(d.version),
+        classification: parseDataClassification(d.classification),
       }));
     },
     async search(tenantId, query, limit = 20) {
@@ -200,7 +209,7 @@ export async function openPgStore(
         const lit = toVectorLiteral(qEmb);
         const rows = await sql.unsafe(
           `
-          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
+          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, classification, embedding
           FROM knowledge_chunks
           WHERE tenant_id = $1
             AND approved = TRUE
@@ -220,11 +229,12 @@ export async function openPgStore(
           tenant_id: c.tenant_id,
           approved: c.approved,
           expires_at: c.expires_at,
+          classification: parseDataClassification(c.classification),
           embedding: parseEmbedding(c.embedding) ?? qEmb,
         }));
       } else {
         const rows = await sql<ChunkRow[]>`
-          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, embedding
+          SELECT id, doc_id, tenant_id, title, version, ordinal, text, approved, expires_at, classification, embedding
           FROM knowledge_chunks
           WHERE tenant_id = ${tenantId}
         `;
@@ -237,6 +247,7 @@ export async function openPgStore(
           tenant_id: c.tenant_id,
           approved: c.approved,
           expires_at: c.expires_at,
+          classification: parseDataClassification(c.classification),
           embedding: parseEmbedding(c.embedding) ?? undefined,
         }));
       }

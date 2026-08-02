@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-019** KI lista docs (D4 / Epic D).
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-020..023** Epic E (D-ROAD-E mitigado).
 
 
 
@@ -30,7 +30,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 
 
 
-| D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001 | Epic E |
+| D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001..023 | **mitigado** 2026-08-02 — residual: erase multi-serviço, encrypt amplo, FX live |
 | D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | infra/observability | P2 — link/embed ou docs ops |
 | D-WF-NOCODE | Workflows lab ≠ builder nocode | workflow-engine | backlog |
 | D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010 | pós isolamento |

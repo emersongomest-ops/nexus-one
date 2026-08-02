@@ -377,6 +377,15 @@ export type Messages = {
   accountPasswordSaving: string;
   accountPasswordSaved: string;
   accountPasswordFail: string;
+  accountDsarTitle: string;
+  accountDsarLede: string;
+  accountDsarExport: string;
+  accountDsarExportOk: string;
+  accountDsarExportFail: string;
+  accountDsarErase: string;
+  accountDsarEraseConfirm: string;
+  accountDsarEraseOk: string;
+  accountDsarEraseFail: string;
   accountAdvanced: string;
   kpiSubscription: string;
   servicesBadge: string;
@@ -834,6 +843,17 @@ const ptBR: Messages = {
   accountPasswordSaving: "Atualizando…",
   accountPasswordSaved: "Senha atualizada.",
   accountPasswordFail: "Não foi possível atualizar a senha.",
+  accountDsarTitle: "Privacidade (LGPD)",
+  accountDsarLede:
+    "Exporte seus dados ou solicite eliminação (anonimização) desta conta no Core.",
+  accountDsarExport: "Baixar meus dados",
+  accountDsarExportOk: "Exportação baixada.",
+  accountDsarExportFail: "Falha ao exportar dados.",
+  accountDsarErase: "Eliminar minha conta",
+  accountDsarEraseConfirm:
+    "Isso anonimiza seu perfil e suspende memberships. Continuar?",
+  accountDsarEraseOk: "Conta eliminada. Faça login novamente se necessário.",
+  accountDsarEraseFail: "Falha ao eliminar conta.",
   accountAdvanced: "Avançado",
   kpiSubscription: "Assinatura",
   servicesBadge: "Diagnóstico SSO",
@@ -1294,6 +1314,17 @@ const en: Messages = {
   accountPasswordSaving: "Updating…",
   accountPasswordSaved: "Password updated.",
   accountPasswordFail: "Could not update password.",
+  accountDsarTitle: "Privacy (LGPD)",
+  accountDsarLede:
+    "Export your data or request erasure (anonymization) of this Core account.",
+  accountDsarExport: "Download my data",
+  accountDsarExportOk: "Export downloaded.",
+  accountDsarExportFail: "Failed to export data.",
+  accountDsarErase: "Erase my account",
+  accountDsarEraseConfirm:
+    "This anonymizes your profile and suspends memberships. Continue?",
+  accountDsarEraseOk: "Account erased. Sign in again if needed.",
+  accountDsarEraseFail: "Failed to erase account.",
   accountAdvanced: "Advanced",
   kpiSubscription: "Subscription",
   servicesBadge: "SSO diagnostics",
@@ -1753,6 +1784,17 @@ const es: Messages = {
   accountPasswordSaving: "Actualizando…",
   accountPasswordSaved: "Contraseña actualizada.",
   accountPasswordFail: "No se pudo actualizar la contraseña.",
+  accountDsarTitle: "Privacidad (LGPD)",
+  accountDsarLede:
+    "Exporta tus datos o solicita eliminación (anonimización) de esta cuenta en Core.",
+  accountDsarExport: "Descargar mis datos",
+  accountDsarExportOk: "Exportación descargada.",
+  accountDsarExportFail: "Error al exportar datos.",
+  accountDsarErase: "Eliminar mi cuenta",
+  accountDsarEraseConfirm:
+    "Esto anonimiza tu perfil y suspende memberships. ¿Continuar?",
+  accountDsarEraseOk: "Cuenta eliminada. Vuelve a iniciar sesión si hace falta.",
+  accountDsarEraseFail: "Error al eliminar la cuenta.",
   accountAdvanced: "Avanzado",
   kpiSubscription: "Suscripción",
   servicesBadge: "Diagnóstico SSO",

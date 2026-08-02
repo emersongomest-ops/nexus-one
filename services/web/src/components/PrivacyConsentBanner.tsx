@@ -4,12 +4,18 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LegalDocModal, type LegalDocKind } from "@/components/LegalDocModal";
 import { usePrefs } from "@/components/PrefsProvider";
+import { fetchPrivacyConsent, postPrivacyConsent } from "@/lib/api";
 
 const CONSENT_KEY = "nexus.privacy_consent";
+const POLICY_VERSION = "2026-08-02";
 
 function parseLegal(raw: string | null): LegalDocKind | null {
   if (raw === "privacy" || raw === "terms") return raw;
   return null;
+}
+
+function cacheKey(): string {
+  return `${CONSENT_KEY}.${POLICY_VERSION}`;
 }
 
 function PrivacyConsentBannerInner() {
@@ -21,11 +27,41 @@ function PrivacyConsentBannerInner() {
   const [doc, setDoc] = useState<LegalDocKind | null>(null);
 
   useEffect(() => {
-    try {
-      setVisible(!localStorage.getItem(CONSENT_KEY));
-    } catch {
+    let cancelled = false;
+    (async () => {
+      try {
+        const local =
+          localStorage.getItem(cacheKey()) ??
+          localStorage.getItem(CONSENT_KEY);
+        if (local) {
+          if (!cancelled) setVisible(false);
+          // Sync cache → server when authenticated
+          void postPrivacyConsent();
+          return;
+        }
+      } catch {
+        // private mode
+      }
+
+      const remote = await fetchPrivacyConsent();
+      if (cancelled) return;
+      if (remote?.accepted) {
+        try {
+          localStorage.setItem(
+            cacheKey(),
+            remote.accepted_at ?? new Date().toISOString(),
+          );
+        } catch {
+          // ignore
+        }
+        setVisible(false);
+        return;
+      }
       setVisible(true);
-    }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
@@ -49,12 +85,15 @@ function PrivacyConsentBannerInner() {
     router.replace(`${pathname || "/"}?${next.toString()}`, { scroll: false });
   }
 
-  function accept() {
+  async function accept() {
+    const stamp = new Date().toISOString();
     try {
-      localStorage.setItem(CONSENT_KEY, new Date().toISOString());
+      localStorage.setItem(cacheKey(), stamp);
+      localStorage.setItem(CONSENT_KEY, stamp);
     } catch {
       // ignore quota / private mode
     }
+    await postPrivacyConsent();
     setVisible(false);
     closeDoc();
   }
@@ -88,7 +127,7 @@ function PrivacyConsentBannerInner() {
           <button
             type="button"
             className="nx-btn nx-btn-primary"
-            onClick={accept}
+            onClick={() => void accept()}
           >
             {t.privacyAccept}
           </button>

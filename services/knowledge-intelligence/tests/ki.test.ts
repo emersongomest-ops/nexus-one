@@ -183,6 +183,42 @@ describe('knowledge-intelligence', () => {
     await mem.close();
   });
 
+  it('RN-KI-002 / ADR-NX-021: confidential docs excluded from retrieve by default', async () => {
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Public boleto playbook',
+        body: 'Boleto vencido exige playbook público.',
+        approved: true,
+        classification: 'internal',
+      },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Secret boleto PIN',
+        body: 'Boleto confidencial com PIN interno.',
+        approved: true,
+        classification: 'confidential',
+      },
+    });
+
+    const retrieve = await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/retrieve',
+      headers: auth,
+      payload: { query: 'boleto', limit: 10 },
+    });
+    expect(retrieve.statusCode).toBe(200);
+    const citations = retrieve.json().citations as Array<{ title: string }>;
+    expect(citations.some((c) => c.title.includes('Public'))).toBe(true);
+    expect(citations.every((c) => !c.title.includes('Secret'))).toBe(true);
+  });
+
   it('RN-KI-001: search excludes unapproved and expired docs', async () => {
     await app.inject({
       method: 'POST',

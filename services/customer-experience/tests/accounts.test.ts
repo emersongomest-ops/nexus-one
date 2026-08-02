@@ -93,4 +93,22 @@ describe('customer-experience accounts CRM', () => {
     });
     expect(res.statusCode).toBe(422);
   });
+
+  it('ADR-NX-020: rejects float mrr_minor on write border', async () => {
+    app = await makeApp();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cx/accounts',
+      headers: authHeaders(),
+      payload: {
+        name: 'Float Bad',
+        segment: 'smb',
+        channel: 'direct',
+        mrr_minor: 1000.5,
+        owner: 'X',
+        touches: 1,
+      },
+    });
+    expect(res.statusCode).toBe(422);
+  });
 });

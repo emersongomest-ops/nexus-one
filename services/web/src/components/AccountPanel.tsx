@@ -6,9 +6,13 @@ import {
   ApiError,
   canUseDiagnostics,
   changePassword,
+  eraseMyAccount,
+  exportMyData,
   fetchMe,
+  logout,
   updateMe,
 } from "@/lib/api";
+import { clearSession } from "@/lib/session";
 
 export function AccountPanel({
   onOpenDiagnostics,
@@ -88,6 +92,50 @@ export function AccountPanel({
       setError(err instanceof ApiError ? err.message : t.accountPasswordFail);
     } finally {
       setPasswordPending(false);
+    }
+  }
+
+  async function onExportData() {
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const data = await exportMyData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: "application/json",
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `nexus-data-export-${userId ?? "me"}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      setNotice(t.accountDsarExportOk);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.accountDsarExportFail);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  async function onEraseAccount() {
+    if (!window.confirm(t.accountDsarEraseConfirm)) return;
+    setPending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await eraseMyAccount();
+      setNotice(t.accountDsarEraseOk);
+      try {
+        await logout();
+      } catch {
+        // token may already be revoked
+      }
+      clearSession();
+      window.location.href = "/";
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.accountDsarEraseFail);
+      setPending(false);
     }
   }
 
@@ -183,6 +231,31 @@ export function AccountPanel({
           {passwordPending ? t.accountPasswordSaving : t.accountPasswordSave}
         </button>
       </form>
+
+      <div className="nx-account-form" data-testid="account-dsar">
+        <h2 className="nx-account-form__title">{t.accountDsarTitle}</h2>
+        <p className="nx-lede nx-lede--soft">{t.accountDsarLede}</p>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            disabled={pending}
+            onClick={() => void onExportData()}
+            data-testid="account-dsar-export"
+          >
+            {t.accountDsarExport}
+          </button>
+          <button
+            type="button"
+            className="nx-btn"
+            disabled={pending}
+            onClick={() => void onEraseAccount()}
+            data-testid="account-dsar-erase"
+          >
+            {t.accountDsarErase}
+          </button>
+        </div>
+      </div>
 
       {canUseDiagnostics({
         platformSuper,

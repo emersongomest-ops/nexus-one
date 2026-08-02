@@ -13,6 +13,7 @@ export type CreateKnowledgeDocInput = {
   body: string;
   approved?: boolean;
   expiresAt?: string | null;
+  classification?: import('../agent/classification.js').DataClassification;
 };
 
 export type KnowledgeDocStore = {

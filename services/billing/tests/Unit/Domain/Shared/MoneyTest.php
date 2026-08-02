@@ -26,6 +26,13 @@ final class MoneyTest extends TestCase
         $this->assertSame(125990, $money->amount);
     }
 
+    public function test_from_decimal_input_rejects_float(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Float money input is forbidden');
+        Money::fromDecimalInput(12.59, 'BRL');
+    }
+
     public function test_rejects_negative_amount(): void
     {
         $this->expectException(InvalidArgumentException::class);

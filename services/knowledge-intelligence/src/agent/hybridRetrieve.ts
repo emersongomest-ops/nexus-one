@@ -2,6 +2,7 @@
  * Hybrid retrieve: lexical + semantic (cosine when embeddings; Jaccard fallback).
  * Big-O: O(C · (T + D)) — C chunks, T tokens query, D dims embedding.
  */
+import { allowsAiRetrievalByDefault } from './classification.js';
 import { cosineSimilarity } from './embeddings.js';
 
 export type IndexedChunk = {
@@ -13,6 +14,7 @@ export type IndexedChunk = {
   tenant_id: string;
   approved: boolean;
   expires_at: string | null;
+  classification?: import('./classification.js').DataClassification;
   embedding?: number[];
 };
 
@@ -61,6 +63,8 @@ function isActive(chunk: IndexedChunk, now: Date): boolean {
   if (chunk.expires_at && new Date(chunk.expires_at).getTime() <= now.getTime()) {
     return false;
   }
+  const classification = chunk.classification ?? 'internal';
+  if (!allowsAiRetrievalByDefault(classification)) return false;
   return true;
 }
 

@@ -37,26 +37,25 @@ final readonly class Money
     }
 
     /**
-     * Parse decimal string/int/float into minor units (e.g. "1259.90" → 125990).
+     * Parse decimal string or whole major units (int) into minor units (e.g. "1259.90" → 125990).
+     * Float forbidden (ADR-NX-001 / ADR-NX-020) — pass a decimal string instead.
      *
      * @throws InvalidArgumentException
      */
     public static function fromDecimalInput(string|int|float $value, string $currency = 'BRL'): self
     {
+        if (is_float($value)) {
+            throw new InvalidArgumentException(
+                'Float money input is forbidden (ADR-NX-001). Use a decimal string.',
+            );
+        }
+
         if (is_int($value)) {
             if ($value < 0) {
                 throw new InvalidArgumentException('Money amount must be non-negative.');
             }
 
             return new self($value * 100, $currency);
-        }
-
-        if (is_float($value)) {
-            if (! is_finite($value) || $value < 0) {
-                throw new InvalidArgumentException('Money amount must be a finite non-negative number.');
-            }
-
-            $value = sprintf('%.2F', round($value, 2));
         }
 
         $normalized = trim($value);

@@ -68,6 +68,12 @@ describe('analytics API', () => {
     expect(body.accounts).toHaveLength(8);
     expect(Number.isInteger(body.kpis.revenue_minor)).toBe(true);
     expect(Number.isInteger(body.accounts[0].mrr_minor)).toBe(true);
+    for (const row of body.accounts as Array<{ mrr_minor: number }>) {
+      expect(Number.isInteger(row.mrr_minor)).toBe(true);
+    }
+    for (const w of body.weeks as Array<{ revenue_minor: number }>) {
+      expect(Number.isInteger(w.revenue_minor)).toBe(true);
+    }
     expect(body.live.open_tickets).toBeNull();
     expect(body.live.has_subscription).toBeNull();
     expect(res.headers['x-correlation-id']).toBe('corr-ov-1');

@@ -9,6 +9,9 @@ const ingestBody = z.object({
   body: z.string().trim().min(1).max(20_000),
   approved: z.boolean().optional(),
   expires_at: z.string().datetime().nullable().optional(),
+  classification: z
+    .enum(['public', 'internal', 'confidential', 'restricted'])
+    .optional(),
 });
 
 const retrieveBody = z.object({
@@ -45,6 +48,7 @@ export function registerKiRoutes(
       body: parsed.data.body,
       approved: parsed.data.approved,
       expiresAt: parsed.data.expires_at,
+      classification: parsed.data.classification,
     });
     metrics.incDomainOp();
     return reply.status(201).send({
@@ -53,6 +57,7 @@ export function registerKiRoutes(
       approved: doc.approved,
       expires_at: doc.expires_at,
       version: doc.version,
+      classification: doc.classification,
       chunk_count,
       indexed: true,
       backend: store.backend,

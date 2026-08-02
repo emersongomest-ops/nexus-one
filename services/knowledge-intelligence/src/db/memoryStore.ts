@@ -10,6 +10,7 @@ import { openRelationshipGraph } from '../agent/openGraph.js';
 import type { RelationshipGraph } from '../agent/relationshipGraph.js';
 import type { KnowledgeDocStore } from './docStore.js';
 import type { KnowledgeChunk, KnowledgeDoc } from './types.js';
+import { parseDataClassification } from '../agent/classification.js';
 
 export function openMemoryStore(options?: {
   graph?: RelationshipGraph;
@@ -23,6 +24,7 @@ export function openMemoryStore(options?: {
   async function publish(input: Parameters<KnowledgeDocStore['publish']>[0]) {
     const id = randomUUID();
     const version = 1;
+    const classification = parseDataClassification(input.classification);
     const doc: KnowledgeDoc = {
       id,
       tenant_id: input.tenantId,
@@ -32,6 +34,7 @@ export function openMemoryStore(options?: {
       expires_at: input.expiresAt ?? null,
       created_at: new Date().toISOString(),
       version,
+      classification,
     };
     docs.set(doc.id, doc);
 
@@ -49,6 +52,7 @@ export function openMemoryStore(options?: {
         text: part.text,
         approved: doc.approved,
         expires_at: doc.expires_at,
+        classification: doc.classification,
         embedding: vector,
       };
       chunks.set(chunk.id, chunk);
@@ -83,6 +87,7 @@ export function openMemoryStore(options?: {
           expires_at: d.expires_at,
           created_at: d.created_at,
           version: d.version,
+          classification: d.classification,
         }));
     },
     async search(tenantId, query, limit = 20) {
@@ -105,6 +110,7 @@ export function openMemoryStore(options?: {
           tenant_id: c.tenant_id,
           approved: c.approved,
           expires_at: c.expires_at,
+          classification: c.classification,
           embedding: c.embedding ?? undefined,
         }));
       const hasEmbed = indexed.some((c) => c.embedding && c.embedding.length > 0);

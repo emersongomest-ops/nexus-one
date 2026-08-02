@@ -14,8 +14,18 @@ Ver `VULN_TESTING.md` — Playwright `security-smoke` + `scripts/security-audit.
 |------|-------|
 | Logo | Público |
 | Nome | Interno |
-| Email | Confidencial |
+| Email | Confidencial (login plaintext — sem encrypt-at-rest) |
 | CPF / RG | Restrito |
+| `notes_internal` / `support_pin` | Confidencial + encrypt-at-rest (ADR-NX-021) |
+
+## Enforce runtime (ADR-NX-021)
+
+| Nível | Encrypt at rest | AI / KI retrieve default | Export |
+|-------|-----------------|--------------------------|--------|
+| Público | não | sim | livre (policy) |
+| Interno | não | sim | policy |
+| Confidencial | sim | **bloqueado** | policy + audit |
+| Restrito | sim | **bloqueado** | policy + audit |
 
 ## IA
 

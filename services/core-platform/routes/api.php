@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
+use App\Http\Controllers\Api\V1\DsarController;
 use App\Http\Controllers\Api\V1\Internal\TicketSlaBroadcastController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
+use App\Http\Controllers\Api\V1\PrivacyConsentController;
 use App\Http\Controllers\Api\V1\TenantMembershipController;
 use App\Http\Middleware\EnsureTenantContext;
 use App\Http\Middleware\EnsureTenantMembership;
@@ -98,6 +100,16 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'message' => 'Password updated.',
             ]);
         })->middleware('throttle:10,1');
+
+        Route::get('/v1/me/privacy-consent', [PrivacyConsentController::class, 'show'])
+            ->middleware('throttle:60,1');
+        Route::post('/v1/me/privacy-consent', [PrivacyConsentController::class, 'store'])
+            ->middleware('throttle:30,1');
+
+        Route::get('/v1/me/data-export', [DsarController::class, 'export'])
+            ->middleware('throttle:10,1');
+        Route::post('/v1/me/erasure', [DsarController::class, 'erase'])
+            ->middleware('throttle:5,1');
 
         Route::get('/v1/directory', [\App\Http\Controllers\Api\V1\DirectoryController::class, 'tenant']);
         Route::get('/v1/directory/platform', [\App\Http\Controllers\Api\V1\DirectoryController::class, 'platform'])

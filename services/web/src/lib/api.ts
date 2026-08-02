@@ -456,6 +456,75 @@ async function authTenant(): Promise<{ token: string; tenantId: string }> {
   return { token, tenantId };
 }
 
+export type PrivacyConsentState = {
+  accepted: boolean;
+  policy_version: string;
+  purpose: string;
+  accepted_at: string | null;
+};
+
+/** ADR-NX-022 — null when anonymous / offline. */
+export async function fetchPrivacyConsent(): Promise<PrivacyConsentState | null> {
+  try {
+    const { token, tenantId } = await authTenant();
+    const res = await fetch('/api/privacy/consent', {
+      headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    });
+    if (!res.ok) return null;
+    return (await parseJson(res)) as PrivacyConsentState;
+  } catch {
+    return null;
+  }
+}
+
+export async function postPrivacyConsent(): Promise<PrivacyConsentState | null> {
+  try {
+    const { token, tenantId } = await authTenant();
+    const res = await fetch('/api/privacy/consent', {
+      method: 'POST',
+      headers: {
+        ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+        'Content-Type': 'application/json',
+      },
+      body: '{}',
+    });
+    if (!res.ok) return null;
+    return (await parseJson(res)) as PrivacyConsentState;
+  } catch {
+    return null;
+  }
+}
+
+/** ADR-NX-023 — titular data export (Core snapshot). */
+export async function exportMyData(): Promise<Record<string, unknown>> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/privacy/dsar', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & Record<string, unknown>;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+/** ADR-NX-023 — erase/anonymize self. */
+export async function eraseMyAccount(): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/privacy/dsar', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ confirm: true }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+}
+
 function unwrapList<T>(body: unknown): T[] {
   if (Array.isArray(body)) return body as T[];
   if (body && typeof body === 'object' && Array.isArray((body as { data?: unknown }).data)) {

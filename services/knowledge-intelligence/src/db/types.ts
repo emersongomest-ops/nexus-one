@@ -8,6 +8,8 @@ export type KnowledgeDoc = {
   created_at: string;
   /** Document version (publish increments). */
   version: number;
+  /** ADR-NX-021 — default internal. */
+  classification: import('./../agent/classification.js').DataClassification;
 };
 
 export type KnowledgeDocSummary = {
@@ -17,6 +19,7 @@ export type KnowledgeDocSummary = {
   expires_at: string | null;
   created_at: string;
   version: number;
+  classification: import('./../agent/classification.js').DataClassification;
 };
 
 export type KnowledgeChunk = {
@@ -29,6 +32,7 @@ export type KnowledgeChunk = {
   text: string;
   approved: boolean;
   expires_at: string | null;
+  classification: import('./../agent/classification.js').DataClassification;
   /** Lab stub vector (embedTextStub); null until publish embeds. */
   embedding: number[] | null;
 };

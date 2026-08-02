@@ -15,8 +15,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Laravel\Sanctum\HasApiTokens;
 
-#[Fillable(['name', 'email', 'password', 'notes_internal', 'is_platform_super', 'platform_diagnostics'])]
-#[Hidden(['password', 'remember_token', 'notes_internal'])]
+#[Fillable(['name', 'email', 'password', 'notes_internal', 'support_pin', 'is_platform_super', 'platform_diagnostics'])]
+#[Hidden(['password', 'remember_token', 'notes_internal', 'support_pin'])]
 class User extends Authenticatable implements CanResetPasswordContract
 {
     /** @use HasFactory<UserFactory> */
@@ -33,6 +33,7 @@ class User extends Authenticatable implements CanResetPasswordContract
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'notes_internal' => 'encrypted',
+            'support_pin' => 'encrypted',
             'is_platform_super' => 'boolean',
             'platform_diagnostics' => 'boolean',
         ];
