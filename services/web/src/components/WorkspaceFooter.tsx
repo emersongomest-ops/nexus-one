@@ -4,12 +4,19 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LegalDocModal, type LegalDocKind } from "@/components/LegalDocModal";
 import { usePrefs } from "@/components/PrefsProvider";
-import { formatFxRate, LAB_FX_QUOTES } from "@/lib/fxQuotes";
+import {
+  formatFxRate,
+  LAB_FX_QUOTES,
+  type FxQuote,
+  type FxQuotesPayload,
+} from "@/lib/fxQuotes";
 
 function parseLegal(raw: string | null): LegalDocKind | null {
   if (raw === "privacy" || raw === "terms") return raw;
   return null;
 }
+
+const FX_POLL_MS = 5 * 60_000;
 
 export function WorkspaceFooter({
   roomStatus,
@@ -23,10 +30,32 @@ export function WorkspaceFooter({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [doc, setDoc] = useState<LegalDocKind | null>(null);
+  const [quotes, setQuotes] = useState<FxQuote[]>(LAB_FX_QUOTES);
+  const [fxSource, setFxSource] = useState<"lab" | "live">("lab");
 
   useEffect(() => {
     setDoc(parseLegal(searchParams.get("legal")));
   }, [searchParams]);
+
+  const loadFx = useCallback(async () => {
+    try {
+      const res = await fetch("/api/fx/quotes", { cache: "no-store" });
+      if (!res.ok) return;
+      const body = (await res.json()) as FxQuotesPayload;
+      if (Array.isArray(body.quotes) && body.quotes.length > 0) {
+        setQuotes(body.quotes);
+        setFxSource(body.source === "live" ? "live" : "lab");
+      }
+    } catch {
+      /* keep last / lab */
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadFx();
+    const timer = window.setInterval(() => void loadFx(), FX_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [loadFx]);
 
   const closeDoc = useCallback(() => {
     setDoc(null);
@@ -50,8 +79,8 @@ export function WorkspaceFooter({
   }
 
   const year = new Date().getFullYear();
-  const asOf = LAB_FX_QUOTES[0]?.as_of
-    ? new Date(LAB_FX_QUOTES[0].as_of).toLocaleString(locale)
+  const asOf = quotes[0]?.as_of
+    ? new Date(quotes[0].as_of).toLocaleString(locale)
     : "";
 
   return (
@@ -67,10 +96,13 @@ export function WorkspaceFooter({
         <div
           className="nx-footer__quotes"
           data-testid="footer-fx-quotes"
+          data-source={fxSource}
           aria-label={t.footerFxLabel}
         >
-          <span className="nx-footer__quotes-lab">{t.footerFxLab}</span>
-          {LAB_FX_QUOTES.map((q) => (
+          <span className="nx-footer__quotes-lab">
+            {fxSource === "live" ? t.footerFxLive : t.footerFxLab}
+          </span>
+          {quotes.map((q) => (
             <span key={q.pair} className="nx-footer__quote" data-pair={q.pair}>
               <strong>{q.pair}</strong> {formatFxRate(q, locale)}
             </span>

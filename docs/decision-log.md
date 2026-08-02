@@ -67,6 +67,7 @@
 | 2026-08-02 | AIG Reverb | conversation.ai via Core bridge; SSE+Echo; ADR-NX-027 | D-AIG-03 mitigado |
 | 2026-08-02 | Chat DM sync | private user room + Core bridge; ADR-NX-028 | D-CHAT-01 mitigado |
 | 2026-08-02 | DSAR fan-out | Core→notification+AIG internal erasure; ADR-NX-029 | erase multi-svc parcial |
+| 2026-08-02 | FX live | BFF AwesomeAPI allowlist + fail-open lab; ADR-NX-030 | FX residual mitigado |
 
 
 
