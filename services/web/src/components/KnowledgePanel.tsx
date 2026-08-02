@@ -106,7 +106,9 @@ export function KnowledgePanel() {
             ? t.knowledgeFileUnsupported
             : extracted.code === "empty"
               ? t.knowledgeFileEmpty
-              : t.knowledgeFileReadFail,
+              : extracted.code === "bad_magic"
+                ? t.knowledgeFileBadMagic
+                : t.knowledgeFileReadFail,
       );
       setPendingFileKind(null);
       return;
@@ -284,7 +286,7 @@ export function KnowledgePanel() {
             <input
               type="file"
               name="knowledge-file"
-              accept=".txt,.md,.csv,.tsv,.json,.log,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/csv,text/markdown,image/png,image/jpeg,image/webp,image/gif"
+              accept=".txt,.md,.csv,.tsv,.json,.log,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp,image/gif"
               className="nx-input-plain"
               data-testid="knowledge-file"
               onChange={(e) => void onFileChange(e.target.files?.[0] ?? null)}

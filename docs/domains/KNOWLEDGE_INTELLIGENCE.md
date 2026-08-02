@@ -44,5 +44,5 @@ Consumidores (AIG, Web): só HTTP; nunca SQL no DB do KI.
 
 ## Lab vs roadmap
 
-- **Agora:** pipeline lab completo + UI + Neo4j opt-in + **embed provider** (`OPENROUTER_API_KEY` → OpenRouter; senão stub).  
-- **Depois:** PDF/DOCX/XLSX nativo + OCR (`D-KI-02`).
+- **Agora:** pipeline lab + UI + Neo4j/embed opt-in + **PDF/DOCX/XLSX texto** (magic bytes).  
+- **Depois:** OCR de imagem (`D-KI-02` residual).

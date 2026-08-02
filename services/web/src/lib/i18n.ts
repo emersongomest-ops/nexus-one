@@ -269,6 +269,7 @@ export type Messages = {
   knowledgeFileImageDesc: string;
   knowledgeFileTooLarge: string;
   knowledgeFileUnsupported: string;
+  knowledgeFileBadMagic: string;
   knowledgeFileEmpty: string;
   knowledgeFileReadFail: string;
   knowledgeFileLoaded: string;
@@ -586,7 +587,7 @@ const ptBR: Messages = {
   ticketsLede:
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
   ticketsScopeNote:
-    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv (PDF/XLSX nativo ainda não).",
+    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv e PDF/DOCX/XLSX (imagem sem OCR).",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
@@ -683,14 +684,16 @@ const ptBR: Messages = {
   knowledgeIngestFail: "Falha ao publicar no agente.",
   knowledgeReadonly: "Neste tenant você só pergunta (sem publicar).",
   knowledgeLimitsHint:
-    "Limites: título ≤200 caracteres · corpo ≤20.000 · arquivo ≤512 KB (txt, md, csv, tsv, json; imagens com descrição).",
+    "Limites: título ≤200 · corpo ≤20.000 · arquivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imagens com descrição, sem OCR).",
   knowledgeFileLabel: "Anexar arquivo",
   knowledgeFileHint:
-    "Planilha: exporte CSV do Excel. PDF/DOCX/XLSX nativos ainda não — cole o texto. Imagem: sem OCR; descreva o conteúdo.",
+    "Aceita txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagem: sem OCR — descreva o conteúdo.",
   knowledgeFileImageDesc: "Descrição da imagem (obrigatória)",
   knowledgeFileTooLarge: "Arquivo acima de 512 KB.",
   knowledgeFileUnsupported:
-    "Formato não suportado. Use txt/md/csv/tsv/json ou imagem (png/jpg/webp/gif) com descrição.",
+    "Formato não suportado. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX ou imagem com descrição.",
+  knowledgeFileBadMagic:
+    "Conteúdo não corresponde à extensão (magic bytes). Renomeie ou use o formato real.",
   knowledgeFileEmpty: "Arquivo vazio ou descrição da imagem ausente.",
   knowledgeFileReadFail: "Não foi possível ler o arquivo.",
   knowledgeFileLoaded: "Arquivo carregado no corpo ({name}).",
@@ -1018,7 +1021,7 @@ const en: Messages = {
   ticketsLede:
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
   ticketsScopeNote:
-    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv (native PDF/XLSX not yet).",
+    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv and PDF/DOCX/XLSX (images without OCR).",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
@@ -1115,14 +1118,16 @@ const en: Messages = {
   knowledgeIngestFail: "Failed to publish to the agent.",
   knowledgeReadonly: "This tenant can ask only (no publish).",
   knowledgeLimitsHint:
-    "Limits: title ≤200 chars · body ≤20,000 · file ≤512 KB (txt, md, csv, tsv, json; images with description).",
+    "Limits: title ≤200 · body ≤20,000 · file ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; images with description, no OCR).",
   knowledgeFileLabel: "Attach file",
   knowledgeFileHint:
-    "Spreadsheet: export CSV from Excel. Native PDF/DOCX/XLSX not yet — paste text. Image: no OCR; describe content.",
+    "Accepts txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Image: no OCR — describe content.",
   knowledgeFileImageDesc: "Image description (required)",
   knowledgeFileTooLarge: "File larger than 512 KB.",
   knowledgeFileUnsupported:
-    "Unsupported format. Use txt/md/csv/tsv/json or an image (png/jpg/webp/gif) with a description.",
+    "Unsupported format. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX, or an image with a description.",
+  knowledgeFileBadMagic:
+    "Content does not match the extension (magic bytes). Rename or use the real format.",
   knowledgeFileEmpty: "Empty file or missing image description.",
   knowledgeFileReadFail: "Could not read the file.",
   knowledgeFileLoaded: "File loaded into body ({name}).",
@@ -1449,7 +1454,7 @@ const es: Messages = {
   ticketsLede:
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
   ticketsScopeNote:
-    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv (PDF/XLSX nativo aún no).",
+    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv y PDF/DOCX/XLSX (imagen sin OCR).",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",
@@ -1546,14 +1551,16 @@ const es: Messages = {
   knowledgeIngestFail: "Error al publicar en el agente.",
   knowledgeReadonly: "En este tenant solo preguntas (sin publicar).",
   knowledgeLimitsHint:
-    "Límites: título ≤200 caracteres · cuerpo ≤20.000 · archivo ≤512 KB (txt, md, csv, tsv, json; imágenes con descripción).",
+    "Límites: título ≤200 · cuerpo ≤20.000 · archivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imágenes con descripción, sin OCR).",
   knowledgeFileLabel: "Adjuntar archivo",
   knowledgeFileHint:
-    "Hoja: exporta CSV desde Excel. PDF/DOCX/XLSX nativos aún no — pega el texto. Imagen: sin OCR; describe el contenido.",
+    "Acepta txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagen: sin OCR — describe el contenido.",
   knowledgeFileImageDesc: "Descripción de la imagen (obligatoria)",
   knowledgeFileTooLarge: "Archivo mayor de 512 KB.",
   knowledgeFileUnsupported:
-    "Formato no soportado. Usa txt/md/csv/tsv/json o imagen (png/jpg/webp/gif) con descripción.",
+    "Formato no soportado. Usa txt/md/csv/tsv/json, PDF, DOCX, XLSX o imagen con descripción.",
+  knowledgeFileBadMagic:
+    "El contenido no coincide con la extensión (magic bytes). Renombra o usa el formato real.",
   knowledgeFileEmpty: "Archivo vacío o falta la descripción de la imagen.",
   knowledgeFileReadFail: "No se pudo leer el archivo.",
   knowledgeFileLoaded: "Archivo cargado en el cuerpo ({name}).",

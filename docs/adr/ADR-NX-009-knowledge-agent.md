@@ -23,4 +23,4 @@ Tratar a Knowledge Base como CRUD de documentos induz UI e APIs erradas (list/ed
 
 - UI = perguntar / citar / publicar no agente.  
 - AIG e Web usam `POST /knowledge/context`.  
-- Débito `D-KI-01` pago no lab (chave/URI no .env); residual `D-KI-02` parsers.
+- Débito `D-KI-01` pago no lab (chave/URI no .env); `D-KI-02` parsers texto pagos; OCR residual.

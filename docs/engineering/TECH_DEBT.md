@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-01 · Fatia: **KI embed provider** OpenRouter opt-in + fail-open stub.
+Última revisão: 2026-08-01 · Fatia: **KI PDF/DOCX/XLSX** parsers (OCR ainda GAP).
 
 ---
 
@@ -17,7 +17,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
 | D-KI-01 | Embeddings OpenRouter opt-in; Neo4j Bolt opt-in | ADR-NX-009; `embedder.ts` + `neo4jGraph.ts` | **pago** lab 2026-08-01 (chave/URI no .env) |
-| D-KI-02 | PDF/DOCX/XLSX nativo + OCR ausente | `knowledgeFile.ts` | Parser fatia |
+| D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | `knowledgeOffice.ts` | **mitigado** 2026-08-01; OCR residual |
 | D-AUTHZ-01 | ADR-NX-002 ABAC vs RBAC (`canManageTenant`) | ADR-NX-002; `web/src/lib/api.ts` | ADR revisado ou migração |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) |
 | D-CHAT-01 | DM via Notification SQLite — sem sync multi-device | `ChatStore` | Canal produto / Reverb |
@@ -74,7 +74,7 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 
 1. ~~P3 higiene~~ (feito)
 2. ~~IA provider / Conversation State / SSE HTTP~~ (feito); residual: **Reverb conversation rooms**
-3. KI: PDF/XLSX nativo (embed+Neo4j opt-in pagos)
+3. KI: OCR de imagem (PDF/DOCX/XLSX texto pago)
 4. Authz: ADR RBAC explícito **ou** roadmap ABAC
 5. Notification: sink real + saga só onde RN exigir
 6. ~~Rodízio: próximos KI → CX → …~~ **rodízio completo** 2026-08-01
