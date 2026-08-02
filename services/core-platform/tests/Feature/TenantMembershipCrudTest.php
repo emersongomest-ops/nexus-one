@@ -7,6 +7,7 @@ namespace Tests\Feature;
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Events\MembershipInvited;
+use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
@@ -171,7 +172,9 @@ final class TenantMembershipCrudTest extends TestCase
     public function test_cannot_revoke_last_owner(): void
     {
         [$tenant, $owner] = $this->seedOwnerTenant();
+        // Setup runs outside HTTP middleware — BelongsToTenantScope is fail-closed.
         $membership = TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
             ->where('tenant_id', $tenant->id)
             ->where('user_id', $owner->id)
             ->firstOrFail();
