@@ -20,6 +20,13 @@ final class BillingPlanSeeder extends Seeder
                 'currency' => 'BRL',
                 'interval' => PlanInterval::Monthly,
                 'active' => true,
+                'max_seats' => 5,
+                'features' => [
+                    'crm' => true,
+                    'ai_assist' => false,
+                    'workflows' => false,
+                    'diagnostics' => false,
+                ],
             ],
             [
                 'code' => 'pro',
@@ -28,6 +35,13 @@ final class BillingPlanSeeder extends Seeder
                 'currency' => 'BRL',
                 'interval' => PlanInterval::Monthly,
                 'active' => true,
+                'max_seats' => 25,
+                'features' => [
+                    'crm' => true,
+                    'ai_assist' => true,
+                    'workflows' => true,
+                    'diagnostics' => true,
+                ],
             ],
         ];
 

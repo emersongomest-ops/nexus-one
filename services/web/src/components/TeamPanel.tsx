@@ -7,7 +7,7 @@ import {
   ApiError,
   canManageTenant,
   fetchMemberships,
-  inviteMembership,
+  includeMembership,
   revokeMembership,
   updateMembership,
   type MembershipRow,
@@ -104,7 +104,7 @@ export function TeamPanel() {
     setRole("member");
   }
 
-  async function onInvite(e: FormEvent) {
+  async function onInclude(e: FormEvent) {
     e.preventDefault();
     if (password !== passwordConfirm) {
       setError(t.teamLoadFail);
@@ -112,7 +112,7 @@ export function TeamPanel() {
     }
     setPending(true);
     try {
-      await inviteMembership({
+      await includeMembership({
         email: email.trim(),
         role,
         password,
@@ -240,7 +240,7 @@ export function TeamPanel() {
         size="sm"
         testId="team-invite-modal"
       >
-        <form className="nx-modal-form" onSubmit={onInvite}>
+        <form className="nx-modal-form" onSubmit={onInclude}>
           <div className="nx-modal-grid">
             <label className="nx-modal-grid__full">
               <span>{t.teamEmail}</span>

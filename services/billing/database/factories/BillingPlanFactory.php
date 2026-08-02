@@ -24,6 +24,8 @@ class BillingPlanFactory extends Factory
             'currency' => 'BRL',
             'interval' => PlanInterval::Monthly,
             'active' => true,
+            'max_seats' => 10,
+            'features' => ['crm' => true],
         ];
     }
 
@@ -33,6 +35,11 @@ class BillingPlanFactory extends Factory
             'code' => 'starter',
             'name' => 'Starter',
             'price_minor' => 9900,
+            'max_seats' => 5,
+            'features' => [
+                'crm' => true,
+                'ai_assist' => false,
+            ],
         ]);
     }
 
@@ -42,6 +49,12 @@ class BillingPlanFactory extends Factory
             'code' => 'pro',
             'name' => 'Pro',
             'price_minor' => 29900,
+            'max_seats' => 25,
+            'features' => [
+                'crm' => true,
+                'ai_assist' => true,
+                'workflows' => true,
+            ],
         ]);
     }
 }

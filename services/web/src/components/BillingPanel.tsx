@@ -76,6 +76,20 @@ export function BillingPanel() {
                 {" "}
                 · {money(plan.price_minor)} / {plan.interval}
               </span>
+              {typeof plan.max_seats === "number" ? (
+                <p className="nx-mute" data-testid={`billing-plan-seats-${plan.code}`}>
+                  {t.billingSeats}: {plan.max_seats}
+                </p>
+              ) : null}
+              {plan.features && Object.keys(plan.features).length > 0 ? (
+                <p className="nx-mute" data-testid={`billing-plan-features-${plan.code}`}>
+                  {t.billingFeatures}:{" "}
+                  {Object.entries(plan.features)
+                    .filter(([, v]) => v === true)
+                    .map(([k]) => k)
+                    .join(", ") || "—"}
+                </p>
+              ) : null}
             </div>
             {manage ? (
               <button

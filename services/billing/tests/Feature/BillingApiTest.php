@@ -23,10 +23,13 @@ final class BillingApiTest extends TestCase
                 'code' => 'starter',
                 'price_minor' => 9900,
                 'currency' => 'BRL',
-            ]);
+                'max_seats' => 5,
+            ])
+            ->assertJsonPath('data.0.features.crm', true);
 
         $this->assertIsInt($plan->price_minor);
         $this->assertSame(9900, $plan->money()->amount);
+        $this->assertSame(5, $plan->max_seats);
     }
 
     public function test_owner_subscribes_and_records_usage_with_request_id(): void

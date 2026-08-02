@@ -49,3 +49,4 @@
 | 2026-08-01 | KI stack C | Neo4j grafo + pgvector; `KI_STRICT_STACK` fail-closed; ADR-NX-010 | RN bloqueante |
 | 2026-08-01 | KI stack C smoke | publish→restart→retrieve verde; PG lab `:5440` (evita TI `:5433`); `D-KI-01` mitigado | ADR-NX-010 |
 | 2026-08-01 | Authz Super | `platform.super` ABAC; isolamento tenant; tetos Admin/Owner; ADR-NX-011 | RN-AUTH-002..005 |
+| 2026-08-02 | Planos seats | `max_seats`+`features` no Billing; Core bloqueia include além do limite; ADR-NX-012 | RN-BILL-003 |

@@ -10,6 +10,7 @@ use App\Application\Membership\UpdateTenantMembershipAction;
 use App\Domain\Membership\LastOwnerRequiredException;
 use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Domain\Membership\RoleCapExceededException;
+use App\Domain\Membership\SeatLimitExceededException;
 use App\Domain\Shared\ErrorCode;
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
@@ -67,6 +68,11 @@ final class TenantMembershipController extends Controller
                 'message' => $e->getMessage(),
                 'error' => ErrorCode::RoleCapExceeded->value,
             ], 403);
+        } catch (SeatLimitExceededException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error' => ErrorCode::SeatLimitExceeded->value,
+            ], 422);
         }
 
         return (new TenantMembershipResource($membership))

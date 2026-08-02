@@ -14,3 +14,5 @@ Money: ADR-NX-001 (inteiros).
 
 - RN-BILL-001: Todo valor monetário é inteiro + currency no domínio
 - RN-BILL-002: Consumo de tokens amarra a `request_id` observável
+- RN-BILL-003: Plano define `max_seats`; include bloqueia além do limite (ADR-NX-012)
+- RN-BILL-004: Features do plano em JSON; money continua int

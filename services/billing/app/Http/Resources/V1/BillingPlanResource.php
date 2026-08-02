@@ -14,7 +14,7 @@ final class BillingPlanResource extends JsonResource
     public static $wrap = null;
 
     /**
-     * @return array{id: string, code: string, name: string, price_minor: int, currency: string, interval: string}
+     * @return array{id: string, code: string, name: string, price_minor: int, currency: string, interval: string, max_seats: int, features: array<string, mixed>}
      */
     public function toArray(Request $request): array
     {
@@ -28,6 +28,8 @@ final class BillingPlanResource extends JsonResource
             'price_minor' => (int) $plan->price_minor,
             'currency' => $plan->currency,
             'interval' => $plan->interval->value,
+            'max_seats' => (int) $plan->max_seats,
+            'features' => $plan->features ?? [],
         ];
     }
 }

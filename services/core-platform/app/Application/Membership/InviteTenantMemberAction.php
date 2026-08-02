@@ -4,26 +4,29 @@ declare(strict_types=1);
 
 namespace App\Application\Membership;
 
+use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Domain\Membership\RoleCapExceededException;
+use App\Domain\Membership\SeatLimitExceededException;
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Events\MembershipInvited;
-use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\TenantMembership;
 use App\Models\User;
 use App\Support\Authz\PlatformAbac;
+use App\Support\Billing\SeatQuotaResolver;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Include / provision user on tenant (RN-CORE-005 / RN-AUTH-004).
+ * Include / provision user on tenant (RN-CORE-005 / RN-AUTH-004 / RN-BILL-003).
  * With password → active membership. Without → invited + random password.
  */
 final class InviteTenantMemberAction
 {
     public function __construct(
         private readonly PlatformAbac $abac,
+        private readonly SeatQuotaResolver $seats,
     ) {}
 
     public function execute(
@@ -46,6 +49,23 @@ final class InviteTenantMemberAction
         $activate = is_string($password) && $password !== '';
 
         $user = User::query()->where('email', $email)->first();
+
+        $existing = null;
+        if ($user !== null) {
+            $existing = TenantMembership::query()
+                ->withoutGlobalScope(BelongsToTenantScope::class)
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $user->id)
+                ->first();
+
+            if ($existing !== null && $existing->status !== MembershipStatus::Suspended) {
+                throw new MembershipAlreadyExistsException('Membership already exists for this user.');
+            }
+        }
+
+        if ($activate) {
+            $this->assertSeatAvailable($tenantId);
+        }
 
         if ($user === null) {
             $user = User::query()->create([
@@ -71,16 +91,6 @@ final class InviteTenantMemberAction
 
         $status = $activate ? MembershipStatus::Active : MembershipStatus::Invited;
 
-        $existing = TenantMembership::query()
-            ->withoutGlobalScope(BelongsToTenantScope::class)
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $user->id)
-            ->first();
-
-        if ($existing !== null && $existing->status !== MembershipStatus::Suspended) {
-            throw new MembershipAlreadyExistsException('Membership already exists for this user.');
-        }
-
         if ($existing !== null) {
             $existing->role = $role;
             $existing->status = $status;
@@ -99,5 +109,21 @@ final class InviteTenantMemberAction
         MembershipInvited::dispatch($membership);
 
         return $membership;
+    }
+
+    private function assertSeatAvailable(string $tenantId): void
+    {
+        $max = $this->seats->maxSeatsForTenant($tenantId);
+        $active = TenantMembership::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->where('tenant_id', $tenantId)
+            ->where('status', MembershipStatus::Active)
+            ->count();
+
+        if ($active >= $max) {
+            throw new SeatLimitExceededException(
+                "Active seat limit reached ({$active}/{$max}).",
+            );
+        }
     }
 }

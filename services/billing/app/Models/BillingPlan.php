@@ -28,6 +28,8 @@ class BillingPlan extends Model
         'currency',
         'interval',
         'active',
+        'max_seats',
+        'features',
     ];
 
     protected function casts(): array
@@ -36,6 +38,8 @@ class BillingPlan extends Model
             'price_minor' => 'integer',
             'active' => 'boolean',
             'interval' => PlanInterval::class,
+            'max_seats' => 'integer',
+            'features' => 'array',
         ];
     }
 

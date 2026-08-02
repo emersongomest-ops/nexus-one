@@ -244,6 +244,8 @@ export type Messages = {
   billingNone: string;
   billingSubscribe: string;
   billingPlans: string;
+  billingSeats: string;
+  billingFeatures: string;
   billingLoadFail: string;
   billingForbidden: string;
   knowledgeTitle: string;
@@ -641,9 +643,9 @@ const ptBR: Messages = {
   ticketsPresenceOffline: "Reverb ausente / offline",
   ticketsPresenceCount: "{count} na room",
   teamTitle: "Equipe",
-  teamLede: "Membros deste ambiente. Dono e admin convidam e alteram papéis.",
-  teamInvite: "Convidar",
-  teamInviting: "Convidando…",
+  teamLede: "Membros deste ambiente. Dono e admin incluem e alteram papéis.",
+  teamInvite: "Incluir",
+  teamInviting: "Incluindo…",
   teamEmail: "Email",
   teamRole: "Papel",
   teamStatus: "Status",
@@ -664,6 +666,8 @@ const ptBR: Messages = {
   billingNone: "Nenhuma assinatura ativa.",
   billingSubscribe: "Assinar",
   billingPlans: "Planos",
+  billingSeats: "Assentos",
+  billingFeatures: "Recursos",
   billingLoadFail: "Falha ao carregar billing.",
   billingForbidden: "Só owner/admin alteram a assinatura.",
   knowledgeTitle: "Agente de conhecimento",
@@ -1077,9 +1081,9 @@ const en: Messages = {
   ticketsPresenceOffline: "Reverb missing / offline",
   ticketsPresenceCount: "{count} in room",
   teamTitle: "Team",
-  teamLede: "Members of this environment. Owners and admins invite and change roles.",
-  teamInvite: "Invite",
-  teamInviting: "Inviting…",
+  teamLede: "Members of this environment. Owners and admins include and change roles.",
+  teamInvite: "Include",
+  teamInviting: "Including…",
   teamEmail: "Email",
   teamRole: "Role",
   teamStatus: "Status",
@@ -1100,6 +1104,8 @@ const en: Messages = {
   billingNone: "No active subscription.",
   billingSubscribe: "Subscribe",
   billingPlans: "Plans",
+  billingSeats: "Seats",
+  billingFeatures: "Features",
   billingLoadFail: "Failed to load billing.",
   billingForbidden: "Only owners/admins can change the subscription.",
   knowledgeTitle: "Knowledge agent",
@@ -1512,9 +1518,9 @@ const es: Messages = {
   ticketsPresenceOffline: "Reverb ausente / offline",
   ticketsPresenceCount: "{count} en la room",
   teamTitle: "Equipo",
-  teamLede: "Miembros de este entorno. Dueño y admin invitan y cambian roles.",
-  teamInvite: "Invitar",
-  teamInviting: "Invitando…",
+  teamLede: "Miembros de este entorno. Dueño y admin incluyen y cambian roles.",
+  teamInvite: "Incluir",
+  teamInviting: "Incluyendo…",
   teamEmail: "Email",
   teamRole: "Rol",
   teamStatus: "Estado",
@@ -1535,6 +1541,8 @@ const es: Messages = {
   billingNone: "Sin suscripción activa.",
   billingSubscribe: "Suscribirse",
   billingPlans: "Planes",
+  billingSeats: "Asientos",
+  billingFeatures: "Recursos",
   billingLoadFail: "Error al cargar billing.",
   billingForbidden: "Solo owner/admin cambian la suscripción.",
   knowledgeTitle: "Agente de conocimiento",

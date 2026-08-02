@@ -356,6 +356,8 @@ export type BillingPlan = {
   price_minor: number;
   currency: string;
   interval: string;
+  max_seats?: number;
+  features?: Record<string, boolean | string | number>;
 };
 
 export type BillingSubscription = {
@@ -518,6 +520,16 @@ export async function fetchMemberships(): Promise<MembershipRow[]> {
 }
 
 export async function inviteMembership(input: {
+  email: string;
+  role: string;
+  password: string;
+  password_confirmation: string;
+}): Promise<MembershipRow> {
+  return includeMembership(input);
+}
+
+/** Include member on tenant (RN-BILL-003) — preferred name vs invite. */
+export async function includeMembership(input: {
   email: string;
   role: string;
   password: string;

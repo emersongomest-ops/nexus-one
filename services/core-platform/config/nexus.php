@@ -7,6 +7,8 @@ return [
     'service' => env('NEXUS_SERVICE', 'core-platform'),
     'frontend_url' => env('FRONTEND_URL', 'http://localhost:3000'),
     'internal_token' => env('NEXUS_INTERNAL_TOKEN', ''),
+    /** Lab seat ceiling when Billing quota is not wired (ADR-NX-012). */
+    'max_seats' => (int) env('NEXUS_MAX_SEATS', 10),
 
     /*
     | Auth throttle (named RateLimiter — Laravel 13 docs).

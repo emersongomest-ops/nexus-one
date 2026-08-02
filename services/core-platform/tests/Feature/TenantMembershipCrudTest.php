@@ -159,6 +159,34 @@ final class TenantMembershipCrudTest extends TestCase
             ->assertJsonPath('role', 'admin');
     }
 
+    public function test_include_blocked_when_active_seats_exhausted(): void
+    {
+        config(['nexus.max_seats' => 2]);
+
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        $peer = User::factory()->create();
+        TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $peer->id,
+            'role' => MembershipRole::Member,
+            'status' => MembershipStatus::Active,
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->postJson('/api/v1/memberships', [
+                'email' => 'overflow@example.com',
+                'role' => 'member',
+                'password' => 'SecretPass1!',
+                'password_confirmation' => 'SecretPass1!',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
+
+        $this->assertDatabaseMissing('users', ['email' => 'overflow@example.com']);
+    }
+
     /**
      * @return array{0: Tenant, 1: User}
      */
