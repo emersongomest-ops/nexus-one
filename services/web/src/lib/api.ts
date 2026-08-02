@@ -681,6 +681,129 @@ export async function revokeMembership(membershipId: string): Promise<void> {
   }
 }
 
+export type PermissionProfileRow = {
+  id: string;
+  name: string;
+  description: string | null;
+  scope: 'tenant' | 'platform';
+  owner_tenant_id: string | null;
+  owner_tenant_name: string | null;
+  created_by_user_id: number;
+  created_by_name: string | null;
+  grants_platform_super: boolean;
+  visible_to_client: boolean;
+  capabilities: string[];
+  tenant_ids: string[];
+  tenant_names: string[];
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+export async function fetchPermissionProfiles(): Promise<PermissionProfileRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/permission-profiles`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<PermissionProfileRow>(body);
+}
+
+export async function fetchPermissionCapabilities(): Promise<string[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/permission-profiles/capabilities`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & { data?: string[] };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data ?? [];
+}
+
+export async function createPermissionProfile(input: {
+  name: string;
+  description?: string;
+  scope: 'tenant' | 'platform';
+  capabilities: string[];
+  grantsPlatformSuper?: boolean;
+  visibleToClient?: boolean;
+  tenantIds?: string[];
+}): Promise<PermissionProfileRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/permission-profiles`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: input.name,
+      description: input.description,
+      scope: input.scope,
+      capabilities: input.capabilities,
+      grants_platform_super: input.grantsPlatformSuper ?? false,
+      visible_to_client: input.visibleToClient ?? false,
+      tenant_ids: input.tenantIds ?? [],
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & PermissionProfileRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updatePermissionProfile(
+  profileId: string,
+  patch: {
+    name?: string;
+    description?: string | null;
+    capabilities?: string[];
+    visibleToClient?: boolean;
+    tenantIds?: string[];
+  },
+): Promise<PermissionProfileRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/permission-profiles/${profileId}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: patch.name,
+      description: patch.description,
+      capabilities: patch.capabilities,
+      visible_to_client: patch.visibleToClient,
+      tenant_ids: patch.tenantIds,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & PermissionProfileRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function deletePermissionProfile(profileId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/permission-profiles/${profileId}`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
+/** Only owner/admin/super may open the Permissions screen (mirrors canManageTenant). */
+export function canManagePermissions(role?: string | null): boolean {
+  return canManageTenant(role);
+}
+
 export async function fetchBillingPlans(): Promise<BillingPlan[]> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/billing/plans`, {
@@ -1564,6 +1687,34 @@ export async function createWorkflowRule(input: {
     },
     body: JSON.stringify(input),
   });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkflowRule;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updateWorkflowRule(
+  id: string,
+  patch: {
+    name?: string;
+    enabled?: boolean;
+    when_all?: WorkflowCondition[];
+    then_actions?: WorkflowAction[];
+  },
+): Promise<WorkflowRule> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/workflows?resource=rules&id=${encodeURIComponent(id)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(patch),
+    },
+  );
   const body = (await parseJson(res)) as ApiErrorBody & WorkflowRule;
   if (!res.ok || !body.id) {
     throw new ApiError(res.status, body);

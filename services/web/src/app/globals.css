@@ -4437,6 +4437,11 @@ a {
   padding: 0.65rem 0.75rem;
   border-left: 3px solid var(--nx-accent, #2f6fed);
   background: color-mix(in srgb, var(--nx-bg, #fff) 88%, transparent);
+  cursor: grab;
+  user-select: none;
+}
+.nx-wf-node:active {
+  cursor: grabbing;
 }
 .nx-wf-node--then {
   border-left-color: var(--nx-ok, #2a9d6a);

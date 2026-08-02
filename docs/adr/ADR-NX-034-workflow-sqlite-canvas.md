@@ -14,7 +14,7 @@ persistência SQLite + canvas visual.
 1. `RuleStore` em **SQLite** (`DATABASE_PATH`, default `./data/workflow-engine.sqlite`;
    `:memory:` em testes). Seed por tenant na 1ª leitura.  
 2. UI: **canvas read-only** SE → ENTÃO da regra selecionada (nós + seta).  
-3. Drag-drop / graph editor interativo = residual.
+3. Drag-drop / graph editor interativo = residual → **ADR-NX-038**.
 
 ## Consequências
 

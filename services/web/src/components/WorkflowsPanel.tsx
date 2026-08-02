@@ -11,12 +11,14 @@ import {
   fetchWorkflowExecutions,
   fetchWorkflowRules,
   runWorkflowExecution,
+  updateWorkflowRule,
   type WorkflowAction,
   type WorkflowCatalog,
   type WorkflowCondition,
   type WorkflowExecution,
   type WorkflowRule,
 } from "@/lib/api";
+import { reorderByIndex } from "@/lib/workflowReorder";
 
 function notifyTemplateForRule(rule: WorkflowRule): string | null {
   const then = (rule.then ?? "").toLowerCase();
@@ -139,6 +141,36 @@ export function WorkflowsPanel() {
     setPending(`del-${id}`);
     try {
       await deleteWorkflowRule(id);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.workflowsCreateFail);
+    } finally {
+      setPending(null);
+    }
+  }
+
+  async function persistCanvasOrder(
+    lane: "when" | "then",
+    from: number,
+    to: number,
+  ) {
+    if (!canvasRule || from === to) return;
+    const when =
+      lane === "when"
+        ? reorderByIndex(canvasRule.when_all ?? [], from, to)
+        : (canvasRule.when_all ?? []);
+    const then =
+      lane === "then"
+        ? reorderByIndex(canvasRule.then_actions ?? [], from, to)
+        : (canvasRule.then_actions ?? []);
+    if (when.length === 0 || then.length === 0) return;
+    setPending(`canvas-${canvasRule.id}`);
+    setError(null);
+    try {
+      await updateWorkflowRule(canvasRule.id, {
+        when_all: when,
+        then_actions: then,
+      });
       await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.workflowsCreateFail);
@@ -324,14 +356,44 @@ export function WorkflowsPanel() {
           className="nx-wf-canvas"
           data-testid="workflow-canvas"
           data-rule-id={canvasRule.id}
+          data-interactive="1"
         >
           <div className="nx-wf-canvas__col" data-lane="when">
             <p className="nx-wf-canvas__lane">{t.workflowsWhen}</p>
             {(canvasRule.when_all ?? []).map((c, i) => (
               <div
-                key={`when-${i}`}
+                key={`when-${i}-${c.field}-${c.op}-${c.value}`}
                 className="nx-wf-node"
+                draggable={pending !== `canvas-${canvasRule.id}`}
+                onDragStart={(ev) => {
+                  ev.dataTransfer.setData(
+                    "application/x-nx-wf",
+                    JSON.stringify({ lane: "when", index: i }),
+                  );
+                  ev.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(ev) => {
+                  ev.preventDefault();
+                  ev.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(ev) => {
+                  ev.preventDefault();
+                  try {
+                    const raw = ev.dataTransfer.getData("application/x-nx-wf");
+                    const payload = JSON.parse(raw) as {
+                      lane?: string;
+                      index?: number;
+                    };
+                    if (payload.lane !== "when" || typeof payload.index !== "number") {
+                      return;
+                    }
+                    void persistCanvasOrder("when", payload.index, i);
+                  } catch {
+                    /* ignore bad DnD payload */
+                  }
+                }}
                 data-testid={`workflow-canvas-when-${i}`}
+                title={t.workflowsCanvasDrag}
               >
                 <strong>{c.field}</strong>
                 <span>
@@ -347,9 +409,38 @@ export function WorkflowsPanel() {
             <p className="nx-wf-canvas__lane">{t.workflowsThen}</p>
             {(canvasRule.then_actions ?? []).map((a, i) => (
               <div
-                key={`then-${i}`}
+                key={`then-${i}-${a.type}-${a.channel ?? ""}`}
                 className="nx-wf-node nx-wf-node--then"
+                draggable={pending !== `canvas-${canvasRule.id}`}
+                onDragStart={(ev) => {
+                  ev.dataTransfer.setData(
+                    "application/x-nx-wf",
+                    JSON.stringify({ lane: "then", index: i }),
+                  );
+                  ev.dataTransfer.effectAllowed = "move";
+                }}
+                onDragOver={(ev) => {
+                  ev.preventDefault();
+                  ev.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(ev) => {
+                  ev.preventDefault();
+                  try {
+                    const raw = ev.dataTransfer.getData("application/x-nx-wf");
+                    const payload = JSON.parse(raw) as {
+                      lane?: string;
+                      index?: number;
+                    };
+                    if (payload.lane !== "then" || typeof payload.index !== "number") {
+                      return;
+                    }
+                    void persistCanvasOrder("then", payload.index, i);
+                  } catch {
+                    /* ignore bad DnD payload */
+                  }
+                }}
                 data-testid={`workflow-canvas-then-${i}`}
+                title={t.workflowsCanvasDrag}
               >
                 <strong>{a.type}</strong>
                 {a.channel ? <span>{a.channel}</span> : null}

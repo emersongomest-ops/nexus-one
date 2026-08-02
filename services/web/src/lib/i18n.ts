@@ -43,6 +43,7 @@ export type Messages = {
   navAccounts: string;
   navTickets: string;
   navTeam: string;
+  navPermissions: string;
   navBilling: string;
   navKnowledge: string;
   navWorkflows: string;
@@ -322,6 +323,7 @@ export type Messages = {
   workflowsCanvas: string;
   workflowsCanvasLede: string;
   workflowsCanvasSelect: string;
+  workflowsCanvasDrag: string;
   workflowsName: string;
   workflowsAddCondition: string;
   workflowsAddAction: string;
@@ -379,6 +381,30 @@ export type Messages = {
   alertPriority_normal: string;
   alertPriority_high: string;
   alertPriority_critical: string;
+  permissionsTitle: string;
+  permissionsLede: string;
+  permissionsLoadFail: string;
+  permissionsNewProfile: string;
+  permissionsFieldName: string;
+  permissionsFieldDescription: string;
+  permissionsFieldScope: string;
+  permissionsScopeTenant: string;
+  permissionsScopePlatform: string;
+  permissionsFieldCapabilities: string;
+  permissionsFieldVisibleToClient: string;
+  permissionsFieldGrantsSuper: string;
+  permissionsFieldTenants: string;
+  permissionsCreate: string;
+  permissionsCreatePending: string;
+  permissionsCreateOk: string;
+  permissionsCreateFail: string;
+  permissionsUpdateFail: string;
+  permissionsListTitle: string;
+  permissionsListEmpty: string;
+  permissionsHideFromClient: string;
+  permissionsDelete: string;
+  permissionsDeleteConfirm: string;
+  permissionsDeleteFail: string;
   chatTitle: string;
   chatLede: string;
   chatLedeShort: string;
@@ -538,6 +564,7 @@ const ptBR: Messages = {
   navAccounts: "Contas",
   navTickets: "Tickets",
   navTeam: "Equipe",
+  navPermissions: "Permissões",
   navBilling: "Plano",
   navKnowledge: "Base",
   navWorkflows: "Fluxos",
@@ -836,8 +863,9 @@ const ptBR: Messages = {
   workflowsBuilder: "Nova regra (SE / ENTÃO)",
   workflowsCanvas: "Canvas da regra",
   workflowsCanvasLede:
-    "Vista SE → ENTÃO da regra selecionada (editor drag-drop = residual).",
+    "Arraste nós SE ou ENTÃO para reordenar; a ordem é salva na regra.",
   workflowsCanvasSelect: "Regra no canvas",
+  workflowsCanvasDrag: "Arraste para reordenar",
   workflowsName: "Nome",
   workflowsAddCondition: "Condição",
   workflowsAddAction: "Ação",
@@ -898,6 +926,31 @@ const ptBR: Messages = {
   alertPriority_normal: "Normal",
   alertPriority_high: "Alta",
   alertPriority_critical: "Crítica",
+  permissionsTitle: "Permissões",
+  permissionsLede:
+    "Crie perfis de permissão e escolha quem pode usá-los. Só o super do sistema pode conceder acesso total ou criar perfis que valem para múltiplos ambientes.",
+  permissionsLoadFail: "Falha ao carregar permissões.",
+  permissionsNewProfile: "Novo perfil",
+  permissionsFieldName: "Nome",
+  permissionsFieldDescription: "Descrição",
+  permissionsFieldScope: "Escopo",
+  permissionsScopeTenant: "Este ambiente",
+  permissionsScopePlatform: "Múltiplos ambientes (super)",
+  permissionsFieldCapabilities: "Capacidades",
+  permissionsFieldVisibleToClient: "Visível para o cliente",
+  permissionsFieldGrantsSuper: "Concede permissão full do sistema",
+  permissionsFieldTenants: "Ambientes",
+  permissionsCreate: "Criar perfil",
+  permissionsCreatePending: "Criando…",
+  permissionsCreateOk: "Perfil criado.",
+  permissionsCreateFail: "Falha ao criar perfil.",
+  permissionsUpdateFail: "Falha ao atualizar perfil.",
+  permissionsListTitle: "Perfis existentes",
+  permissionsListEmpty: "Nenhum perfil de permissão ainda.",
+  permissionsHideFromClient: "Ocultar do cliente",
+  permissionsDelete: "Excluir",
+  permissionsDeleteConfirm: "Excluir este perfil de permissão?",
+  permissionsDeleteFail: "Falha ao excluir perfil.",
   chatTitle: "Chat entre usuários",
   chatLede:
     "Envie mensagem a outro membro do tenant: grava o thread e enfileira push `chat_dm` no outbox (teste real do Notification).",
@@ -1071,6 +1124,7 @@ const en: Messages = {
   navAccounts: "Accounts",
   navTickets: "Tickets",
   navTeam: "Team",
+  navPermissions: "Permissions",
   navBilling: "Plan",
   navKnowledge: "Knowledge",
   navWorkflows: "Flows",
@@ -1369,8 +1423,9 @@ const en: Messages = {
   workflowsBuilder: "New rule (IF / THEN)",
   workflowsCanvas: "Rule canvas",
   workflowsCanvasLede:
-    "IF → THEN view of the selected rule (drag-drop editor = residual).",
+    "Drag IF or THEN nodes to reorder; order is saved on the rule.",
   workflowsCanvasSelect: "Rule on canvas",
+  workflowsCanvasDrag: "Drag to reorder",
   workflowsName: "Name",
   workflowsAddCondition: "Condition",
   workflowsAddAction: "Action",
@@ -1431,6 +1486,31 @@ const en: Messages = {
   alertPriority_normal: "Normal",
   alertPriority_high: "High",
   alertPriority_critical: "Critical",
+  permissionsTitle: "Permissions",
+  permissionsLede:
+    "Create permission profiles and choose who can use them. Only the platform super can grant full system access or create profiles spanning multiple environments.",
+  permissionsLoadFail: "Failed to load permissions.",
+  permissionsNewProfile: "New profile",
+  permissionsFieldName: "Name",
+  permissionsFieldDescription: "Description",
+  permissionsFieldScope: "Scope",
+  permissionsScopeTenant: "This environment",
+  permissionsScopePlatform: "Multiple environments (super)",
+  permissionsFieldCapabilities: "Capabilities",
+  permissionsFieldVisibleToClient: "Visible to client",
+  permissionsFieldGrantsSuper: "Grants full system permission",
+  permissionsFieldTenants: "Environments",
+  permissionsCreate: "Create profile",
+  permissionsCreatePending: "Creating…",
+  permissionsCreateOk: "Profile created.",
+  permissionsCreateFail: "Failed to create profile.",
+  permissionsUpdateFail: "Failed to update profile.",
+  permissionsListTitle: "Existing profiles",
+  permissionsListEmpty: "No permission profiles yet.",
+  permissionsHideFromClient: "Hide from client",
+  permissionsDelete: "Delete",
+  permissionsDeleteConfirm: "Delete this permission profile?",
+  permissionsDeleteFail: "Failed to delete profile.",
   chatTitle: "User chat",
   chatLede:
     "Message another tenant member: stores the thread and enqueues push `chat_dm` in the outbox (real Notification test).",
@@ -1602,6 +1682,7 @@ const es: Messages = {
   navAccounts: "Cuentas",
   navTickets: "Tickets",
   navTeam: "Equipo",
+  navPermissions: "Permisos",
   navBilling: "Plan",
   navKnowledge: "Base",
   navWorkflows: "Flujos",
@@ -1900,8 +1981,9 @@ const es: Messages = {
   workflowsBuilder: "Nueva regla (SI / ENTONCES)",
   workflowsCanvas: "Canvas de la regla",
   workflowsCanvasLede:
-    "Vista SI → ENTONCES de la regla seleccionada (editor drag-drop = residual).",
+    "Arrastre nodos SI o ENTONCES para reordenar; el orden se guarda en la regla.",
   workflowsCanvasSelect: "Regla en el canvas",
+  workflowsCanvasDrag: "Arrastre para reordenar",
   workflowsName: "Nombre",
   workflowsAddCondition: "Condición",
   workflowsAddAction: "Acción",
@@ -1962,6 +2044,31 @@ const es: Messages = {
   alertPriority_normal: "Normal",
   alertPriority_high: "Alta",
   alertPriority_critical: "Crítica",
+  permissionsTitle: "Permisos",
+  permissionsLede:
+    "Crea perfiles de permisos y elige quién puede usarlos. Solo el super de la plataforma puede otorgar acceso total o crear perfiles para múltiples entornos.",
+  permissionsLoadFail: "Error al cargar permisos.",
+  permissionsNewProfile: "Nuevo perfil",
+  permissionsFieldName: "Nombre",
+  permissionsFieldDescription: "Descripción",
+  permissionsFieldScope: "Alcance",
+  permissionsScopeTenant: "Este entorno",
+  permissionsScopePlatform: "Múltiples entornos (super)",
+  permissionsFieldCapabilities: "Capacidades",
+  permissionsFieldVisibleToClient: "Visible para el cliente",
+  permissionsFieldGrantsSuper: "Otorga permiso total del sistema",
+  permissionsFieldTenants: "Entornos",
+  permissionsCreate: "Crear perfil",
+  permissionsCreatePending: "Creando…",
+  permissionsCreateOk: "Perfil creado.",
+  permissionsCreateFail: "Error al crear el perfil.",
+  permissionsUpdateFail: "Error al actualizar el perfil.",
+  permissionsListTitle: "Perfiles existentes",
+  permissionsListEmpty: "Aún no hay perfiles de permisos.",
+  permissionsHideFromClient: "Ocultar del cliente",
+  permissionsDelete: "Eliminar",
+  permissionsDeleteConfirm: "¿Eliminar este perfil de permisos?",
+  permissionsDeleteFail: "Error al eliminar el perfil.",
   chatTitle: "Chat entre usuarios",
   chatLede:
     "Envía mensaje a otro miembro del tenant: guarda el hilo y encola push `chat_dm` en el outbox (prueba real de Notification).",
