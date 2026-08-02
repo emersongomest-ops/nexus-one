@@ -13,6 +13,8 @@ use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -112,8 +114,9 @@ final class TenantMembershipCrudTest extends TestCase
             'tenant_id' => $tenantB->id,
             'user_id' => $victim->id,
         ]);
+        $victim->refresh();
         $originalPasswordHash = $victim->password;
-        $originalPlatformSuper = $victim->is_platform_super;
+        $originalPlatformSuper = (bool) $victim->is_platform_super;
 
         Sanctum::actingAs($adminA);
 
@@ -130,13 +133,15 @@ final class TenantMembershipCrudTest extends TestCase
 
         $victim->refresh();
         $this->assertSame($originalPasswordHash, $victim->password, 'existing account password must be untouched');
-        $this->assertSame($originalPlatformSuper, $victim->is_platform_super);
-        $this->assertFalse(auth('sanctum')->getProvider()->validateCredentials($victim, [
-            'password' => 'attacker-chosen-password',
-        ]), 'attacker-chosen password must not work');
-        $this->assertTrue(auth('sanctum')->getProvider()->validateCredentials($victim, [
-            'password' => 'victim-original-password',
-        ]), 'original password must still work');
+        $this->assertSame($originalPlatformSuper, (bool) $victim->is_platform_super);
+        $this->assertFalse(
+            Hash::check('attacker-chosen-password', $victim->password),
+            'attacker-chosen password must not work',
+        );
+        $this->assertTrue(
+            Hash::check('victim-original-password', $victim->password),
+            'original password must still work',
+        );
 
         // Victim now also has an active membership in tenant A — that part of "invite" is
         // legitimate; only the credential/global-flag mutation was the vulnerability.
@@ -249,6 +254,43 @@ final class TenantMembershipCrudTest extends TestCase
             ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
 
         $this->assertDatabaseMissing('users', ['email' => 'overflow@example.com']);
+    }
+
+    /**
+     * ADR-NX-012 — product/security review finding: the seat limit enforced at invite time
+     * used to be a flat config number, ignoring which plan the tenant actually pays for. This
+     * proves the real end-to-end wiring: Billing's plan.max_seats (not nexus.max_seats) is
+     * what gates the invite.
+     */
+    public function test_seat_limit_comes_from_tenants_billing_plan_not_flat_config(): void
+    {
+        config(['nexus.billing_url' => 'http://127.0.0.1:8007', 'nexus.max_seats' => 999]);
+
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        // Billing says this tenant's plan allows only 1 seat — tighter than the huge config
+        // fallback above, so if this passes, Billing (not config) is what decided the limit.
+        Http::fake([
+            'http://127.0.0.1:8007/api/v1/billing/subscription' => Http::response([
+                'id' => 'sub_1',
+                'status' => 'active',
+                'plan' => ['code' => 'starter', 'max_seats' => 1],
+            ], 200),
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        // Owner alone already fills the 1-seat plan.
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->postJson('/api/v1/memberships', [
+                'email' => 'second@example.com',
+                'role' => 'member',
+                'password' => 'SecretPass1!',
+                'password_confirmation' => 'SecretPass1!',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
+
+        $this->assertDatabaseMissing('users', ['email' => 'second@example.com']);
     }
 
     public function test_owner_can_patch_allowlisted_membership_tags(): void
