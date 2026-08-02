@@ -15,7 +15,8 @@ ENTÃO
   Registrar auditoria
 ```
 
-Lab: `POST /api/v1/workflows/rules` com `when_all` + `then_actions` (allowlists). Canvas visual = residual.
+Lab: `POST /api/v1/workflows/rules` com `when_all` + `then_actions` (allowlists).
+Persistência SQLite + canvas SE→ENTÃO read-only (**ADR-NX-034**); drag-drop residual.
 
 ## Regras seed
 

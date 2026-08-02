@@ -20,8 +20,10 @@ describe('workflow-engine', () => {
       SERVICE_NAME: 'workflow-engine',
       NEXUS_AUTH_MODE: 'dev',
       LOG_LEVEL: 'silent',
+      DATABASE_PATH: ':memory:',
     });
     await app.ready();
+    __clearExecutionsForTests();
   });
 
   afterAll(async () => {

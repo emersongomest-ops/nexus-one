@@ -319,6 +319,9 @@ export type Messages = {
   workflowsThen: string;
   workflowsNotifyOk: string;
   workflowsBuilder: string;
+  workflowsCanvas: string;
+  workflowsCanvasLede: string;
+  workflowsCanvasSelect: string;
   workflowsName: string;
   workflowsAddCondition: string;
   workflowsAddAction: string;
@@ -353,6 +356,29 @@ export type Messages = {
   notificationsAlertBody: string;
   notificationsAlertClose: string;
   notificationsLoadFail: string;
+  alertsTitle: string;
+  alertsLede: string;
+  alertsForbidden: string;
+  alertsFieldTitle: string;
+  alertsFieldBody: string;
+  alertsFieldPriority: string;
+  alertsFieldRecipients: string;
+  alertsRecipientsAll: string;
+  alertsRecipientsRole: string;
+  alertsRecipientsPeople: string;
+  alertsFieldSchedule: string;
+  alertsScheduleNow: string;
+  alertsSend: string;
+  alertsSendPending: string;
+  alertsSendOk: string;
+  alertsSendFail: string;
+  alertsSentTitle: string;
+  alertsSentEmpty: string;
+  alertsMoreQueued: string;
+  alertPriority_low: string;
+  alertPriority_normal: string;
+  alertPriority_high: string;
+  alertPriority_critical: string;
   chatTitle: string;
   chatLede: string;
   chatLedeShort: string;
@@ -806,6 +832,10 @@ const ptBR: Messages = {
   workflowsThen: "então",
   workflowsNotifyOk: "Notificação enfileirada ({template}) — veja Notificações.",
   workflowsBuilder: "Nova regra (SE / ENTÃO)",
+  workflowsCanvas: "Canvas da regra",
+  workflowsCanvasLede:
+    "Vista SE → ENTÃO da regra selecionada (editor drag-drop = residual).",
+  workflowsCanvasSelect: "Regra no canvas",
   workflowsName: "Nome",
   workflowsAddCondition: "Condição",
   workflowsAddAction: "Ação",
@@ -842,6 +872,30 @@ const ptBR: Messages = {
   notificationsAlertBody: "O sink confirmou a entrega deste outbox.",
   notificationsAlertClose: "Fechar",
   notificationsLoadFail: "Falha ao carregar outbox.",
+  alertsTitle: "Alertas",
+  alertsLede:
+    "Envie um aviso para pessoas ou grupos escolhidos. Quem estiver offline vê ao entrar no sistema.",
+  alertsForbidden: "Só owner/admin/super podem enviar alertas.",
+  alertsFieldTitle: "Título",
+  alertsFieldBody: "Mensagem",
+  alertsFieldPriority: "Prioridade",
+  alertsFieldRecipients: "Destinatários",
+  alertsRecipientsAll: "Toda a equipe",
+  alertsRecipientsRole: "Por papel",
+  alertsRecipientsPeople: "Pessoas específicas",
+  alertsFieldSchedule: "Agendar envio (opcional)",
+  alertsScheduleNow: "Enviar agora",
+  alertsSend: "Enviar alerta",
+  alertsSendPending: "Enviando…",
+  alertsSendOk: "Alerta enviado para {count} pessoa(s).",
+  alertsSendFail: "Falha ao enviar alerta.",
+  alertsSentTitle: "Alertas enviados",
+  alertsSentEmpty: "Nenhum alerta enviado ainda.",
+  alertsMoreQueued: "outro(s) pendente(s)",
+  alertPriority_low: "Baixa",
+  alertPriority_normal: "Normal",
+  alertPriority_high: "Alta",
+  alertPriority_critical: "Crítica",
   chatTitle: "Chat entre usuários",
   chatLede:
     "Envie mensagem a outro membro do tenant: grava o thread e enfileira push `chat_dm` no outbox (teste real do Notification).",
@@ -1309,6 +1363,10 @@ const en: Messages = {
   workflowsThen: "then",
   workflowsNotifyOk: "Notification enqueued ({template}) — see Notifications.",
   workflowsBuilder: "New rule (IF / THEN)",
+  workflowsCanvas: "Rule canvas",
+  workflowsCanvasLede:
+    "IF → THEN view of the selected rule (drag-drop editor = residual).",
+  workflowsCanvasSelect: "Rule on canvas",
   workflowsName: "Name",
   workflowsAddCondition: "Condition",
   workflowsAddAction: "Action",
@@ -1345,6 +1403,30 @@ const en: Messages = {
   notificationsAlertBody: "The sink confirmed delivery for this outbox item.",
   notificationsAlertClose: "Close",
   notificationsLoadFail: "Failed to load outbox.",
+  alertsTitle: "Alerts",
+  alertsLede:
+    "Send a notice to chosen people or groups. Whoever is offline sees it when they next open the system.",
+  alertsForbidden: "Only owner/admin/super may send alerts.",
+  alertsFieldTitle: "Title",
+  alertsFieldBody: "Message",
+  alertsFieldPriority: "Priority",
+  alertsFieldRecipients: "Recipients",
+  alertsRecipientsAll: "Whole team",
+  alertsRecipientsRole: "By role",
+  alertsRecipientsPeople: "Specific people",
+  alertsFieldSchedule: "Schedule send (optional)",
+  alertsScheduleNow: "Send now",
+  alertsSend: "Send alert",
+  alertsSendPending: "Sending…",
+  alertsSendOk: "Alert sent to {count} recipient(s).",
+  alertsSendFail: "Failed to send alert.",
+  alertsSentTitle: "Sent alerts",
+  alertsSentEmpty: "No alerts sent yet.",
+  alertsMoreQueued: "more pending",
+  alertPriority_low: "Low",
+  alertPriority_normal: "Normal",
+  alertPriority_high: "High",
+  alertPriority_critical: "Critical",
   chatTitle: "User chat",
   chatLede:
     "Message another tenant member: stores the thread and enqueues push `chat_dm` in the outbox (real Notification test).",
@@ -1810,6 +1892,10 @@ const es: Messages = {
   workflowsThen: "entonces",
   workflowsNotifyOk: "Notificación encolada ({template}) — ver Notificaciones.",
   workflowsBuilder: "Nueva regla (SI / ENTONCES)",
+  workflowsCanvas: "Canvas de la regla",
+  workflowsCanvasLede:
+    "Vista SI → ENTONCES de la regla seleccionada (editor drag-drop = residual).",
+  workflowsCanvasSelect: "Regla en el canvas",
   workflowsName: "Nombre",
   workflowsAddCondition: "Condición",
   workflowsAddAction: "Acción",
@@ -1846,6 +1932,30 @@ const es: Messages = {
   notificationsAlertBody: "El sink confirmó la entrega de este outbox.",
   notificationsAlertClose: "Cerrar",
   notificationsLoadFail: "Error al cargar outbox.",
+  alertsTitle: "Alertas",
+  alertsLede:
+    "Envía un aviso a personas o grupos elegidos. Quien esté offline lo verá al volver a entrar.",
+  alertsForbidden: "Solo owner/admin/super pueden enviar alertas.",
+  alertsFieldTitle: "Título",
+  alertsFieldBody: "Mensaje",
+  alertsFieldPriority: "Prioridad",
+  alertsFieldRecipients: "Destinatarios",
+  alertsRecipientsAll: "Todo el equipo",
+  alertsRecipientsRole: "Por rol",
+  alertsRecipientsPeople: "Personas específicas",
+  alertsFieldSchedule: "Programar envío (opcional)",
+  alertsScheduleNow: "Enviar ahora",
+  alertsSend: "Enviar alerta",
+  alertsSendPending: "Enviando…",
+  alertsSendOk: "Alerta enviada a {count} destinatario(s).",
+  alertsSendFail: "Error al enviar la alerta.",
+  alertsSentTitle: "Alertas enviadas",
+  alertsSentEmpty: "Aún no se enviaron alertas.",
+  alertsMoreQueued: "más pendiente(s)",
+  alertPriority_low: "Baja",
+  alertPriority_normal: "Normal",
+  alertPriority_high: "Alta",
+  alertPriority_critical: "Crítica",
   chatTitle: "Chat entre usuarios",
   chatLede:
     "Envía mensaje a otro miembro del tenant: guarda el hilo y encola push `chat_dm` en el outbox (prueba real de Notification).",
@@ -1975,3 +2085,17 @@ export const dictionaries: Record<Locale, Messages> = {
   en,
   es,
 };
+
+const ALERT_PRIORITY_LABEL_KEY = {
+  low: "alertPriority_low",
+  normal: "alertPriority_normal",
+  high: "alertPriority_high",
+  critical: "alertPriority_critical",
+} as const;
+
+export function alertPriorityLabel(
+  t: Messages,
+  priority: "low" | "normal" | "high" | "critical",
+): string {
+  return t[ALERT_PRIORITY_LABEL_KEY[priority]];
+}

@@ -1,7 +1,11 @@
 /**
- * No-code workflow rule catalog + store (ADR-NX-031).
+ * No-code workflow rule catalog + SQLite store (ADR-NX-031 / ADR-NX-034).
  * Allowlists reject unknown fields/ops/actions (deny by default).
  */
+
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
 
 export const WF_FIELDS = [
   'ticket.status',
@@ -92,41 +96,105 @@ const SEED_TEMPLATES: Array<{
   },
 ];
 
-export class RuleStore {
-  private readonly byTenant = new Map<string, Map<string, WfRuleRecord>>();
+const DDL = `
+CREATE TABLE IF NOT EXISTS wf_rules (
+  tenant_id TEXT NOT NULL,
+  id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  enabled INTEGER NOT NULL DEFAULT 1,
+  when_all_json TEXT NOT NULL,
+  then_actions_json TEXT NOT NULL,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  PRIMARY KEY (tenant_id, id)
+);
+CREATE INDEX IF NOT EXISTS wf_rules_tenant_idx ON wf_rules (tenant_id);
+`;
 
-  private bucket(tenantId: string): Map<string, WfRuleRecord> {
-    let map = this.byTenant.get(tenantId);
-    if (!map) {
-      map = new Map();
-      this.byTenant.set(tenantId, map);
-      const now = new Date().toISOString();
-      for (const seed of SEED_TEMPLATES) {
-        map.set(seed.id, {
-          id: seed.id,
-          tenant_id: tenantId,
-          name: seed.name,
-          enabled: true,
-          when_all: seed.when_all,
-          then_actions: seed.then_actions,
-          when: formatWhen(seed.when_all),
-          then: formatThen(seed.then_actions),
-          created_at: now,
-          updated_at: now,
-        });
-      }
+type DbRow = {
+  tenant_id: string;
+  id: string;
+  name: string;
+  enabled: number;
+  when_all_json: string;
+  then_actions_json: string;
+  created_at: string;
+  updated_at: string;
+};
+
+function rowToRecord(row: DbRow): WfRuleRecord {
+  const when_all = JSON.parse(row.when_all_json) as WfCondition[];
+  const then_actions = JSON.parse(row.then_actions_json) as WfAction[];
+  return {
+    id: row.id,
+    tenant_id: row.tenant_id,
+    name: row.name,
+    enabled: row.enabled === 1,
+    when_all,
+    then_actions,
+    when: formatWhen(when_all),
+    then: formatThen(then_actions),
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
+
+export class RuleStore {
+  private readonly db: Database.Database;
+
+  constructor(databasePath = ':memory:') {
+    if (databasePath !== ':memory:') {
+      const dir = path.dirname(path.resolve(databasePath));
+      fs.mkdirSync(dir, { recursive: true });
     }
-    return map;
+    this.db = new Database(databasePath);
+    this.db.pragma('journal_mode = WAL');
+    this.db.exec(DDL);
+  }
+
+  private ensureSeed(tenantId: string): void {
+    const count = this.db
+      .prepare(`SELECT COUNT(*) AS c FROM wf_rules WHERE tenant_id = ?`)
+      .get(tenantId) as { c: number };
+    if (count.c > 0) return;
+    const now = new Date().toISOString();
+    const insert = this.db.prepare(
+      `INSERT INTO wf_rules
+        (tenant_id, id, name, enabled, when_all_json, then_actions_json, created_at, updated_at)
+       VALUES (?, ?, ?, 1, ?, ?, ?, ?)`,
+    );
+    const tx = this.db.transaction(() => {
+      for (const seed of SEED_TEMPLATES) {
+        insert.run(
+          tenantId,
+          seed.id,
+          seed.name,
+          JSON.stringify(seed.when_all),
+          JSON.stringify(seed.then_actions),
+          now,
+          now,
+        );
+      }
+    });
+    tx();
   }
 
   list(tenantId: string): WfRuleRecord[] {
-    return [...this.bucket(tenantId).values()].sort((a, b) =>
-      a.id.localeCompare(b.id),
-    );
+    this.ensureSeed(tenantId);
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM wf_rules WHERE tenant_id = ? ORDER BY id ASC`,
+      )
+      .all(tenantId) as DbRow[];
+    return rows.map(rowToRecord);
   }
 
   get(tenantId: string, id: string): WfRuleRecord | null {
-    return this.bucket(tenantId).get(id) ?? null;
+    this.ensureSeed(tenantId);
+    const row = this.db
+      .prepare(`SELECT * FROM wf_rules WHERE tenant_id = ? AND id = ?`)
+      .get(tenantId, id) as DbRow | undefined;
+    return row ? rowToRecord(row) : null;
   }
 
   create(
@@ -139,31 +207,38 @@ export class RuleStore {
       then_actions: WfAction[];
     },
   ): WfRuleRecord {
-    const map = this.bucket(tenantId);
+    this.ensureSeed(tenantId);
     const id =
       input.id?.trim() ||
       `wf_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 8)}`;
-    if (map.has(id)) {
+    const existing = this.db
+      .prepare(`SELECT 1 AS x FROM wf_rules WHERE tenant_id = ? AND id = ?`)
+      .get(tenantId, id);
+    if (existing) {
       throw Object.assign(new Error('Rule id already exists.'), {
         code: 'RULE_EXISTS',
         statusCode: 409,
       });
     }
     const now = new Date().toISOString();
-    const row: WfRuleRecord = {
-      id,
-      tenant_id: tenantId,
-      name: input.name.trim(),
-      enabled: input.enabled !== false,
-      when_all: input.when_all,
-      then_actions: input.then_actions,
-      when: formatWhen(input.when_all),
-      then: formatThen(input.then_actions),
-      created_at: now,
-      updated_at: now,
-    };
-    map.set(id, row);
-    return row;
+    const enabled = input.enabled !== false;
+    this.db
+      .prepare(
+        `INSERT INTO wf_rules
+          (tenant_id, id, name, enabled, when_all_json, then_actions_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      )
+      .run(
+        tenantId,
+        id,
+        input.name.trim(),
+        enabled ? 1 : 0,
+        JSON.stringify(input.when_all),
+        JSON.stringify(input.then_actions),
+        now,
+        now,
+      );
+    return this.get(tenantId, id)!;
   }
 
   update(
@@ -176,35 +251,51 @@ export class RuleStore {
       then_actions: WfAction[];
     }>,
   ): WfRuleRecord | null {
-    const map = this.bucket(tenantId);
-    const cur = map.get(id);
+    const cur = this.get(tenantId, id);
     if (!cur) return null;
     const when_all = patch.when_all ?? cur.when_all;
     const then_actions = patch.then_actions ?? cur.then_actions;
-    const next: WfRuleRecord = {
-      ...cur,
-      name: patch.name?.trim() || cur.name,
-      enabled: patch.enabled ?? cur.enabled,
-      when_all,
-      then_actions,
-      when: formatWhen(when_all),
-      then: formatThen(then_actions),
-      updated_at: new Date().toISOString(),
-    };
-    map.set(id, next);
-    return next;
+    const name = patch.name?.trim() || cur.name;
+    const enabled = patch.enabled ?? cur.enabled;
+    const updated_at = new Date().toISOString();
+    this.db
+      .prepare(
+        `UPDATE wf_rules
+         SET name = ?, enabled = ?, when_all_json = ?, then_actions_json = ?, updated_at = ?
+         WHERE tenant_id = ? AND id = ?`,
+      )
+      .run(
+        name,
+        enabled ? 1 : 0,
+        JSON.stringify(when_all),
+        JSON.stringify(then_actions),
+        updated_at,
+        tenantId,
+        id,
+      );
+    return this.get(tenantId, id);
   }
 
   delete(tenantId: string, id: string): boolean {
-    return this.bucket(tenantId).delete(id);
+    this.ensureSeed(tenantId);
+    const result = this.db
+      .prepare(`DELETE FROM wf_rules WHERE tenant_id = ? AND id = ?`)
+      .run(tenantId, id);
+    return Number(result.changes ?? 0) > 0;
   }
 
   clearForTests(): void {
-    this.byTenant.clear();
+    this.db.exec(`DELETE FROM wf_rules`);
+  }
+
+  close(): void {
+    this.db.close();
   }
 }
 
-export const ruleStore = new RuleStore();
+export function openRuleStore(databasePath: string): RuleStore {
+  return new RuleStore(databasePath);
+}
 
 export function workflowCatalog() {
   return {

@@ -2977,6 +2977,24 @@ a {
   color: var(--nx-mute);
 }
 
+.nx-alert-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.nx-alert-modal__priority {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 0.18rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+}
+
 .nx-status-pill[data-status="open"] {
   color: var(--nx-signal-ink);
   border-color: color-mix(in oklab, var(--nx-signal) 40%, var(--nx-line));
@@ -4380,3 +4398,61 @@ a {
 }
 
 
+
+/* Workflow canvas — ADR-NX-034 */
+.nx-wf-canvas {
+  display: flex;
+  align-items: stretch;
+  gap: 1rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--nx-border, #c8c4bc) 80%, transparent);
+  background: color-mix(in srgb, var(--nx-surface, #f7f5f1) 92%, transparent);
+  overflow-x: auto;
+}
+.nx-wf-canvas__col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 10rem;
+  flex: 1;
+}
+.nx-wf-canvas__lane {
+  margin: 0;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.72;
+}
+.nx-wf-canvas__arrow {
+  align-self: center;
+  font-size: 1.5rem;
+  opacity: 0.55;
+  flex: 0 0 auto;
+}
+.nx-wf-node {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border-left: 3px solid var(--nx-accent, #2f6fed);
+  background: color-mix(in srgb, var(--nx-bg, #fff) 88%, transparent);
+}
+.nx-wf-node--then {
+  border-left-color: var(--nx-ok, #2a9d6a);
+}
+.nx-wf-node strong {
+  font-size: 0.9rem;
+}
+.nx-wf-node span {
+  font-size: 0.8rem;
+  opacity: 0.8;
+}
+@media (max-width: 640px) {
+  .nx-wf-canvas {
+    flex-direction: column;
+  }
+  .nx-wf-canvas__arrow {
+    transform: rotate(90deg);
+  }
+}

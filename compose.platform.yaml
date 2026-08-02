@@ -23,6 +23,7 @@ volumes:
   pg_analytics:
   cx_data:
   ai_gateway_data:
+  wf_data:
   prometheus_data:
   grafana_data:
   loki_data:
@@ -87,6 +88,15 @@ services:
       REDIS_PORT: 6379
       NEXUS_SERVICE: core-platform
       NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
+      # ADR-NX-029 — DSAR erase fan-out to all 7 satellites (lab defaults; empty = skip in prod overrides).
+      NEXUS_ERASURE_NOTIFICATION_URL: ${NEXUS_ERASURE_NOTIFICATION_URL:-http://notification:8010}
+      NEXUS_ERASURE_AI_GATEWAY_URL: ${NEXUS_ERASURE_AI_GATEWAY_URL:-http://ai-gateway:8005}
+      NEXUS_ERASURE_TICKET_INTELLIGENCE_URL: ${NEXUS_ERASURE_TICKET_INTELLIGENCE_URL:-http://ticket-intelligence:8003}
+      NEXUS_ERASURE_BILLING_URL: ${NEXUS_ERASURE_BILLING_URL:-http://billing:8007}
+      NEXUS_ERASURE_CUSTOMER_EXPERIENCE_URL: ${NEXUS_ERASURE_CUSTOMER_EXPERIENCE_URL:-http://customer-experience:8002}
+      NEXUS_ERASURE_KNOWLEDGE_INTELLIGENCE_URL: ${NEXUS_ERASURE_KNOWLEDGE_INTELLIGENCE_URL:-http://knowledge-intelligence:8004}
+      NEXUS_ERASURE_ANALYTICS_URL: ${NEXUS_ERASURE_ANALYTICS_URL:-http://analytics:8008}
+      NEXUS_ERASURE_WORKFLOW_ENGINE_URL: ${NEXUS_ERASURE_WORKFLOW_ENGINE_URL:-http://workflow-engine:8006}
       REVERB_APP_ID: ${REVERB_APP_ID:-nexus-lab}
       REVERB_APP_KEY: ${REVERB_APP_KEY:-nexus-lab-reverb-key}
       REVERB_APP_SECRET: ${REVERB_APP_SECRET:-nexus-lab-reverb-secret}
@@ -336,6 +346,10 @@ services:
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       LOG_LEVEL: info
+      DATABASE_PATH: /data/workflow-engine.sqlite
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-}
+    volumes:
+      - wf_data:/data
     ports:
       - "8006:8006"
     depends_on:

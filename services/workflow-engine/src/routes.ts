@@ -7,8 +7,8 @@ import {
   WF_CHANNELS,
   WF_FIELDS,
   WF_OPS,
-  ruleStore,
   workflowCatalog,
+  type RuleStore,
   type WfRuleRecord,
 } from './ruleStore.js';
 
@@ -60,6 +60,7 @@ const startBody = z.object({
 });
 
 const executions = new Map<string, Execution>();
+let activeStore: RuleStore | null = null;
 
 function publicRule(row: WfRuleRecord) {
   return {
@@ -75,7 +76,12 @@ function publicRule(row: WfRuleRecord) {
   };
 }
 
-export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry): void {
+export function registerWfRoutes(
+  app: FastifyInstance,
+  metrics: MetricsRegistry,
+  ruleStore: RuleStore,
+): void {
+  activeStore = ruleStore;
   app.get('/api/v1/workflows/catalog', async (request) => {
     metrics.incDomainOp();
     return {
@@ -252,5 +258,5 @@ export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry)
 
 export function __clearExecutionsForTests(): void {
   executions.clear();
-  ruleStore.clearForTests();
+  activeStore?.clearForTests();
 }

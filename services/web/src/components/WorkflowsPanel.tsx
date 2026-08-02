@@ -50,6 +50,7 @@ export function WorkflowsPanel() {
   const [actions, setActions] = useState<WorkflowAction[]>([
     { type: "notify_ops" },
   ]);
+  const [canvasRuleId, setCanvasRuleId] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -70,6 +71,19 @@ export function WorkflowsPanel() {
   useEffect(() => {
     void reload();
   }, [reload]);
+
+  useEffect(() => {
+    if (!rules.length) {
+      setCanvasRuleId(null);
+      return;
+    }
+    if (!canvasRuleId || !rules.some((r) => r.id === canvasRuleId)) {
+      setCanvasRuleId(rules[0]!.id);
+    }
+  }, [rules, canvasRuleId]);
+
+  const canvasRule =
+    rules.find((r) => r.id === canvasRuleId) ?? rules[0] ?? null;
 
   async function onRun(rule: WorkflowRule) {
     setPending(rule.id);
@@ -286,6 +300,66 @@ export function WorkflowsPanel() {
           {saving ? t.workflowsCreating : t.workflowsCreate}
         </button>
       </form>
+
+      <h2 className="nx-account-form__title">{t.workflowsCanvas}</h2>
+      <p className="nx-lede nx-lede--soft">{t.workflowsCanvasLede}</p>
+      {rules.length > 0 ? (
+        <label className="nx-field">
+          <span>{t.workflowsCanvasSelect}</span>
+          <select
+            value={canvasRule?.id ?? ""}
+            onChange={(ev) => setCanvasRuleId(ev.target.value)}
+            data-testid="workflow-canvas-select"
+          >
+            {rules.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name || r.id}
+              </option>
+            ))}
+          </select>
+        </label>
+      ) : null}
+      {canvasRule ? (
+        <div
+          className="nx-wf-canvas"
+          data-testid="workflow-canvas"
+          data-rule-id={canvasRule.id}
+        >
+          <div className="nx-wf-canvas__col" data-lane="when">
+            <p className="nx-wf-canvas__lane">{t.workflowsWhen}</p>
+            {(canvasRule.when_all ?? []).map((c, i) => (
+              <div
+                key={`when-${i}`}
+                className="nx-wf-node"
+                data-testid={`workflow-canvas-when-${i}`}
+              >
+                <strong>{c.field}</strong>
+                <span>
+                  {c.op} {c.value}
+                </span>
+              </div>
+            ))}
+          </div>
+          <div className="nx-wf-canvas__arrow" aria-hidden="true">
+            →
+          </div>
+          <div className="nx-wf-canvas__col" data-lane="then">
+            <p className="nx-wf-canvas__lane">{t.workflowsThen}</p>
+            {(canvasRule.then_actions ?? []).map((a, i) => (
+              <div
+                key={`then-${i}`}
+                className="nx-wf-node nx-wf-node--then"
+                data-testid={`workflow-canvas-then-${i}`}
+              >
+                <strong>{a.type}</strong>
+                {a.channel ? <span>{a.channel}</span> : null}
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="nx-lede nx-lede--soft">{t.workflowsEmpty}</p>
+      )}
 
       <h2 className="nx-account-form__title">{t.workflowsRules}</h2>
       <ul className="nx-list" data-testid="workflows-rules">

@@ -18,4 +18,4 @@ Aceito — 2026-08-02
 
 ## Consequências
 
-`D-WF-NOCODE` **mitigado** (builder form). Persistência SQLite / graph editor depois.
+`D-WF-NOCODE` **mitigado** (builder form). Persistência SQLite + canvas RO em ADR-NX-034; drag-drop residual.

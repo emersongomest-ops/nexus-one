@@ -71,6 +71,7 @@
 | 2026-08-02 | WF no-code | rule CRUD SE/ENTÃO allowlisted + UI builder; ADR-NX-031 | D-WF-NOCODE mitigado |
 | 2026-08-02 | AIG guardrails | moderation + tools allowlist + eval/hallucination; ADR-NX-032 | D-AIG-04 mitigado |
 | 2026-08-02 | DSAR TI/KI/CX | TI redact + CX email scrub + KI confirm; ADR-NX-033 | erase multi-svc fechado |
+| 2026-08-02 | WF SQLite+canvas | persist rules + canvas SE→ENTÃO RO; ADR-NX-034 | D-WF-NOCODE residual mitigado |
 
 
 
