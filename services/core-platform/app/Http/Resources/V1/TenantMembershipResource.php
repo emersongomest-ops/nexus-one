@@ -31,6 +31,9 @@ final class TenantMembershipResource extends JsonResource
             'name' => $m->user?->name,
             'role' => $m->role->value,
             'status' => $m->status->value,
+            'tags' => \App\Domain\Shared\ChatTag::sanitize(
+                is_array($m->tags) ? $m->tags : [],
+            ),
         ];
     }
 }

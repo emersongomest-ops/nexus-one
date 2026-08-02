@@ -20,7 +20,15 @@ import { createEchoClient, userChatChannel } from "@/lib/echo";
 import { getAccessToken, getTenantId } from "@/lib/session";
 import type Echo from "laravel-echo";
 
-type Audience = "direct" | "tenant" | "role" | "system";
+type Audience = "direct" | "tenant" | "role" | "tag" | "system";
+
+const CHAT_TAG_OPTIONS = [
+  "support",
+  "billing",
+  "ops",
+  "vip",
+  "engineering",
+] as const;
 type View = "inbox" | "thread";
 
 function statusLabel(
@@ -61,6 +69,9 @@ export function ChatWidget() {
   const [audience, setAudience] = useState<Audience>("direct");
   const [groupRole, setGroupRole] = useState<"owner" | "admin" | "member" | "agent">(
     "member",
+  );
+  const [groupTag, setGroupTag] = useState<(typeof CHAT_TAG_OPTIONS)[number]>(
+    "support",
   );
   const [preferredStatus, setPreferredStatus] = useState<
     "available" | "busy" | "away" | "unavailable"
@@ -304,6 +315,7 @@ export function ChatWidget() {
         body: body.trim(),
         audience,
         role: audience === "role" ? groupRole : undefined,
+        tag: audience === "tag" ? groupTag : undefined,
       });
       setBody("");
       if (audience === "direct") await reloadChat();
@@ -438,6 +450,7 @@ export function ChatWidget() {
               {isSuper ? (
                 <>
                   <option value="role">{t.chatAudienceRole}</option>
+                  <option value="tag">{t.chatAudienceTag}</option>
                   <option value="system">{t.chatAudienceSystem}</option>
                 </>
               ) : null}
@@ -455,6 +468,23 @@ export function ChatWidget() {
                 <option value="admin">{t.roleAdmin}</option>
                 <option value="member">{t.roleMember}</option>
                 <option value="agent">{t.roleAgent}</option>
+              </select>
+            ) : null}
+            {audience === "tag" ? (
+              <select
+                className="nx-chat-toolbar__audience"
+                value={groupTag}
+                onChange={(e) =>
+                  setGroupTag(e.target.value as typeof groupTag)
+                }
+                data-testid="chat-group-tag"
+                aria-label={t.chatAudienceTag}
+              >
+                {CHAT_TAG_OPTIONS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {tag}
+                  </option>
+                ))}
               </select>
             ) : null}
           </div>

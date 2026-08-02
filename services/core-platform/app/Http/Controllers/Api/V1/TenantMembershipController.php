@@ -104,6 +104,9 @@ final class TenantMembershipController extends Controller
                 status: $request->filled('status')
                     ? MembershipStatus::from($request->string('status')->toString())
                     : null,
+                tags: $request->exists('tags')
+                    ? $request->input('tags')
+                    : null,
             );
         } catch (LastOwnerRequiredException $e) {
             return response()->json([

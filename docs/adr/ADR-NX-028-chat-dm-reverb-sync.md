@@ -20,4 +20,4 @@ DMs vivem no SQLite do notification (`ChatStore`). Badge/inbox só atualizam por
 
 - `D-CHAT-01` mitigado no lab.  
 - Body da DM via Reverb (mesmo trust boundary do JWT/membership).  
-- Residual: ownership cross-tenant directory; D-CHAT-02 tags.
+- Residual: ownership cross-tenant directory; tags → ADR-NX-036.

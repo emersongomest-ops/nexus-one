@@ -347,6 +347,7 @@ export type MembershipRow = {
   name: string | null;
   role: string;
   status: string;
+  tags?: string[];
 };
 
 export type BillingPlan = {
@@ -651,7 +652,7 @@ export async function includeMembership(input: {
 
 export async function updateMembership(
   membershipId: string,
-  patch: { role?: string; status?: string },
+  patch: { role?: string; status?: string; tags?: string[] },
 ): Promise<MembershipRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`${coreBase()}/api/v1/memberships/${membershipId}`, {
@@ -1760,8 +1761,9 @@ export async function fetchChatMessages(peerUserId: number | string): Promise<{
 export async function sendChatMessage(input: {
   toUserId?: number | string;
   body: string;
-  audience?: 'direct' | 'tenant' | 'role' | 'system';
+  audience?: 'direct' | 'tenant' | 'role' | 'tag' | 'system';
   role?: 'owner' | 'admin' | 'member' | 'agent';
+  tag?: 'support' | 'billing' | 'ops' | 'vip' | 'engineering';
 }): Promise<{
   message: ChatMessage;
   notification: { id: string; status: string };
@@ -1780,6 +1782,7 @@ export async function sendChatMessage(input: {
       body: input.body,
       audience: input.audience ?? 'direct',
       role: input.role,
+      tag: input.tag,
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & {
@@ -1841,6 +1844,11 @@ export type DirectoryPerson = {
   tenant_id?: string;
   tenant_name?: string | null;
   status?: string;
+  tags?: string[];
+  attrs?: {
+    platform_super?: boolean;
+    diagnostics?: boolean;
+  };
 };
 
 export async function fetchChatDirectory(

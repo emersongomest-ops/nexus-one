@@ -31,6 +31,7 @@ class TenantMembership extends Model
         'user_id',
         'role',
         'status',
+        'tags',
     ];
 
     protected function casts(): array
@@ -38,6 +39,7 @@ class TenantMembership extends Model
         return [
             'role' => MembershipRole::class,
             'status' => MembershipStatus::class,
+            'tags' => 'array',
         ];
     }
 

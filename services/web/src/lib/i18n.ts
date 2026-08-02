@@ -403,7 +403,9 @@ export type Messages = {
   chatAudienceDirect: string;
   chatAudienceTenant: string;
   chatAudienceRole: string;
+  chatAudienceTag: string;
   chatAudienceSystem: string;
+  teamTags: string;
   presenceAvailable: string;
   presenceBusy: string;
   presenceAway: string;
@@ -924,7 +926,9 @@ const ptBR: Messages = {
   chatAudienceDirect: "Individual",
   chatAudienceTenant: "Todos do ambiente",
   chatAudienceRole: "Por papel (sistema)",
+  chatAudienceTag: "Por tag",
   chatAudienceSystem: "Todos do sistema",
+  teamTags: "Tags",
   presenceAvailable: "Disponível",
   presenceBusy: "Ocupado",
   presenceAway: "Ausente",
@@ -1455,7 +1459,9 @@ const en: Messages = {
   chatAudienceDirect: "Direct",
   chatAudienceTenant: "Everyone in environment",
   chatAudienceRole: "By role (system)",
+  chatAudienceTag: "By tag",
   chatAudienceSystem: "Everyone in system",
+  teamTags: "Tags",
   presenceAvailable: "Available",
   presenceBusy: "Busy",
   presenceAway: "Away",
@@ -1984,7 +1990,9 @@ const es: Messages = {
   chatAudienceDirect: "Individual",
   chatAudienceTenant: "Todos del entorno",
   chatAudienceRole: "Por rol (sistema)",
+  chatAudienceTag: "Por etiqueta",
   chatAudienceSystem: "Todos del sistema",
+  teamTags: "Etiquetas",
   presenceAvailable: "Disponible",
   presenceBusy: "Ocupado",
   presenceAway: "Ausente",

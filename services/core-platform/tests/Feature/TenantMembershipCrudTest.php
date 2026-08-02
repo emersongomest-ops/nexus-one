@@ -91,6 +91,67 @@ final class TenantMembershipCrudTest extends TestCase
         Event::assertDispatched(MembershipInvited::class);
     }
 
+    /**
+     * Security review finding (P0): inviting an existing user's email from a DIFFERENT
+     * tenant must never reset their password or grant global flags — it must only create a
+     * membership row. Before this fix, tenant A's admin could take over ANY existing
+     * account, in ANY tenant, just by "inviting" its email with a new password.
+     */
+    public function test_inviting_existing_user_from_another_tenant_never_changes_their_password(): void
+    {
+        Event::fake([MembershipInvited::class]);
+
+        [$tenantA, $adminA] = $this->seedOwnerTenant();
+        $tenantB = Tenant::factory()->create();
+        $victim = User::factory()->create([
+            'email' => 'victim@example.com',
+            'password' => bcrypt('victim-original-password'),
+        ]);
+        TenantMembership::factory()->owner()->create([
+            'tenant_id' => $tenantB->id,
+            'user_id' => $victim->id,
+        ]);
+        $originalPasswordHash = $victim->password;
+        $originalPlatformSuper = $victim->is_platform_super;
+
+        Sanctum::actingAs($adminA);
+
+        $this->withHeader('X-Tenant-Id', $tenantA->id)
+            ->postJson('/api/v1/memberships', [
+                'email' => 'victim@example.com',
+                'role' => 'member',
+                'password' => 'attacker-chosen-password',
+                'password_confirmation' => 'attacker-chosen-password',
+            ])
+            ->assertCreated()
+            ->assertJsonPath('email', 'victim@example.com')
+            ->assertJsonPath('status', 'active');
+
+        $victim->refresh();
+        $this->assertSame($originalPasswordHash, $victim->password, 'existing account password must be untouched');
+        $this->assertSame($originalPlatformSuper, $victim->is_platform_super);
+        $this->assertFalse(auth('sanctum')->getProvider()->validateCredentials($victim, [
+            'password' => 'attacker-chosen-password',
+        ]), 'attacker-chosen password must not work');
+        $this->assertTrue(auth('sanctum')->getProvider()->validateCredentials($victim, [
+            'password' => 'victim-original-password',
+        ]), 'original password must still work');
+
+        // Victim now also has an active membership in tenant A — that part of "invite" is
+        // legitimate; only the credential/global-flag mutation was the vulnerability.
+        $this->assertDatabaseHas('tenant_memberships', [
+            'tenant_id' => $tenantA->id,
+            'user_id' => $victim->id,
+            'status' => MembershipStatus::Active->value,
+        ]);
+        // ...and their original tenant B membership is untouched.
+        $this->assertDatabaseHas('tenant_memberships', [
+            'tenant_id' => $tenantB->id,
+            'user_id' => $victim->id,
+            'status' => MembershipStatus::Active->value,
+        ]);
+    }
+
     public function test_invite_existing_active_membership_conflicts(): void
     {
         [$tenant, $owner] = $this->seedOwnerTenant();
@@ -185,6 +246,35 @@ final class TenantMembershipCrudTest extends TestCase
             ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
 
         $this->assertDatabaseMissing('users', ['email' => 'overflow@example.com']);
+    }
+
+    public function test_owner_can_patch_allowlisted_membership_tags(): void
+    {
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        $peer = User::factory()->create();
+        $membership = TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $peer->id,
+            'role' => MembershipRole::Member,
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->patchJson('/api/v1/memberships/'.$membership->id, [
+                'tags' => ['Support', 'hacker', 'ops', 'ops'],
+            ])
+            ->assertOk()
+            ->assertJsonPath('tags', ['support', 'ops']);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/directory')
+            ->assertOk()
+            ->assertJsonPath('tag_catalog.0', 'support')
+            ->assertJsonFragment([
+                'user_id' => $peer->id,
+                'tags' => ['support', 'ops'],
+            ]);
     }
 
     /**

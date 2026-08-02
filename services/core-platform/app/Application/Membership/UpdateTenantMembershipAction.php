@@ -26,6 +26,7 @@ final class UpdateTenantMembershipAction
         TenantMembership $membership,
         ?MembershipRole $role = null,
         ?MembershipStatus $status = null,
+        ?array $tags = null,
     ): TenantMembership {
         if ($role !== null && ! $this->abac->canAssignMembershipRole($actor, $role)) {
             throw new \App\Domain\Membership\RoleCapExceededException(
@@ -55,6 +56,9 @@ final class UpdateTenantMembershipAction
         }
         if ($status !== null) {
             $membership->status = $status;
+        }
+        if ($tags !== null) {
+            $membership->tags = \App\Domain\Shared\ChatTag::sanitize($tags);
         }
 
         $membership->save();

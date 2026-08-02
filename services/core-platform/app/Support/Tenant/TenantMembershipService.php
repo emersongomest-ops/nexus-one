@@ -135,14 +135,25 @@ final class TenantMembershipService
             ->orderBy('tenant_id')
             ->orderBy('created_at')
             ->get()
-            ->map(static fn (TenantMembership $m): array => [
-                'user_id' => (int) $m->user_id,
-                'email' => $m->user?->email,
-                'name' => $m->user?->name,
-                'tenant_id' => $m->tenant_id,
-                'tenant_name' => $m->tenant?->name,
-                'role' => $m->role->value,
-            ])
+            ->map(static function (TenantMembership $m): array {
+                $user = $m->user;
+
+                return [
+                    'user_id' => (int) $m->user_id,
+                    'email' => $user?->email,
+                    'name' => $user?->name,
+                    'tenant_id' => $m->tenant_id,
+                    'tenant_name' => $m->tenant?->name,
+                    'role' => $m->role->value,
+                    'tags' => \App\Domain\Shared\ChatTag::sanitize(
+                        is_array($m->tags) ? $m->tags : [],
+                    ),
+                    'attrs' => [
+                        'platform_super' => (bool) ($user?->is_platform_super ?? false),
+                        'diagnostics' => (bool) ($user?->platform_diagnostics ?? false),
+                    ],
+                ];
+            })
             ->values();
     }
 

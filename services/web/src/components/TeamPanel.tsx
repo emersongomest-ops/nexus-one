@@ -14,6 +14,13 @@ import {
 } from "@/lib/api";
 
 const ROLES = ["owner", "admin", "member", "agent"] as const;
+const CHAT_TAGS = [
+  "support",
+  "billing",
+  "ops",
+  "vip",
+  "engineering",
+] as const;
 
 function roleLabel(
   role: string,
@@ -165,6 +172,7 @@ export function TeamPanel() {
                 <th>{t.teamEmail}</th>
                 <th>{t.userLabel}</th>
                 <th>{t.teamRole}</th>
+                <th>{t.teamTags}</th>
                 <th>{t.teamStatus}</th>
                 <th />
               </tr>
@@ -202,6 +210,42 @@ export function TeamPanel() {
                       </select>
                     ) : (
                       roleLabel(row.role, t)
+                    )}
+                  </td>
+                  <td>
+                    {manage ? (
+                      <select
+                        className="nx-select"
+                        multiple
+                        size={3}
+                        value={row.tags ?? []}
+                        aria-label={`${t.teamTags} ${row.email ?? row.id}`}
+                        data-testid={`team-tags-${row.id}`}
+                        onChange={(e) => {
+                          const selected = Array.from(
+                            e.target.selectedOptions,
+                          ).map((o) => o.value);
+                          void updateMembership(row.id, {
+                            tags: selected,
+                          }).then(
+                            reload,
+                            (err: unknown) =>
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : t.teamLoadFail,
+                              ),
+                          );
+                        }}
+                      >
+                        {CHAT_TAGS.map((tag) => (
+                          <option key={tag} value={tag}>
+                            {tag}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      (row.tags ?? []).join(", ") || "—"
                     )}
                   </td>
                   <td>{statusLabel(row.status, t)}</td>

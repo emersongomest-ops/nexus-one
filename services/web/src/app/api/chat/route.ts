@@ -12,7 +12,20 @@ type DirectoryPerson = {
   tenant_id?: string;
   tenant_name?: string | null;
   status?: string;
+  tags?: string[];
+  attrs?: {
+    platform_super?: boolean;
+    diagnostics?: boolean;
+  };
 };
+
+const CHAT_TAG_ALLOWLIST = new Set([
+  "support",
+  "billing",
+  "ops",
+  "vip",
+  "engineering",
+]);
 
 async function resolveActor(req: NextRequest): Promise<
   | { ok: true; tenantId: string; userId: string; role: string; headers: Record<string, string>; auth: string }
@@ -137,8 +150,9 @@ export async function POST(req: NextRequest) {
   let payload: {
     body?: string;
     to_user_id?: string | number;
-    audience?: "direct" | "tenant" | "role" | "system";
+    audience?: "direct" | "tenant" | "role" | "tag" | "system";
     role?: string;
+    tag?: string;
   };
   try {
     payload = JSON.parse(await req.text()) as typeof payload;
@@ -152,10 +166,13 @@ export async function POST(req: NextRequest) {
   const audience = payload.audience ?? "direct";
   const superUser = isSuper(actor.role);
 
-  if ((audience === "system" || audience === "role") && !superUser) {
+  if (
+    (audience === "system" || audience === "role" || audience === "tag") &&
+    !superUser
+  ) {
     return NextResponse.json(
       {
-        message: "Only owner/admin may broadcast by role or system-wide.",
+        message: "Only owner/admin may broadcast by role, tag, or system-wide.",
         error: "FORBIDDEN_AUDIENCE",
       },
       { status: 403 },
@@ -219,6 +236,37 @@ export async function POST(req: NextRequest) {
           .filter((id) => id !== actor.userId),
       ),
     ];
+  } else if (audience === "tag") {
+    const tag = String(payload.tag ?? "")
+      .trim()
+      .toLowerCase();
+    if (!CHAT_TAG_ALLOWLIST.has(tag)) {
+      return NextResponse.json(
+        {
+          message: "tag must be an allowlisted chat tag.",
+          error: "VALIDATION_ERROR",
+        },
+        { status: 422 },
+      );
+    }
+    const dir = await fetchJson<{ data?: DirectoryPerson[] }>(
+      `${coreBase().replace(/\/$/, "")}/api/v1/directory`,
+      coreHeaders,
+    );
+    if (!dir.ok || !dir.data?.data) {
+      return new NextResponse(dir.raw, {
+        status: dir.status || 502,
+        headers: { "Content-Type": "application/json" },
+      });
+    }
+    recipients = [
+      ...new Set(
+        dir.data.data
+          .filter((p) => (p.tags ?? []).map((t) => t.toLowerCase()).includes(tag))
+          .map((p) => String(p.user_id))
+          .filter((id) => id !== actor.userId),
+      ),
+    ];
   } else if (audience === "system") {
     const dir = await fetchJson<{ data?: DirectoryPerson[] }>(
       `${coreBase().replace(/\/$/, "")}/api/v1/directory/platform`,
@@ -243,6 +291,7 @@ export async function POST(req: NextRequest) {
     body: payload.body,
     audience,
     role: payload.role,
+    tag: payload.tag,
     to_user_id: payload.to_user_id,
     recipient_user_ids: recipients,
   };

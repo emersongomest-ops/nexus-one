@@ -33,9 +33,11 @@ const chatBody = z.object({
   to_user_id: z
     .union([z.string().trim().min(1).max(64), z.number().int().positive()])
     .optional(),
-  /** direct | tenant | role | system — recipients resolved by BFF before fan-out */
-  audience: z.enum(['direct', 'tenant', 'role', 'system']).default('direct'),
+  /** direct | tenant | role | tag | system — recipients resolved by BFF before fan-out */
+  audience: z.enum(['direct', 'tenant', 'role', 'tag', 'system']).default('direct'),
   role: z.enum(['owner', 'admin', 'member', 'agent']).optional(),
+  /** ADR-NX-036 — allowlisted chat tag when audience=tag */
+  tag: z.enum(['support', 'billing', 'ops', 'vip', 'engineering']).optional(),
   /** BFF expands audiences into this list (authz enforced upstream). */
   recipient_user_ids: z
     .array(z.union([z.string().trim().min(1), z.number().int().positive()]))
@@ -250,7 +252,9 @@ app.post('/api/v1/chat/messages', async (request, reply) => {
   const audienceKey =
     parsed.data.audience === 'direct'
       ? 'direct'
-      : `${parsed.data.audience}${parsed.data.role ? `:${parsed.data.role}` : ''}`;
+      : parsed.data.audience === 'tag' && parsed.data.tag
+        ? `tag:${parsed.data.tag}`
+        : `${parsed.data.audience}${parsed.data.role ? `:${parsed.data.role}` : ''}`;
   const preview = parsed.data.body.slice(0, 80).replace(/\s+/g, ' ');
   const messages = [];
   const notifications = [];

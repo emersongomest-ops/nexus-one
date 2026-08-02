@@ -73,6 +73,7 @@
 | 2026-08-02 | DSAR TI/KI/CX | TI redact + CX email scrub + KI confirm; ADR-NX-033 | erase multi-svc fechado |
 | 2026-08-02 | WF SQLite+canvas | persist rules + canvas SE→ENTÃO RO; ADR-NX-034 | D-WF-NOCODE residual mitigado |
 | 2026-08-02 | AIG buffer+tools | stream gated pré-token + OpenRouter tools allowlist; ADR-NX-035 | D-AIG-04 residual mitigado |
+| 2026-08-02 | Chat tags | audience=tag + membership tags allowlist; ADR-NX-036 | D-CHAT-02 mitigado |
 
 
 

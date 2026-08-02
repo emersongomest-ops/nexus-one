@@ -24,6 +24,8 @@ final class UpdateMemberRequest extends FormRequest
         return [
             'role' => ['sometimes', 'string', Rule::enum(MembershipRole::class)],
             'status' => ['sometimes', 'string', Rule::enum(MembershipStatus::class)],
+            'tags' => ['sometimes', 'array', 'max:8'],
+            'tags.*' => ['string', 'max:32'],
         ];
     }
 }
