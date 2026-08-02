@@ -54,6 +54,8 @@
 | 2026-08-02 | TI kanban/GMUD | status `gmud` + board Lista/Kanban; ADR-NX-014 | RN-TI-005 |
 | 2026-08-02 | TI team/area | `team`+`area` no ticket + filtros UI; ADR-NX-015 | RN-TI-006 |
 | 2026-08-02 | Shell avatar | UserMenu Conta+Sair; ADR-NX-016 | D-ROAD-D |
+| 2026-08-02 | Tema misto | chrome escuro + conteúdo claro; ADR-NX-017 | D-ROAD-D |
+
 
 
 

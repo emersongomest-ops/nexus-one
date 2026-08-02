@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-016** user avatar menu (D1).
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-017** mixed theme chrome (D2).
 
 
 
@@ -26,7 +26,8 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 
 
 
-| D-ROAD-D | Avatar menu (D1); residual: tema misto real, cotações, KI UI | ADR-NX-016 / DESIGN_SYSTEM | **parcial** 2026-08-02 |
+| D-ROAD-D | D1 avatar + D2 tema misto; residual: cotações, KI UI | ADR-NX-016/017 | **parcial** 2026-08-02 |
+
 
 | D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001 | Epic E |
 | D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | infra/observability | P2 — link/embed ou docs ops |

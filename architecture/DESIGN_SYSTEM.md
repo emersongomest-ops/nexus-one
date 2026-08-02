@@ -20,6 +20,8 @@ Primary de marca = teal (`--nx-signal`), não purple stock M3. Fontes: Sora + IB
 
 Definidos em `services/web/src/app/globals.css` (`:root` + `[data-theme]`).
 
+Temas: `light` · `dark` · `mixed` (ADR-NX-017: **chrome** escuro rail/topbar + **conteúdo** claro).
+
 | Role M3 (conceito) | Token Nexus |
 |--------------------|-------------|
 | primary / on-primary | `--nx-primary` / `--nx-on-primary` |
