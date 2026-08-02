@@ -19,6 +19,14 @@ async function login(page: import("@playwright/test").Page) {
   }
 }
 
+async function openMore(page: import("@playwright/test").Page) {
+  const more = page.getByTestId("nav-more");
+  await expect(more).toBeVisible();
+  if ((await more.getAttribute("aria-expanded")) !== "true") {
+    await more.click();
+  }
+}
+
 test.describe("MVP product workspace", () => {
   test.setTimeout(120_000);
 
@@ -29,6 +37,7 @@ test.describe("MVP product workspace", () => {
 
     await expect(page.getByTestId("nav-accounts")).toBeVisible();
     await expect(page.getByTestId("nav-tickets")).toBeVisible();
+    await openMore(page);
     await expect(page.getByTestId("nav-team")).toBeVisible();
     await expect(page.getByTestId("nav-billing")).toBeVisible();
     await expect(page.getByTestId("nav-account")).toBeVisible();
@@ -56,12 +65,14 @@ test.describe("MVP product workspace", () => {
       expect(accountsB).not.toBe(accountsA);
     }
 
+    await openMore(page);
     await page.getByTestId("nav-team").click();
     await expect(page.getByTestId("team-panel")).toBeVisible();
     await page.getByTestId("team-invite-open").click();
     await expect(page.getByTestId("team-invite-email")).toBeVisible();
     await expect(page.getByTestId("team-invite-password")).toBeVisible();
 
+    await openMore(page);
     await page.getByTestId("nav-billing").click();
     await expect(page.getByTestId("billing-panel")).toBeVisible();
     await expect(page.getByTestId("billing-plan-starter")).toBeVisible({
@@ -69,6 +80,7 @@ test.describe("MVP product workspace", () => {
     });
     await expect(page.getByTestId("billing-plan-pro")).toBeVisible();
 
+    await openMore(page);
     await page.getByTestId("nav-account").click();
     await expect(page.getByTestId("account-panel")).toBeVisible();
     await expect(page.getByTestId("account-name")).toBeVisible();

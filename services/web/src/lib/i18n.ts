@@ -50,6 +50,8 @@ export type Messages = {
   navAi: string;
   navAccount: string;
   navDiagnostics: string;
+  navMore: string;
+  navWorkspace: string;
   leave: string;
   tenantLabel: string;
   tenantSwitchHint: string;
@@ -455,6 +457,8 @@ const ptBR: Messages = {
   navAi: "IA",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
+  navMore: "Mais",
+  navWorkspace: "Workspace",
   leave: "Sair",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Trocar organização",
@@ -889,6 +893,8 @@ const en: Messages = {
   navAi: "AI",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
+  navMore: "More",
+  navWorkspace: "Workspace",
   leave: "Sign out",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Switch organization",
@@ -1322,6 +1328,8 @@ const es: Messages = {
   navAi: "IA",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
+  navMore: "Más",
+  navWorkspace: "Workspace",
   leave: "Salir",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Cambiar organización",

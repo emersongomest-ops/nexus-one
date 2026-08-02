@@ -61,6 +61,7 @@ test.describe("workspace topbar + services hub", () => {
     await page.locator('[data-theme="dark"]').click();
     await expect(page.locator("html")).toHaveAttribute("data-theme", /dark|mixed/);
 
+    await page.getByTestId("nav-more").click();
     await page.getByTestId("nav-diagnostics").click();
     await expect(page.getByTestId("services-hub")).toBeVisible();
     await expect(page.getByTestId("service-analytics")).toBeVisible();
@@ -86,6 +87,7 @@ test.describe("workspace topbar + services hub", () => {
       if (other && other !== current) {
         await tenant.selectOption(other);
         // Troca de tenant remonta o workspace na aba Dashboard — reabrir Diagnóstico.
+        await page.getByTestId("nav-more").click();
         await page.getByTestId("nav-diagnostics").click();
         await expect(page.getByTestId("services-hub")).toBeVisible();
         await page.getByTestId("services-refresh").click();

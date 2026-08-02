@@ -19,6 +19,14 @@ async function login(page: import("@playwright/test").Page) {
   }
 }
 
+async function openMore(page: import("@playwright/test").Page) {
+  const more = page.getByTestId("nav-more");
+  await expect(more).toBeVisible();
+  if ((await more.getAttribute("aria-expanded")) !== "true") {
+    await more.click();
+  }
+}
+
 test.describe("Demo HQ vs Partner agent personas", () => {
   test.setTimeout(120_000);
 
@@ -30,6 +38,7 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     await expect(page.getByTestId("persona-lede")).toBeVisible({
       timeout: 45_000,
     });
+    await openMore(page);
     await expect(page.getByTestId("nav-team")).toBeVisible();
     await expect(page.getByTestId("nav-billing")).toBeVisible();
     await expect(page.getByTestId("nav-workflows")).toBeVisible();

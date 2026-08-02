@@ -1,6 +1,14 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, useTransition } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
 import { AccountPanel } from "@/components/AccountPanel";
@@ -49,6 +57,8 @@ type Tab =
   | "account"
   | "diagnostics";
 
+type NavItem = { id: Tab; label: string };
+
 export default function WorkspacePage() {
   const router = useRouter();
   const { t } = usePrefs();
@@ -60,6 +70,9 @@ export default function WorkspacePage() {
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuId = useId();
+  const moreWrapRef = useRef<HTMLDivElement>(null);
 
   const leave = useCallback(() => {
     const token = getAccessToken();
@@ -79,6 +92,12 @@ export default function WorkspacePage() {
     setRoomOk(false);
     setReloadKey((k) => k + 1);
     setTab("dashboard");
+    setMoreOpen(false);
+  }, []);
+
+  const goTab = useCallback((id: Tab) => {
+    setTab(id);
+    setMoreOpen(false);
   }, []);
 
   useEffect(() => {
@@ -163,112 +182,179 @@ export default function WorkspacePage() {
     }
   }, [tab, role]);
 
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onPointer = (e: MouseEvent) => {
+      if (!moreWrapRef.current?.contains(e.target as Node)) {
+        setMoreOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
+
   const showAdmin = canManageTenant(role);
   const showAi = canUseAiAssist(role);
 
+  const primaryNav: NavItem[] = [
+    { id: "dashboard", label: t.navDashboard },
+    { id: "accounts", label: t.navAccounts },
+    { id: "tickets", label: t.navTickets },
+    { id: "knowledge", label: t.navKnowledge },
+    ...(showAi ? [{ id: "ai" as const, label: t.navAi }] : []),
+  ];
+
+  const moreNav: NavItem[] = [
+    ...(showAdmin ? [{ id: "team" as const, label: t.navTeam }] : []),
+    ...(showAdmin ? [{ id: "billing" as const, label: t.navBilling }] : []),
+    ...(showAdmin ? [{ id: "workflows" as const, label: t.navWorkflows }] : []),
+    ...(showAdmin
+      ? [{ id: "notifications" as const, label: t.navNotifications }]
+      : []),
+    { id: "account", label: t.navAccount },
+    ...(showAdmin
+      ? [{ id: "diagnostics" as const, label: t.navDiagnostics }]
+      : []),
+  ];
+
+  const moreActive = moreNav.some((item) => item.id === tab);
+
   return (
-    <div className="nx-shell nx-fade">
+    <div className="nx-shell nx-shell--rail nx-fade">
       <div className="nx-shell__atmosphere" aria-hidden>
         <div className="nx-shell__noise" />
         <div className="nx-shell__glow" />
         <BrandMesh className="nx-shell__mesh" />
       </div>
-      <header className="nx-topbar">
-        <div className="nx-topbar-chrome">
-          <p className="nx-topbar-brand">
-            <span className="nx-topbar-brand__mark" aria-hidden />
-            Nexus <span>One</span>
-          </p>
-          <div className="nx-topbar-actions">
-            <PrefsControls compact />
-            {tenants.length > 0 ? (
-              <label className="nx-tenant-switch nx-tenant-switch--bar">
-                <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
-                <select
-                  className="nx-select"
-                  value={tenantId ?? ""}
-                  aria-label={t.tenantSwitchHint}
-                  data-testid="tenant-switch"
-                  onChange={(e) => switchTenant(e.target.value)}
-                >
-                  {tenants.map((row) => (
-                    <option key={row.id} value={row.id}>
-                      {row.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
+
+      <aside className="nx-rail" aria-label={t.navWorkspace}>
+        <nav className="nx-rail__nav">
+          {primaryNav.map((item) => (
             <button
+              key={item.id}
               type="button"
-              className="nx-btn nx-btn-ghost"
-              onClick={() => startTransition(() => leave())}
-              disabled={pending}
+              className="nx-rail__item"
+              data-active={tab === item.id}
+              data-testid={`nav-${item.id}`}
+              onClick={() => goTab(item.id)}
             >
-              {t.leave}
-            </button>
-          </div>
-        </div>
-        <nav className="nx-nav" aria-label="Workspace">
-          {(
-            [
-              ["dashboard", t.navDashboard],
-              ["accounts", t.navAccounts],
-              ["tickets", t.navTickets],
-              ["knowledge", t.navKnowledge],
-              ...(showAdmin ? ([["team", t.navTeam]] as const) : []),
-              ...(showAdmin ? ([["billing", t.navBilling]] as const) : []),
-              ...(showAdmin ? ([["workflows", t.navWorkflows]] as const) : []),
-              ...(showAdmin
-                ? ([["notifications", t.navNotifications]] as const)
-                : []),
-              ...(showAi ? ([["ai", t.navAi]] as const) : []),
-              ["account", t.navAccount],
-              ...(showAdmin
-                ? ([["diagnostics", t.navDiagnostics]] as const)
-                : []),
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className="nx-nav__item"
-              data-active={tab === id}
-              data-testid={`nav-${id}`}
-              onClick={() => setTab(id as Tab)}
-            >
-              {label}
+              {item.label}
             </button>
           ))}
         </nav>
-      </header>
-
-      <main className="nx-main nx-main--wide nx-rise" key={`${tenantId}-${reloadKey}`}>
-        <div className="nx-main__frame">
-          {tab === "dashboard" ? <DashboardPanel /> : null}
-          {tab === "accounts" ? <AccountsPanel /> : null}
-          {tab === "tickets" ? <TicketsPanel /> : null}
-          {tab === "knowledge" ? <KnowledgePanel /> : null}
-          {tab === "team" ? <TeamPanel /> : null}
-          {tab === "billing" ? <BillingPanel /> : null}
-          {tab === "workflows" ? <WorkflowsPanel /> : null}
-          {tab === "notifications" ? <NotificationsPanel /> : null}
-          {tab === "ai" ? <AiAssistPanel /> : null}
-          {tab === "account" ? (
-            <AccountPanel onOpenDiagnostics={() => setTab("diagnostics")} />
-          ) : null}
-          {tab === "diagnostics" ? (
-            <ServicesHubPanel
-              tenantId={tenantId}
-              onOpenProduct={(next) => setTab(next)}
-            />
-          ) : null}
+        <div className="nx-rail__more" ref={moreWrapRef}>
+          <button
+            type="button"
+            className="nx-rail__more-btn"
+            data-testid="nav-more"
+            aria-expanded={moreOpen}
+            aria-controls={moreMenuId}
+            aria-haspopup="menu"
+            data-active={moreActive}
+            onClick={() => setMoreOpen((v) => !v)}
+          >
+            {t.navMore}
+          </button>
+          <div
+            id={moreMenuId}
+            className="nx-rail__menu"
+            role="menu"
+            hidden={!moreOpen}
+          >
+            {moreNav.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                role="menuitem"
+                className="nx-nav__item"
+                data-active={tab === item.id}
+                data-testid={`nav-${item.id}`}
+                onClick={() => goTab(item.id)}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
         </div>
-      </main>
+      </aside>
 
-      <Suspense fallback={null}>
-        <WorkspaceFooter roomStatus={roomStatus} roomOk={roomOk} />
-      </Suspense>
+      <div className="nx-shell__column">
+        <header className="nx-topbar">
+          <div className="nx-topbar-chrome">
+            <p className="nx-topbar-brand">
+              <span className="nx-topbar-brand__mark" aria-hidden />
+              Nexus <span>One</span>
+            </p>
+            <div className="nx-topbar-actions">
+              <PrefsControls compact />
+              {tenants.length > 0 ? (
+                <label className="nx-tenant-switch nx-tenant-switch--bar">
+                  <span className="nx-tenant-switch__label">{t.tenantLabel}</span>
+                  <select
+                    className="nx-select"
+                    value={tenantId ?? ""}
+                    aria-label={t.tenantSwitchHint}
+                    data-testid="tenant-switch"
+                    onChange={(e) => switchTenant(e.target.value)}
+                  >
+                    {tenants.map((row) => (
+                      <option key={row.id} value={row.id}>
+                        {row.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
+              <button
+                type="button"
+                className="nx-btn nx-btn-ghost"
+                onClick={() => startTransition(() => leave())}
+                disabled={pending}
+              >
+                {t.leave}
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main
+          className="nx-main nx-main--wide nx-rise"
+          key={`${tenantId}-${reloadKey}`}
+        >
+          <div className="nx-main__frame">
+            {tab === "dashboard" ? <DashboardPanel /> : null}
+            {tab === "accounts" ? <AccountsPanel /> : null}
+            {tab === "tickets" ? <TicketsPanel /> : null}
+            {tab === "knowledge" ? <KnowledgePanel /> : null}
+            {tab === "team" ? <TeamPanel /> : null}
+            {tab === "billing" ? <BillingPanel /> : null}
+            {tab === "workflows" ? <WorkflowsPanel /> : null}
+            {tab === "notifications" ? <NotificationsPanel /> : null}
+            {tab === "ai" ? <AiAssistPanel /> : null}
+            {tab === "account" ? (
+              <AccountPanel onOpenDiagnostics={() => goTab("diagnostics")} />
+            ) : null}
+            {tab === "diagnostics" ? (
+              <ServicesHubPanel
+                tenantId={tenantId}
+                onOpenProduct={(next) => goTab(next)}
+              />
+            ) : null}
+          </div>
+        </main>
+
+        <Suspense fallback={null}>
+          <WorkspaceFooter roomStatus={roomStatus} roomOk={roomOk} />
+        </Suspense>
+      </div>
+
       <ChatWidget />
     </div>
   );
