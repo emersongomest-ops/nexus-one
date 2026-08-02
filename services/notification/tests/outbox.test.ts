@@ -63,5 +63,6 @@ describe('OutboxStore', () => {
     const hit = store.findDeliveredByOutboxId(row.id);
     expect(hit?.outbox_id).toBe(row.id);
     expect(store.countByStatus().published).toBe(1);
+    expect(store.listRecentDelivered(10)).toHaveLength(1);
   });
 });

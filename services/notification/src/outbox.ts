@@ -153,6 +153,15 @@ export class OutboxStore {
       .get(outboxId) as DeliveredRow | undefined;
   }
 
+  listRecentDelivered(limit = 50): DeliveredRow[] {
+    const capped = Math.max(1, Math.min(100, limit));
+    return this.db
+      .prepare(
+        `SELECT * FROM delivered ORDER BY delivered_at DESC LIMIT ?`,
+      )
+      .all(capped) as DeliveredRow[];
+  }
+
   countByStatus(): Record<string, number> {
     const rows = this.db
       .prepare(`SELECT status, COUNT(*) AS c FROM outbox GROUP BY status`)

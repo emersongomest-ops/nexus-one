@@ -1582,6 +1582,37 @@ export async function enqueueNotification(input: {
   };
 }
 
+export type NotificationDeliveredRow = {
+  id: string;
+  outbox_id: string;
+  channel: string;
+  template: string;
+  correlation_id: string;
+  delivered_at: number;
+};
+
+export async function fetchNotificationDelivered(
+  limit = 40,
+): Promise<{ data: NotificationDeliveredRow[]; sink: string }> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/notifications/delivered', window.location.origin);
+  url.searchParams.set('limit', String(limit));
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: NotificationDeliveredRow[];
+    sink?: string;
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    data: body.data ?? [],
+    sink: body.sink ?? 'unknown',
+  };
+}
+
 export type ChatMessage = {
   id: string;
   tenant_id: string;

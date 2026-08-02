@@ -2,6 +2,7 @@ import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ChatStore } from './chat.js';
+import { createDeliverySink } from './deliverySink.js';
 import { createLogger } from './logger.js';
 import { OutboxStore } from './outbox.js';
 import { RabbitBus, type NotificationMessage } from './rabbit.js';
@@ -14,6 +15,7 @@ const databasePath = process.env.DATABASE_PATH ?? './data/notification.sqlite';
 const allowTestEndpoints =
   process.env.ALLOW_TEST_ENDPOINTS === '1' || process.env.NODE_ENV !== 'production';
 const logger = createLogger(service, logLevel);
+const deliverySink = createDeliverySink(process.env);
 
 const ALLOWED_CHANNELS = new Set(['email', 'sms', 'push']);
 
@@ -182,6 +184,19 @@ app.get('/api/v1/notifications/outbox', async (request, reply) => {
     data: store.listRecent(limit),
     counts: store.countByStatus(),
     rabbitmq_connected: bus.connected,
+    delivery_sink: deliverySink.name,
+  });
+});
+
+/** Recent sink deliveries (ADR-NX-025). */
+app.get('/api/v1/notifications/delivered', async (request, reply) => {
+  const limitRaw = Number((request.query as { limit?: string }).limit ?? 40);
+  const limit = Number.isFinite(limitRaw)
+    ? Math.min(100, Math.max(1, Math.floor(limitRaw)))
+    : 40;
+  return reply.send({
+    data: store.listRecentDelivered(limit),
+    sink: deliverySink.name,
   });
 });
 
@@ -408,14 +423,17 @@ async function startConsumer(): Promise<void> {
   if (!rabbitUrl) return;
   await bus.connect();
   await bus.consume(async (msg) => {
+    const result = await deliverySink.deliver(msg);
     app.log.info(
       {
         outbox_id: msg.outbox_id,
         channel: msg.channel,
         template: msg.template,
         correlation_id: msg.correlation_id,
+        sink: result.sink,
+        sink_detail: result.detail,
       },
-      'notification delivered (log sink)',
+      'notification delivered',
     );
     store.recordDelivered({
       outboxId: msg.outbox_id,

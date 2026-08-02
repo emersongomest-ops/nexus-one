@@ -1,17 +1,22 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
   enqueueNotification,
+  fetchNotificationDelivered,
   fetchNotificationOutbox,
+  type NotificationDeliveredRow,
   type NotificationOutboxRow,
 } from "@/lib/api";
 
 export function NotificationsPanel() {
   const { t } = usePrefs();
   const [rows, setRows] = useState<NotificationOutboxRow[]>([]);
+  const [delivered, setDelivered] = useState<NotificationDeliveredRow[]>([]);
+  const [sink, setSink] = useState("");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [rabbit, setRabbit] = useState(false);
   const [channel, setChannel] = useState<"email" | "sms" | "push">("email");
@@ -19,16 +24,27 @@ export function NotificationsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [alertOpen, setAlertOpen] = useState(false);
+  const [alertRow, setAlertRow] = useState<NotificationDeliveredRow | null>(
+    null,
+  );
 
   const reload = useCallback(async () => {
     try {
-      const res = await fetchNotificationOutbox();
-      setRows(res.data);
-      setCounts(res.counts);
-      setRabbit(res.rabbitmq_connected);
+      const [outbox, del] = await Promise.all([
+        fetchNotificationOutbox(),
+        fetchNotificationDelivered(20),
+      ]);
+      setRows(outbox.data);
+      setCounts(outbox.counts);
+      setRabbit(outbox.rabbitmq_connected);
+      setDelivered(del.data);
+      setSink(del.sink);
       setError(null);
+      return del.data;
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.notificationsLoadFail);
+      return null;
     }
   }, [t]);
 
@@ -51,6 +67,17 @@ export function NotificationsPanel() {
           .replace("{status}", row.status),
       );
       await reload();
+      // Poll briefly for sink delivery (lab rabbit → consumer)
+      for (let i = 0; i < 6; i++) {
+        await new Promise((r) => setTimeout(r, 500));
+        const latest = await reload();
+        const hit = latest?.find((d) => d.outbox_id === row.id);
+        if (hit) {
+          setAlertRow(hit);
+          setAlertOpen(true);
+          break;
+        }
+      }
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.notificationsEnqueueFail);
     } finally {
@@ -68,6 +95,7 @@ export function NotificationsPanel() {
           <p className="nx-lede nx-lede--soft">
             {t.notificationsRabbit}: {rabbit ? "ok" : "offline"} · pending{" "}
             {counts.pending ?? 0} · published {counts.published ?? 0}
+            {sink ? ` · sink: ${sink}` : ""}
           </p>
         </div>
       </div>
@@ -145,6 +173,49 @@ export function NotificationsPanel() {
           ))
         )}
       </ul>
+
+      <h2 className="nx-account-form__title">{t.notificationsDelivered}</h2>
+      <p className="nx-lede nx-lede--soft">{t.notificationsDeliveredLede}</p>
+      <ul className="nx-list" data-testid="notifications-delivered">
+        {delivered.length === 0 ? (
+          <li className="nx-lede nx-lede--soft">{t.notificationsDeliveredEmpty}</li>
+        ) : (
+          delivered.map((row) => (
+            <li key={row.id} className="nx-list__item">
+              <strong>
+                {row.channel} · {row.template}
+              </strong>
+              <p className="nx-lede nx-lede--soft">
+                {new Date(row.delivered_at).toLocaleString()} · outbox{" "}
+                {row.outbox_id.slice(0, 8)}
+              </p>
+            </li>
+          ))
+        )}
+      </ul>
+
+      <NxModal
+        open={alertOpen}
+        title={t.notificationsAlertTitle}
+        description={t.notificationsAlertBody}
+        onClose={() => setAlertOpen(false)}
+        size="sm"
+        testId="notifications-delivery-alert"
+      >
+        {alertRow ? (
+          <p className="nx-lede">
+            {alertRow.channel} · {alertRow.template} ·{" "}
+            {new Date(alertRow.delivered_at).toLocaleString()}
+          </p>
+        ) : null}
+        <button
+          type="button"
+          className="nx-btn nx-btn-primary"
+          onClick={() => setAlertOpen(false)}
+        >
+          {t.notificationsAlertClose}
+        </button>
+      </NxModal>
     </section>
   );
 }

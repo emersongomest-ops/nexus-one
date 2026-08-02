@@ -330,6 +330,12 @@ export type Messages = {
   notificationsTemplate: string;
   notificationsOutbox: string;
   notificationsEmpty: string;
+  notificationsDelivered: string;
+  notificationsDeliveredLede: string;
+  notificationsDeliveredEmpty: string;
+  notificationsAlertTitle: string;
+  notificationsAlertBody: string;
+  notificationsAlertClose: string;
   notificationsLoadFail: string;
   chatTitle: string;
   chatLede: string;
@@ -794,6 +800,13 @@ const ptBR: Messages = {
   notificationsTemplate: "Template",
   notificationsOutbox: "Outbox recente",
   notificationsEmpty: "Outbox vazio.",
+  notificationsDelivered: "Entregues (sink)",
+  notificationsDeliveredLede:
+    "Consumer grava JSONL (e webhook opcional). Modal abre quando a entrega chega após enqueue.",
+  notificationsDeliveredEmpty: "Nenhuma entrega registrada ainda.",
+  notificationsAlertTitle: "Notificação entregue",
+  notificationsAlertBody: "O sink confirmou a entrega deste outbox.",
+  notificationsAlertClose: "Fechar",
   notificationsLoadFail: "Falha ao carregar outbox.",
   chatTitle: "Chat entre usuários",
   chatLede:
@@ -1270,6 +1283,13 @@ const en: Messages = {
   notificationsTemplate: "Template",
   notificationsOutbox: "Recent outbox",
   notificationsEmpty: "Outbox empty.",
+  notificationsDelivered: "Delivered (sink)",
+  notificationsDeliveredLede:
+    "Consumer writes JSONL (optional webhook). Modal opens when delivery arrives after enqueue.",
+  notificationsDeliveredEmpty: "No deliveries recorded yet.",
+  notificationsAlertTitle: "Notification delivered",
+  notificationsAlertBody: "The sink confirmed delivery for this outbox item.",
+  notificationsAlertClose: "Close",
   notificationsLoadFail: "Failed to load outbox.",
   chatTitle: "User chat",
   chatLede:
@@ -1745,6 +1765,13 @@ const es: Messages = {
   notificationsTemplate: "Template",
   notificationsOutbox: "Outbox reciente",
   notificationsEmpty: "Outbox vacío.",
+  notificationsDelivered: "Entregadas (sink)",
+  notificationsDeliveredLede:
+    "Consumer escribe JSONL (webhook opcional). Modal al llegar la entrega tras enqueue.",
+  notificationsDeliveredEmpty: "Aún no hay entregas registradas.",
+  notificationsAlertTitle: "Notificación entregada",
+  notificationsAlertBody: "El sink confirmó la entrega de este outbox.",
+  notificationsAlertClose: "Cerrar",
   notificationsLoadFail: "Error al cargar outbox.",
   chatTitle: "Chat entre usuarios",
   chatLede:
