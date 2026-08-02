@@ -68,3 +68,12 @@ export function tenantChannel(tenantId: string): string {
 export function ticketChannel(tenantId: string, ticketId: string): string {
   return `tenant.${tenantId}.ticket.${ticketId}`;
 }
+
+/** Presence room: tenant.{tenantId}.conversation.{conversationId} */
+export function conversationChannel(
+  tenantId: string,
+  conversationId: string,
+): string {
+  return `tenant.${tenantId}.conversation.${conversationId}`;
+}
+

@@ -6,6 +6,10 @@ import {
 import { loadConfig } from './config.js';
 import { ConversationStore } from './conversationStore.js';
 import { createKiSearch, type KnowledgeSearchFn } from './kiSearch.js';
+import {
+  createCoreConversationFanout,
+  type ConversationReverbFanout,
+} from './reverbFanout.js';
 import { registerAiRoutes } from './routes.js';
 
 export async function buildApp(
@@ -13,12 +17,19 @@ export async function buildApp(
   options?: {
     searchKnowledge?: KnowledgeSearchFn;
     conversationStore?: ConversationStore;
+    reverbFanout?: ConversationReverbFanout;
   },
 ) {
   const cfg = loadConfig(env);
   const searchKnowledge = options?.searchKnowledge ?? createKiSearch(cfg.kiBaseUrl);
   const store =
     options?.conversationStore ?? new ConversationStore(cfg.databasePath);
+  const reverbFanout =
+    options?.reverbFanout ??
+    createCoreConversationFanout({
+      coreBroadcastUrl: cfg.coreBroadcastUrl,
+      internalToken: cfg.internalToken,
+    });
   const config: SatelliteConfig = {
     port: cfg.port,
     serviceName: cfg.serviceName,
@@ -31,7 +42,14 @@ export async function buildApp(
     config,
     logger,
     registerRoutes: (fastify, metrics) => {
-      registerAiRoutes(fastify, metrics, searchKnowledge, cfg, store);
+      registerAiRoutes(
+        fastify,
+        metrics,
+        searchKnowledge,
+        cfg,
+        store,
+        reverbFanout,
+      );
     },
   });
   app.addHook('onClose', async () => {

@@ -19,7 +19,7 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 - `POST /api/v1/ai/completions/stream` — SSE (`meta` / `token` / `done` / `error`).
 - Stub faz chunk de palavras; OpenRouter usa `stream: true`.
 - BFF: `/api/ai/completions/stream`; UI consome via `completeAiStream`.
-- Room hint no `meta.room` = `tenant.{tenantId}.conversation.{conversationId}` — **fan-out Reverb ainda GAP**.
+- Room hint no `meta.room` + `stream_id`; **fan-out Reverb** via Core bridge (ADR-NX-027) — evento `conversation.ai`.
 
 ## Citations / Knowledge (ADR-NX-009)
 

@@ -12,6 +12,8 @@ export type AppConfig = {
   openRouterAppTitle: string | null;
   kiBaseUrl: string | null;
   databasePath: string;
+  coreBroadcastUrl: string | null;
+  internalToken: string | null;
 };
 
 const ALLOWED_OPENROUTER_HOSTS = new Set(['openrouter.ai']);
@@ -67,5 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     kiBaseUrl: env.KI_BASE_URL?.trim() || null,
     databasePath:
       env.DATABASE_PATH?.trim() || './data/ai-gateway.sqlite',
+    coreBroadcastUrl: env.CORE_BROADCAST_URL?.trim() || null,
+    internalToken: env.NEXUS_INTERNAL_TOKEN?.trim() || null,
   };
 }

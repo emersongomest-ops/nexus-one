@@ -28,9 +28,11 @@ Broadcast::channel('tenant.{tenantId}.ticket.{ticketId}', function ($user, strin
     return $ok ? ['id' => $user->id, 'name' => $user->name] : false;
 });
 
-Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function ($user, string $tenantId, string $conversationId) {
-    return app(TenantMembershipService::class)
+Broadcast::channel('tenant.{tenantId}.conversation.{conversationId}', function ($user, string $tenantId, string $_conversationId) {
+    $ok = app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
+
+    return $ok ? ['id' => $user->id, 'name' => $user->name] : false;
 });
 
 Broadcast::channel('tenant.{tenantId}.ops', function ($user, string $tenantId) {

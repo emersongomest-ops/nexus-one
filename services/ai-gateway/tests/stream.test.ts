@@ -78,6 +78,8 @@ describe('ai completions SSE', () => {
     const done = events.find((e) => e.event === 'done');
     expect(done?.data.answer).toMatch(/olá stream|Resposta stub/i);
     expect(done?.data.conversation_id).toBeTruthy();
+    expect(done?.data.stream_id).toBeTruthy();
+    expect(String(done?.data.room ?? '')).toMatch(/^tenant\./);
   });
 
   it('requires auth on stream', async () => {
@@ -87,5 +89,58 @@ describe('ai completions SSE', () => {
       payload: { prompt: 'x' },
     });
     expect(res.statusCode).toBe(401);
+  });
+});
+
+describe('ai completions SSE reverb fanout', () => {
+  it('emits meta/token/done to Core fanout', async () => {
+    const { __resetIntrospectGateForTests } = await import(
+      '@nexus-one/satellite-kit'
+    );
+    const { mkdtempSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { buildApp } = await import('../src/app.js');
+    const { ConversationStore } = await import('../src/conversationStore.js');
+
+    __resetIntrospectGateForTests();
+    const calls: Array<{ phase: string; text?: string }> = [];
+    const dbPath = join(mkdtempSync(join(tmpdir(), 'aig-fan-')), 'test.sqlite');
+    const store = new ConversationStore(dbPath);
+    const app = await buildApp(
+      {
+        PORT: '8005',
+        SERVICE_NAME: 'ai-gateway',
+        NEXUS_AUTH_MODE: 'dev',
+        AI_PROVIDER: 'stub',
+        LOG_LEVEL: 'silent',
+        DATABASE_PATH: dbPath,
+      },
+      {
+        conversationStore: store,
+        searchKnowledge: async () => ({ citations: [], contextPack: '' }),
+        reverbFanout: async (payload) => {
+          calls.push({ phase: payload.phase, text: payload.text });
+        },
+      },
+    );
+    await app.ready();
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions/stream',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: { prompt: 'fanout please', prompt_id: 'nx.generic.assist' },
+    });
+    expect(res.statusCode).toBe(200);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(calls.some((c) => c.phase === 'meta')).toBe(true);
+    expect(calls.some((c) => c.phase === 'token')).toBe(true);
+    expect(calls.some((c) => c.phase === 'done')).toBe(true);
+    await app.close();
+    store.close();
   });
 });

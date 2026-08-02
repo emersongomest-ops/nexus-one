@@ -14,6 +14,11 @@ import {
   type ChatTurn,
 } from './openrouter.js';
 import { beginSse, writeSse } from './sse.js';
+import {
+  safeFanout,
+  type ConversationReverbFanout,
+} from './reverbFanout.js';
+import { randomUUID } from 'node:crypto';
 
 const PROMPT_REGISTRY = [
   {
@@ -368,6 +373,7 @@ export function registerAiRoutes(
   searchKnowledge: KnowledgeSearchFn,
   cfg: AppConfig,
   store: ConversationStore,
+  reverbFanout: ConversationReverbFanout = async () => undefined,
 ): void {
   app.get('/api/v1/ai/prompts', async () => ({
     data: PROMPT_REGISTRY,
@@ -726,9 +732,8 @@ export function registerAiRoutes(
   });
 
   /**
-   * SSE streaming completion (D-AIG-03).
+   * SSE streaming completion + optional Reverb fan-out (ADR-NX-027).
    * Events: meta | token | done | error
-   * Reverb room fan-out still GAP — HTTP SSE is the lab path.
    */
   app.post('/api/v1/ai/completions/stream', async (request, reply) => {
     const parsed = completionBody.safeParse(request.body);
@@ -763,6 +768,27 @@ export function registerAiRoutes(
       title,
     } = prepared.data;
 
+    const streamId = randomUUID();
+    const room = `tenant.${who.tenantId}.conversation.${conversationId}`;
+    const fan = (
+      phase: 'meta' | 'token' | 'done' | 'error',
+      extra: {
+        text?: string;
+        answer?: string;
+        title?: string;
+        message?: string;
+        error?: string;
+      } = {},
+    ) =>
+      safeFanout(reverbFanout, {
+        tenant_id: who.tenantId,
+        conversation_id: conversationId,
+        phase,
+        stream_id: streamId,
+        correlation_id: request.correlationId,
+        ...extra,
+      });
+
     metrics.incDomainOp();
     beginSse(reply, request.correlationId);
     writeSse(reply, 'meta', {
@@ -773,8 +799,10 @@ export function registerAiRoutes(
       locale: replyLocale,
       tenant_id: who.tenantId,
       correlation_id: request.correlationId,
-      room: `tenant.${who.tenantId}.conversation.${conversationId}`,
+      room,
+      stream_id: streamId,
     });
+    fan('meta', { title });
 
     let answer = '';
     let provider: string = cfg.aiProvider;
@@ -796,6 +824,7 @@ export function registerAiRoutes(
           if (ev.type === 'token') {
             answer += ev.text;
             writeSse(reply, 'token', { text: ev.text });
+            fan('token', { text: ev.text });
           } else if (ev.type === 'model') {
             model = ev.model;
             provider = 'openrouter';
@@ -807,6 +836,10 @@ export function registerAiRoutes(
             error: 'OPENROUTER_EMPTY',
             correlation_id: request.correlationId,
           });
+          fan('error', {
+            message: 'OpenRouter returned empty content.',
+            error: 'OPENROUTER_EMPTY',
+          });
           reply.raw.end();
           return;
         }
@@ -817,6 +850,7 @@ export function registerAiRoutes(
             : stubMultiTurnAware(prompt, replyLocale, historyForLlm.length);
         for (const part of chunkStubAnswer(answer)) {
           writeSse(reply, 'token', { text: part });
+          fan('token', { text: part });
         }
       }
 
@@ -847,7 +881,10 @@ export function registerAiRoutes(
         tenant_id: who.tenantId,
         turns_received: historyForLlm.length,
         title,
+        room,
+        stream_id: streamId,
       });
+      fan('done', { answer, title });
     } catch (err) {
       if (err instanceof OpenRouterError) {
         writeSse(reply, 'error', {
@@ -855,12 +892,14 @@ export function registerAiRoutes(
           error: err.code,
           correlation_id: request.correlationId,
         });
+        fan('error', { message: err.message, error: err.code });
       } else {
         writeSse(reply, 'error', {
           message: 'Stream failed.',
           error: 'STREAM_ERROR',
           correlation_id: request.correlationId,
         });
+        fan('error', { message: 'Stream failed.', error: 'STREAM_ERROR' });
       }
     }
 

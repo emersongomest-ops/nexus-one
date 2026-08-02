@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-026** Knowledge image OCR.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-027** AI conversation Reverb fan-out.
 
 
 
@@ -16,7 +16,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 |----|--------|-----------|------------------|
 | D-AIG-01 | AI Gateway OpenRouter configurável; **sem chave → stub** | `config.ts` + `openrouter.ts`; ADR-NX-005 | **mitigado** 2026-08-01 — falta só chave em `.env` |
 | D-AIG-02 | Memory / Conversation State server-side | `conversationStore.ts` + BFF + `AiAssistPanel` | **pago** 2026-08-01 |
-| D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
+| D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | ADR-NX-027; reverbFanout.ts | **mitigado** 2026-08-02 — Core bridge + presence; token batch residual |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
 | D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | ADR-NX-026; knowledgeOcr.ts | **mitigado** 2026-08-02 — tesseract.js por+eng; qualidade/server residual |
@@ -83,12 +83,12 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 | billing | 2026-08-01 | 401; subscription IDOR tenant; X-Service | — |
 | core-platform | 2026-08-01 | SanctumAuth 401/me; X-Service `core-platform` | — |
 | web | 2026-08-01 | playwright e2e/security 43/43 | — |
-| ai-gateway | 2026-08-01 | re-check npm test 16/16 | rooms Reverb residual |
+| ai-gateway | 2026-08-01 | re-check npm test 16/16 | rooms Reverb mitigado ADR-027 |
 
 ## Ordem de pagamento restante
 
 1. ~~P3 higiene~~ (feito)
-2. ~~IA / Conversation State / SSE~~; residual Reverb rooms
+2. ~~IA / Conversation State / SSE~~; ~~residual Reverb rooms~~ (ADR-027)
 3. ~~Authz Super ABAC (fatia A)~~ — matrix perfis UI residual
 4. Epic B → C → D → E (TECH_DEBT D-ROAD-*)
 5. ~~KI OCR; Notification sink; D-OBS-UI~~ **mitigados** 2026-08-02 (ADR-024…026)

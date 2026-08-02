@@ -936,6 +936,7 @@ export type AiStreamHandlers = {
     conversation_id: string;
     title?: string;
     room?: string;
+    stream_id?: string;
   }) => void;
   onToken?: (text: string) => void;
 };
@@ -1004,6 +1005,7 @@ export async function completeAiStream(
           conversation_id: String(data.conversation_id ?? ''),
           title: data.title ? String(data.title) : undefined,
           room: data.room ? String(data.room) : undefined,
+          stream_id: data.stream_id ? String(data.stream_id) : undefined,
         });
       } else if (event === 'token' && typeof data.text === 'string') {
         handlers.onToken?.(data.text);

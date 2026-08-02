@@ -16,6 +16,7 @@ import {
   deleteAiConversation,
   fetchAiPrompts,
   fetchMe,
+  getAiConversation,
   importAiConversations,
   listAiConversations,
   patchAiConversation,
@@ -23,7 +24,9 @@ import {
   type AiConversation,
   type AiPromptMeta,
 } from "@/lib/api";
-import { getTenantId } from "@/lib/session";
+import { createEchoClient, conversationChannel } from "@/lib/echo";
+import { getAccessToken, getTenantId } from "@/lib/session";
+import type Echo from "laravel-echo";
 
 type AiRole = "user" | "assistant";
 
@@ -142,11 +145,100 @@ export function AiAssistPanel() {
   const [renameDraft, setRenameDraft] = useState("");
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const renameInputRef = useRef<HTMLInputElement | null>(null);
+  const localStreamIdRef = useRef<string | null>(null);
+  const remoteAssistantIdRef = useRef<string | null>(null);
 
   const active = useMemo(
     () => threads.find((row) => row.id === activeId) ?? null,
     [threads, activeId],
   );
+
+  /** ADR-NX-027: mirror remote stream on conversation presence room (ignore own stream_id). */
+  useEffect(() => {
+    if (!allowed || !activeId) return;
+    const token = getAccessToken();
+    const tenantId = getTenantId();
+    if (!token || !tenantId || !process.env.NEXT_PUBLIC_REVERB_KEY) return;
+
+    let echo: Echo<"reverb"> | null = null;
+    const channelName = conversationChannel(tenantId, activeId);
+    try {
+      echo = createEchoClient({ accessToken: token, tenantId });
+      const channel = echo.join(channelName);
+      channel.listen(".conversation.ai", (payload: {
+        phase?: string;
+        stream_id?: string;
+        text?: string;
+        answer?: string;
+        title?: string;
+        conversation_id?: string;
+      }) => {
+        if (
+          payload.stream_id &&
+          localStreamIdRef.current &&
+          payload.stream_id === localStreamIdRef.current
+        ) {
+          return;
+        }
+        const convId = payload.conversation_id || activeId;
+        if (payload.phase === "token" && typeof payload.text === "string") {
+          if (!remoteAssistantIdRef.current) {
+            remoteAssistantIdRef.current = newId();
+          }
+          const assistantId = remoteAssistantIdRef.current;
+          setThreads((prev) => {
+            const existing = prev.find((row) => row.id === convId);
+            if (!existing) return prev;
+            const msgs = [...existing.messages];
+            const last = msgs[msgs.length - 1];
+            if (last?.role === "assistant" && last.id === assistantId) {
+              msgs[msgs.length - 1] = {
+                ...last,
+                content: last.content + payload.text,
+              };
+            } else {
+              msgs.push({
+                id: assistantId,
+                role: "assistant",
+                content: payload.text!,
+                createdAt: Date.now(),
+              });
+            }
+            const next: AiThread = {
+              ...existing,
+              messages: msgs,
+              updatedAt: Date.now(),
+              title: payload.title?.trim() || existing.title,
+            };
+            return [next, ...prev.filter((row) => row.id !== existing.id)];
+          });
+        }
+        if (payload.phase === "done") {
+          remoteAssistantIdRef.current = null;
+          void getAiConversation(convId)
+            .then((row) => {
+              const mapped = fromApi(row);
+              setThreads((prev) => [
+                mapped,
+                ...prev.filter((r) => r.id !== mapped.id),
+              ]);
+            })
+            .catch(() => undefined);
+        }
+      });
+    } catch {
+      /* Reverb optional in lab */
+    }
+
+    return () => {
+      try {
+        echo?.leave(channelName);
+        echo?.disconnect();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [allowed, activeId]);
 
   useEffect(() => {
     if (!allowed) return;
@@ -366,6 +458,7 @@ export function AiAssistPanel() {
         },
         {
           onMeta: (meta) => {
+            if (meta.stream_id) localStreamIdRef.current = meta.stream_id;
             if (meta.title) {
               setThreads((prev) =>
                 prev.map((row) =>
@@ -435,6 +528,7 @@ export function AiAssistPanel() {
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.aiRunFail);
     } finally {
+      localStreamIdRef.current = null;
       setPending(false);
     }
   }

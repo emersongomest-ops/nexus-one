@@ -4,8 +4,9 @@ Canal alvo (ADR-NX-006 / Reverb):
 
 `tenant.{tenantId}.conversation.{conversationId}` — stream / status da resposta IA.
 
-## Estado (2026-08-01)
+## Estado (2026-08-02)
 
-- **HTTP SSE** em produção lab: `POST /api/v1/ai/completions/stream` (eventos `meta|token|done|error`).
-- O evento `meta` inclui `room` com o nome canônico acima para clientes futuros.
-- **Fan-out Reverb** (broadcast multi-aba / multi-device) ainda **GAP** — não publicar no canal ainda.
+- **HTTP SSE** (cliente iniciador): `POST /api/v1/ai/completions/stream` (`meta|token|done|error` + `stream_id` / `room`).
+- **Fan-out Reverb** (ADR-NX-027): AIG → Core `POST /api/v1/internal/ai/conversation-stream` → evento `conversation.ai` na PresenceChannel.
+- Lab: exige `CORE_BROADCAST_URL` + `NEXUS_INTERNAL_TOKEN` no ai-gateway; sem isso = no-op.
+- Residual: batch de tokens sob carga OpenRouter; ownership fina da conversation no channel auth.
