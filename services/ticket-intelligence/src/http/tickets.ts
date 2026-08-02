@@ -1,13 +1,17 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { CreateTicketAction } from '../application/createTicket.js';
+import type { EvaluateFirstResponseSlaAction } from '../application/evaluateFirstResponseSla.js';
+import type { GetTicketDashboardAction } from '../application/getTicketDashboard.js';
 import type { MarkTicketSlaBreachedAction } from '../application/markSlaBreached.js';
+import type { ReplyToTicketAction } from '../application/replyToTicket.js';
 import type { UpdateTicketStatusAction } from '../application/updateTicketStatus.js';
+import { classifySlaPhase } from '../domain/slaClock.js';
 import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketMessage, TicketRow } from '../db/types.js';
 import { DomainError } from '../domain/errors.js';
 
-function serializeTicket(ticket: TicketRow) {
+function serializeTicket(ticket: TicketRow, atRiskMs: number) {
   return {
     id: ticket.id,
     number: `#${ticket.id.slice(-8).toUpperCase()}`,
@@ -21,6 +25,8 @@ function serializeTicket(ticket: TicketRow) {
     created_by: ticket.created_by,
     sla_due_at: ticket.sla_due_at,
     sla_breached_at: ticket.sla_breached_at,
+    first_response_at: ticket.first_response_at,
+    sla_phase: classifySlaPhase(ticket, Date.now(), atRiskMs),
     created_at: ticket.created_at,
     updated_at: ticket.updated_at,
   };
@@ -71,13 +77,26 @@ export type TicketRoutesDeps = {
   createTicket: CreateTicketAction;
   markSlaBreached: MarkTicketSlaBreachedAction;
   updateStatus: UpdateTicketStatusAction;
+  replyToTicket: ReplyToTicketAction;
+  evaluateSla: EvaluateFirstResponseSlaAction;
+  dashboard: GetTicketDashboardAction;
+  atRiskMs: number;
 };
 
 export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDeps): void {
+  const ser = (t: TicketRow) => serializeTicket(t, deps.atRiskMs);
+
+  app.get('/api/v1/tickets/dashboard', async (request, reply) => {
+    const principal = request.principal!;
+    const dash = await deps.dashboard.execute(principal.tenantId, request.correlationId);
+    return reply.send(dash);
+  });
+
   app.get('/api/v1/tickets', async (request, reply) => {
     const principal = request.principal!;
+    await deps.evaluateSla.execute(principal.tenantId, request.correlationId);
     const rows = await deps.tickets.listByTenant(principal.tenantId, 100);
-    return reply.send({ data: rows.map(serializeTicket) });
+    return reply.send({ data: rows.map(ser) });
   });
 
   app.post('/api/v1/tickets', async (request, reply) => {
@@ -101,12 +120,13 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       parsed.data.assignee_user_id,
     );
 
-    return reply.status(201).send(serializeTicket(ticket));
+    return reply.status(201).send(ser(ticket));
   });
 
   app.get('/api/v1/tickets/:ticketId', async (request, reply) => {
     const principal = request.principal!;
     const { ticketId } = request.params as { ticketId: string };
+    await deps.evaluateSla.execute(principal.tenantId, request.correlationId);
     const ticket = await deps.tickets.findForTenant(principal.tenantId, ticketId);
     if (!ticket) {
       return reply.status(404).send({
@@ -116,7 +136,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     }
     const messages = await deps.tickets.listMessages(principal.tenantId, ticketId);
     return reply.send({
-      ticket: serializeTicket(ticket),
+      ticket: ser(ticket),
       messages: messages.map(serializeMessage),
     });
   });
@@ -139,7 +159,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
         priority: parsed.data.priority,
         assigneeUserId: parsed.data.assignee_user_id,
       });
-      return reply.send(serializeTicket(ticket));
+      return reply.send(ser(ticket));
     } catch (err) {
       if (err instanceof DomainError) {
         return reply.status(err.statusCode).send({
@@ -164,7 +184,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     }
 
     try {
-      const message = await deps.tickets.addMessage({
+      const { message } = await deps.replyToTicket.execute({
         tenantId: principal.tenantId,
         ticketId,
         authorId: principal.userId,
@@ -193,7 +213,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
         ticketId,
         request.correlationId,
       );
-      return reply.send(serializeTicket(ticket));
+      return reply.send(ser(ticket));
     } catch (err) {
       if (err instanceof DomainError) {
         return reply.status(err.statusCode).send({

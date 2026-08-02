@@ -12,6 +12,9 @@ Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID e
 | RN-CX-002 | Lead score versionado | CX |
 | RN-TI-001 | SLA breach → evento + workflow | TI |
 | RN-TI-002 | Sugestão resposta com citations | TI |
+| RN-TI-003 | SLA = 1ª resposta (agente ≠ criador); overdue auto-breach | TI |
+| RN-TI-004 | Dashboard tickets: open / awaiting / at_risk / breached | TI |
+
 | RN-KI-001 | Só aprovado/não expirado no índice | KI |
 | RN-KI-002 | Retriever respeita permissão+classificação | KI |
 | RN-WF-001 | Ações workflow idempotentes/compensáveis | WF |

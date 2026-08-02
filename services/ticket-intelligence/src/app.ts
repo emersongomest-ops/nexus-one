@@ -1,7 +1,10 @@
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { Logger } from 'pino';
 import { CreateTicketAction } from './application/createTicket.js';
+import { EvaluateFirstResponseSlaAction } from './application/evaluateFirstResponseSla.js';
+import { GetTicketDashboardAction } from './application/getTicketDashboard.js';
 import { MarkTicketSlaBreachedAction } from './application/markSlaBreached.js';
+import { ReplyToTicketAction } from './application/replyToTicket.js';
 import { UpdateTicketStatusAction } from './application/updateTicketStatus.js';
 import type { AppConfig } from './config.js';
 import { openTicketStore } from './db/openStore.js';
@@ -43,9 +46,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       internalToken: config.internalToken,
     });
   const events = new DomainEvents(options.logger, metrics, notifyCore);
-  const createTicket = new CreateTicketAction(tickets, metrics);
+  const createTicket = new CreateTicketAction(
+    tickets,
+    metrics,
+    config.slaFirstResponseHours,
+  );
   const markSlaBreached = new MarkTicketSlaBreachedAction(tickets, events);
   const updateStatus = new UpdateTicketStatusAction(tickets);
+  const replyToTicket = new ReplyToTicketAction(tickets);
+  const evaluateSla = new EvaluateFirstResponseSlaAction(tickets, events);
+  const atRiskMs = config.slaAtRiskMinutes * 60 * 1000;
+  const dashboard = new GetTicketDashboardAction(tickets, evaluateSla, atRiskMs);
 
   const app = Fastify({
     loggerInstance: options.logger,
@@ -113,6 +124,10 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     createTicket,
     markSlaBreached,
     updateStatus,
+    replyToTicket,
+    evaluateSla,
+    dashboard,
+    atRiskMs,
   });
 
   app.addHook('onClose', async () => {

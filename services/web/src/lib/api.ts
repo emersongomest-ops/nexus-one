@@ -390,6 +390,16 @@ export type TicketRow = {
   updated_at?: string;
   sla_due_at?: string | null;
   sla_breached_at?: string | null;
+  first_response_at?: string | null;
+  sla_phase?: 'met' | 'ok' | 'at_risk' | 'breached' | 'awaiting' | string;
+};
+
+export type TicketDashboard = {
+  open: number;
+  awaiting_first_response: number;
+  at_risk: number;
+  breached: number;
+  closed: number;
 };
 
 export type TicketMessage = {
@@ -649,6 +659,24 @@ export async function fetchTickets(): Promise<TicketRow[]> {
     throw new ApiError(res.status, body as ApiErrorBody);
   }
   return unwrapList<TicketRow>(body);
+}
+
+export async function fetchTicketDashboard(): Promise<TicketDashboard> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/tickets/dashboard`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TicketDashboard;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    open: Number(body.open ?? 0),
+    awaiting_first_response: Number(body.awaiting_first_response ?? 0),
+    at_risk: Number(body.at_risk ?? 0),
+    breached: Number(body.breached ?? 0),
+    closed: Number(body.closed ?? 0),
+  };
 }
 
 export async function fetchTicketDetail(ticketId: string): Promise<TicketDetail> {

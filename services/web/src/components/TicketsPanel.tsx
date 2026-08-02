@@ -9,6 +9,7 @@ import {
   canUseAiAssist,
   createTicket,
   ensureDemoTicketsForTenant,
+  fetchTicketDashboard,
   fetchTicketDetail,
   fetchTickets,
   markTicketSlaBreach,
@@ -19,6 +20,7 @@ import {
   updateTicketStatus,
   updateTicket,
   type AiCitation,
+  type TicketDashboard,
   type TicketMessage,
   type TicketRow,
   type TicketTheme,
@@ -77,6 +79,7 @@ function exportTicketsCsv(rows: TicketRow[]): void {
 export function TicketsPanel() {
   const { t, locale } = usePrefs();
   const [rows, setRows] = useState<TicketRow[]>([]);
+  const [dash, setDash] = useState<TicketDashboard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [subject, setSubject] = useState("");
@@ -204,19 +207,28 @@ export function TicketsPanel() {
   const reload = useCallback(async () => {
     setLoading(true);
     try {
-      const list = await ensureDemoTicketsForTenant(activeSlug());
+      const [list, dashboard] = await Promise.all([
+        ensureDemoTicketsForTenant(activeSlug()),
+        fetchTicketDashboard().catch(() => null),
+      ]);
       setRows(list);
+      setDash(dashboard);
       setError(null);
     } catch (err) {
       try {
-        const list = await fetchTickets();
+        const [list, dashboard] = await Promise.all([
+          fetchTickets(),
+          fetchTicketDashboard().catch(() => null),
+        ]);
         setRows(list);
+        setDash(dashboard);
         setError(err instanceof ApiError ? err.message : t.ticketsLoadFail);
       } catch (listErr) {
         setError(
           listErr instanceof ApiError ? listErr.message : t.ticketsLoadFail,
         );
         setRows([]);
+        setDash(null);
       }
     } finally {
       setLoading(false);
@@ -474,6 +486,27 @@ export function TicketsPanel() {
         <p className="nx-error" role="alert">
           {error}
         </p>
+      ) : null}
+
+      {dash ? (
+        <div className="nx-tickets-dash" data-testid="tickets-dashboard">
+          <div>
+            <strong>{dash.open}</strong>
+            <span>{t.ticketsDashOpen}</span>
+          </div>
+          <div>
+            <strong>{dash.awaiting_first_response}</strong>
+            <span>{t.ticketsDashAwaiting}</span>
+          </div>
+          <div>
+            <strong>{dash.at_risk}</strong>
+            <span>{t.ticketsDashAtRisk}</span>
+          </div>
+          <div>
+            <strong>{dash.breached}</strong>
+            <span>{t.ticketsDashBreached}</span>
+          </div>
+        </div>
       ) : null}
 
       <div className="nx-panel-toolbar" data-testid="tickets-toolbar">

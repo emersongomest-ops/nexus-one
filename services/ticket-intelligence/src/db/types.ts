@@ -9,6 +9,9 @@ export type TicketTheme =
 
 export type TicketPriority = 'low' | 'normal' | 'high' | 'urgent';
 
+/** Product SLA phase for 1st response (ADR-NX-013). */
+export type SlaPhase = 'met' | 'ok' | 'at_risk' | 'breached' | 'awaiting';
+
 export type TicketRow = {
   id: string;
   tenant_id: string;
@@ -21,6 +24,7 @@ export type TicketRow = {
   assignee_user_id: number | null;
   sla_due_at: string | null;
   sla_breached_at: string | null;
+  first_response_at: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -32,4 +36,12 @@ export type TicketMessage = {
   author_id: number;
   body: string;
   created_at: string;
+};
+
+export type TicketDashboard = {
+  open: number;
+  awaiting_first_response: number;
+  at_risk: number;
+  breached: number;
+  closed: number;
 };

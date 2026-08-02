@@ -8,6 +8,10 @@ export type AppConfig = {
   coreBroadcastUrl: string | null;
   internalToken: string | null;
   logLevel: string;
+  /** Hours until first-response SLA due (ADR-NX-013). */
+  slaFirstResponseHours: number;
+  /** Minutes before due considered at_risk. */
+  slaAtRiskMinutes: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
@@ -23,5 +27,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     coreBroadcastUrl: env.CORE_BROADCAST_URL?.trim() || null,
     internalToken: env.NEXUS_INTERNAL_TOKEN?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',
+    slaFirstResponseHours: Math.max(1, Number(env.SLA_FIRST_RESPONSE_HOURS ?? 4)),
+    slaAtRiskMinutes: Math.max(1, Number(env.SLA_AT_RISK_MINUTES ?? 60)),
   };
 }

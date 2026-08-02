@@ -172,6 +172,10 @@ export type Messages = {
   accountsContactEmail: string;
   ticketsTitle: string;
   ticketsLede: string;
+  ticketsDashOpen: string;
+  ticketsDashAwaiting: string;
+  ticketsDashAtRisk: string;
+  ticketsDashBreached: string;
   ticketsScopeNote: string;
   ticketsEmpty: string;
   ticketsLoadFail: string;
@@ -620,6 +624,10 @@ const ptBR: Messages = {
   ticketsColActions: "Ações",
   ticketsOpen: "Abrir",
   ticketsExport: "Exportar CSV",
+  ticketsDashOpen: "Abertos",
+  ticketsDashAwaiting: "Aguardando 1ª resposta",
+  ticketsDashAtRisk: "Em risco",
+  ticketsDashBreached: "SLA estourado",
   ticketsDetailHint: "Selecione um ticket na lista para ver descrição e responder.",
   ticketsProperties: "Propriedades",
   ticketsConversation: "Conversa",
@@ -1058,6 +1066,10 @@ const en: Messages = {
   ticketsColActions: "Actions",
   ticketsOpen: "Open",
   ticketsExport: "Export CSV",
+  ticketsDashOpen: "Open",
+  ticketsDashAwaiting: "Awaiting 1st response",
+  ticketsDashAtRisk: "At risk",
+  ticketsDashBreached: "SLA breached",
   ticketsDetailHint: "Select a ticket in the list to view description and reply.",
   ticketsProperties: "Properties",
   ticketsConversation: "Conversation",
@@ -1495,6 +1507,10 @@ const es: Messages = {
   ticketsColActions: "Acciones",
   ticketsOpen: "Abrir",
   ticketsExport: "Exportar CSV",
+  ticketsDashOpen: "Abiertos",
+  ticketsDashAwaiting: "Esperando 1ª respuesta",
+  ticketsDashAtRisk: "En riesgo",
+  ticketsDashBreached: "SLA incumplido",
   ticketsDetailHint: "Selecciona un ticket de la lista para ver descripción y responder.",
   ticketsProperties: "Propiedades",
   ticketsConversation: "Conversación",

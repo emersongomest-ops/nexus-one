@@ -16,3 +16,5 @@ Microsserviço. Além de “chamado”: inteligência operacional.
 
 - RN-TI-001: SLA breach gera evento + workflow obrigatório
 - RN-TI-002: Sugestão de resposta exige citation IDs da KB
+- RN-TI-003: Relógio = 1ª resposta (autor ≠ criador); overdue → auto-breach (ADR-NX-013)
+- RN-TI-004: Dashboard com contagens open / awaiting / at_risk / breached

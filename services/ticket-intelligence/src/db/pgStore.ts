@@ -22,6 +22,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   assignee_user_id INTEGER,
   sla_due_at TIMESTAMPTZ,
   sla_breached_at TIMESTAMPTZ,
+  first_response_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
 );
@@ -43,6 +44,7 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT 'general';
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal';
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS assignee_user_id INTEGER;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS first_response_at TIMESTAMPTZ;
 `;
 
 export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
@@ -65,17 +67,18 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         assignee_user_id: input.assigneeUserId,
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
+        first_response_at: null,
         created_at: now,
         updated_at: now,
       };
       await sql`
         INSERT INTO tickets
           (id, tenant_id, created_by, subject, description, theme, status, priority, assignee_user_id,
-           sla_due_at, sla_breached_at, created_at, updated_at)
+           sla_due_at, sla_breached_at, first_response_at, created_at, updated_at)
         VALUES
           (${row.id}, ${row.tenant_id}, ${row.created_by}, ${row.subject}, ${row.description}, ${row.theme},
            ${row.status}, ${row.priority}, ${row.assignee_user_id},
-           ${row.sla_due_at}, ${row.sla_breached_at}, ${row.created_at}, ${row.updated_at})
+           ${row.sla_due_at}, ${row.sla_breached_at}, ${row.first_response_at}, ${row.created_at}, ${row.updated_at})
       `;
       return row;
     },
@@ -108,6 +111,12 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
           fields.slaBreachedAt !== undefined
             ? fields.slaBreachedAt
             : current.sla_breached_at,
+        first_response_at:
+          fields.firstResponseAt !== undefined
+            ? fields.firstResponseAt
+            : current.first_response_at,
+        sla_due_at:
+          fields.slaDueAt !== undefined ? fields.slaDueAt : current.sla_due_at,
         priority: fields.priority ?? current.priority,
         assignee_user_id:
           fields.assigneeUserId !== undefined
@@ -119,6 +128,8 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         UPDATE tickets
         SET status = ${next.status},
             sla_breached_at = ${next.sla_breached_at},
+            first_response_at = ${next.first_response_at},
+            sla_due_at = ${next.sla_due_at},
             priority = ${next.priority},
             assignee_user_id = ${next.assignee_user_id},
             updated_at = ${next.updated_at}
@@ -160,6 +171,18 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
       `;
       return row;
     },
+    async listOverdueFirstResponse(tenantId, nowIso) {
+      const rows = await sql<TicketRow[]>`
+        SELECT * FROM tickets
+        WHERE tenant_id = ${tenantId}
+          AND status = 'open'
+          AND first_response_at IS NULL
+          AND sla_due_at IS NOT NULL
+          AND sla_due_at < ${nowIso}
+        ORDER BY sla_due_at ASC
+      `;
+      return rows.map(normalizeTicket);
+    },
     async close() {
       await sql.end({ timeout: 5 });
     },
@@ -179,6 +202,9 @@ function normalizeTicket(row: TicketRow): TicketRow {
     sla_due_at: row.sla_due_at ? new Date(row.sla_due_at).toISOString() : null,
     sla_breached_at: row.sla_breached_at
       ? new Date(row.sla_breached_at).toISOString()
+      : null,
+    first_response_at: row.first_response_at
+      ? new Date(row.first_response_at).toISOString()
       : null,
     created_at: new Date(row.created_at).toISOString(),
     updated_at: new Date(row.updated_at).toISOString(),

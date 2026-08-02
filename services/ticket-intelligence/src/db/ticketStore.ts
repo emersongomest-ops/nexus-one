@@ -29,6 +29,8 @@ export type TicketStore = {
     fields: {
       status?: TicketStatus;
       slaBreachedAt?: string | null;
+      firstResponseAt?: string | null;
+      slaDueAt?: string | null;
       priority?: TicketPriority;
       assigneeUserId?: number | null;
     },
@@ -40,5 +42,7 @@ export type TicketStore = {
     authorId: number;
     body: string;
   }): Promise<TicketMessage>;
+  /** Open tickets past first-response due without response (RN-TI-003). */
+  listOverdueFirstResponse(tenantId: string, nowIso: string): Promise<TicketRow[]>;
   close(): Promise<void>;
 };

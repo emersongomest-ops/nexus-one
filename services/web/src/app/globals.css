@@ -2453,6 +2453,38 @@ a {
   line-height: 1.4;
 }
 
+.nx-tickets-dash {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.55rem;
+  margin: 0.75rem 0 0.25rem;
+}
+
+.nx-tickets-dash > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-surface) 88%, transparent);
+}
+
+.nx-tickets-dash strong {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nx-tickets-dash span {
+  font-size: 0.72rem;
+  color: var(--nx-mute);
+}
+
+@media (max-width: 720px) {
+  .nx-tickets-dash {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .nx-panel-toolbar {
   display: flex;
   flex-wrap: wrap;

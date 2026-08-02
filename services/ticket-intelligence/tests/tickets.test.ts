@@ -316,4 +316,107 @@ describe('ticket-intelligence API', () => {
     });
     expect(other.statusCode).toBe(404);
   });
+
+  it('agent reply stamps first_response_at (RN-TI-003)', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders({ 'x-user-id': '7' }),
+      payload: { subject: 'Need help' },
+    });
+    const id = created.json().id as string;
+
+    const creatorReply = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/replies`,
+      headers: authHeaders({ 'x-user-id': '7' }),
+      payload: { body: 'Mais detalhes do cliente.' },
+    });
+    expect(creatorReply.statusCode).toBe(201);
+
+    const afterCreator = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+    });
+    expect(afterCreator.json().ticket.first_response_at).toBeNull();
+
+    const agentReply = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/replies`,
+      headers: authHeaders({ 'x-user-id': '9' }),
+      payload: { body: 'Olá, já estou verificando.' },
+    });
+    expect(agentReply.statusCode).toBe(201);
+
+    const afterAgent = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+    });
+    expect(afterAgent.json().ticket.first_response_at).toBeTruthy();
+    expect(afterAgent.json().ticket.sla_phase).toBe('met');
+  });
+
+  it('overdue without first response auto-breaches on list (RN-TI-003)', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Late SLA' },
+    });
+    const id = created.json().id as string;
+    const past = new Date(Date.now() - 60_000).toISOString();
+    await app.tickets.updateFields(id, { slaDueAt: past });
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/v1/tickets',
+      headers: authHeaders({ 'x-correlation-id': 'corr-auto-sla' }),
+    });
+    expect(listed.statusCode).toBe(200);
+    const row = listed.json().data.find((t: { id: string }) => t.id === id);
+    expect(row).toMatchObject({ status: 'sla_breached' });
+    expect(row.sla_breached_at).toBeTruthy();
+
+    const metrics = await app.inject({ method: 'GET', url: '/metrics' });
+    expect(metrics.json().ticket_sla_breached_total).toBeGreaterThanOrEqual(1);
+  });
+
+  it('dashboard returns SLA counts (RN-TI-004)', async () => {
+    app = await makeApp();
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Open A' },
+    });
+    const late = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Open late' },
+    });
+    await app.tickets.updateFields(late.json().id as string, {
+      slaDueAt: new Date(Date.now() - 120_000).toISOString(),
+    });
+
+    const dash = await app.inject({
+      method: 'GET',
+      url: '/api/v1/tickets/dashboard',
+      headers: authHeaders(),
+    });
+    expect(dash.statusCode).toBe(200);
+    expect(dash.json()).toMatchObject({
+      open: expect.any(Number),
+      awaiting_first_response: expect.any(Number),
+      at_risk: expect.any(Number),
+      breached: expect.any(Number),
+      closed: expect.any(Number),
+    });
+    expect(dash.json().breached).toBeGreaterThanOrEqual(1);
+    expect(dash.json().open + dash.json().breached).toBeGreaterThanOrEqual(2);
+  });
 });

@@ -13,8 +13,10 @@
 |--------|------|-------|
 | GET | `/health` `/up` | RNF-NX-005 |
 | GET | `/metrics` | contadores in-process |
-| GET | `/api/v1/tickets` | lista do tenant (`X-Tenant-Id`) |
-| POST | `/api/v1/tickets` | body `{ subject }` |
+| GET | `/api/v1/tickets` | lista do tenant (`X-Tenant-Id`); evaluate 1ª resposta |
+| GET | `/api/v1/tickets/dashboard` | contagens open / awaiting / at_risk / breached |
+| POST | `/api/v1/tickets` | body `{ subject }` — `sla_due_at` = prazo 1ª resposta |
+| POST | `/api/v1/tickets/:id/replies` | 1ª reply agente (`author ≠ creator`) → `first_response_at` |
 | POST | `/api/v1/tickets/:id/sla-breach` | RN-TI-001 evento `ticket.sla_breached` |
 
 Headers: `Authorization: Bearer …`, `X-Tenant-Id`, `X-User-Id` (dev), `X-Correlation-Id`.

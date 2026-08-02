@@ -4,7 +4,8 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-012** plan seats + include.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-013** first-response SLA + dashboard (C1).
+
 
 ---
 
@@ -20,7 +21,8 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | `knowledgeOffice.ts` | **mitigado** 2026-08-01; OCR residual |
 | D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
 | D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012 | **mitigado** 2026-08-02 — seats+include; sync HTTP Core↔Billing residual |
-| D-ROAD-C | SLA 1ª resposta + breach, equipe/área, kanban/GMUD, dashboard tickets | brief produto | Epic C |
+| D-ROAD-C | SLA 1ª resposta + dashboard (C1); residual: equipe/área, kanban/GMUD | ADR-NX-013 | **parcial** 2026-08-02 — C2/C3 |
+
 | D-ROAD-D | Avatar dropdown, perfil, tema misto real, menu enxuto, KI UI, cotações | DESIGN_SYSTEM | Epic D |
 | D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001 | Epic E |
 | D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | infra/observability | P2 — link/embed ou docs ops |
