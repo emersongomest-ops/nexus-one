@@ -15,6 +15,8 @@ export type TicketStore = {
     theme: TicketTheme;
     priority: TicketPriority;
     assigneeUserId: number | null;
+    team: string | null;
+    area: string | null;
     slaDueAt: string;
   }): Promise<TicketRow>;
   listByTenant(tenantId: string, limit?: number): Promise<TicketRow[]>;
@@ -33,6 +35,8 @@ export type TicketStore = {
       slaDueAt?: string | null;
       priority?: TicketPriority;
       assigneeUserId?: number | null;
+      team?: string | null;
+      area?: string | null;
     },
   ): Promise<TicketRow>;
   listMessages(tenantId: string, ticketId: string): Promise<TicketMessage[]>;

@@ -447,4 +447,30 @@ describe('ticket-intelligence API', () => {
     });
     expect(dash.json().gmud).toBeGreaterThanOrEqual(1);
   });
+
+  it('create and patch team/area (RN-TI-006)', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: {
+        subject: 'Billing dispute',
+        team: 'support',
+        area: 'n1',
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json()).toMatchObject({ team: 'support', area: 'n1' });
+    const id = created.json().id as string;
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+      payload: { team: 'ops', area: 'n2' },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json()).toMatchObject({ team: 'ops', area: 'n2' });
+  });
 });

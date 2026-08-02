@@ -2,7 +2,13 @@ import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketPriority, TicketRow, TicketStatus } from '../db/types.js';
 import { ticketNotFoundError } from '../domain/errors.js';
 
-/** Patch ticket status / priority / assignee. */
+function normalizeLabel(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const trimmed = value.trim().slice(0, 64);
+  return trimmed === '' ? null : trimmed;
+}
+
+/** Patch ticket status / priority / assignee / team / area. */
 export class UpdateTicketStatusAction {
   constructor(private readonly tickets: TicketStore) {}
 
@@ -13,6 +19,8 @@ export class UpdateTicketStatusAction {
       status?: TicketStatus;
       priority?: TicketPriority;
       assigneeUserId?: number | null;
+      team?: string | null;
+      area?: string | null;
     },
   ): Promise<TicketRow> {
     const ticket = await this.tickets.findForTenant(tenantId, ticketId);
@@ -25,6 +33,8 @@ export class UpdateTicketStatusAction {
       slaBreachedAt?: string | null;
       priority?: TicketPriority;
       assigneeUserId?: number | null;
+      team?: string | null;
+      area?: string | null;
     } = {};
 
     if (patch.status !== undefined && patch.status !== ticket.status) {
@@ -43,11 +53,19 @@ export class UpdateTicketStatusAction {
     if (patch.assigneeUserId !== undefined) {
       fields.assigneeUserId = patch.assigneeUserId;
     }
+    if (patch.team !== undefined) {
+      fields.team = normalizeLabel(patch.team);
+    }
+    if (patch.area !== undefined) {
+      fields.area = normalizeLabel(patch.area);
+    }
 
     if (
       fields.status === undefined &&
       fields.priority === undefined &&
-      fields.assigneeUserId === undefined
+      fields.assigneeUserId === undefined &&
+      fields.team === undefined &&
+      fields.area === undefined
     ) {
       return ticket;
     }

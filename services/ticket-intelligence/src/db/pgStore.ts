@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   sla_due_at TIMESTAMPTZ,
   sla_breached_at TIMESTAMPTZ,
   first_response_at TIMESTAMPTZ,
+  team TEXT,
+  area TEXT,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
 );
@@ -45,6 +47,8 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS theme TEXT NOT NULL DEFAULT 'genera
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal';
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS assignee_user_id INTEGER;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS first_response_at TIMESTAMPTZ;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS team TEXT;
+ALTER TABLE tickets ADD COLUMN IF NOT EXISTS area TEXT;
 `;
 
 export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
@@ -65,6 +69,8 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
         status: 'open',
         priority: input.priority,
         assignee_user_id: input.assigneeUserId,
+        team: input.team,
+        area: input.area,
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
         first_response_at: null,
@@ -74,11 +80,11 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
       await sql`
         INSERT INTO tickets
           (id, tenant_id, created_by, subject, description, theme, status, priority, assignee_user_id,
-           sla_due_at, sla_breached_at, first_response_at, created_at, updated_at)
+           team, area, sla_due_at, sla_breached_at, first_response_at, created_at, updated_at)
         VALUES
           (${row.id}, ${row.tenant_id}, ${row.created_by}, ${row.subject}, ${row.description}, ${row.theme},
            ${row.status}, ${row.priority}, ${row.assignee_user_id},
-           ${row.sla_due_at}, ${row.sla_breached_at}, ${row.first_response_at}, ${row.created_at}, ${row.updated_at})
+           ${row.team}, ${row.area}, ${row.sla_due_at}, ${row.sla_breached_at}, ${row.first_response_at}, ${row.created_at}, ${row.updated_at})
       `;
       return row;
     },
@@ -122,6 +128,8 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
           fields.assigneeUserId !== undefined
             ? fields.assigneeUserId
             : current.assignee_user_id,
+        team: fields.team !== undefined ? fields.team : current.team,
+        area: fields.area !== undefined ? fields.area : current.area,
         updated_at: updatedAt,
       };
       await sql`
@@ -132,6 +140,8 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
             sla_due_at = ${next.sla_due_at},
             priority = ${next.priority},
             assignee_user_id = ${next.assignee_user_id},
+            team = ${next.team},
+            area = ${next.area},
             updated_at = ${next.updated_at}
         WHERE id = ${ticketId}
       `;
@@ -206,6 +216,8 @@ function normalizeTicket(row: TicketRow): TicketRow {
     first_response_at: row.first_response_at
       ? new Date(row.first_response_at).toISOString()
       : null,
+    team: row.team ?? null,
+    area: row.area ?? null,
     created_at: new Date(row.created_at).toISOString(),
     updated_at: new Date(row.updated_at).toISOString(),
   };

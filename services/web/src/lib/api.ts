@@ -392,6 +392,8 @@ export type TicketRow = {
   sla_breached_at?: string | null;
   first_response_at?: string | null;
   sla_phase?: 'met' | 'ok' | 'at_risk' | 'breached' | 'awaiting' | string;
+  team?: string | null;
+  area?: string | null;
 };
 
 export type TicketDashboard = {
@@ -700,6 +702,8 @@ export async function createTicket(input: {
   subject: string;
   description?: string;
   theme?: TicketTheme;
+  team?: string | null;
+  area?: string | null;
 }): Promise<TicketRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/tickets`, {
@@ -712,6 +716,8 @@ export async function createTicket(input: {
       subject: input.subject,
       description: input.description ?? '',
       theme: input.theme ?? 'general',
+      team: input.team ?? null,
+      area: input.area ?? null,
     }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & TicketRow;
@@ -756,7 +762,7 @@ export async function markTicketSlaBreach(ticketId: string): Promise<TicketRow> 
 
 export async function updateTicketStatus(
   ticketId: string,
-  status: 'open' | 'sla_breached' | 'closed',
+  status: 'open' | 'gmud' | 'sla_breached' | 'closed',
 ): Promise<TicketRow> {
   return updateTicket(ticketId, { status });
 }
@@ -764,9 +770,11 @@ export async function updateTicketStatus(
 export async function updateTicket(
   ticketId: string,
   patch: {
-    status?: 'open' | 'sla_breached' | 'closed';
+    status?: 'open' | 'gmud' | 'sla_breached' | 'closed';
     priority?: 'low' | 'normal' | 'high' | 'urgent';
     assignee_user_id?: number | null;
+    team?: string | null;
+    area?: string | null;
   },
 ): Promise<TicketRow> {
   const { token, tenantId } = await authTenant();

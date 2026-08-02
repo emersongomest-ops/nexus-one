@@ -213,6 +213,10 @@ export type Messages = {
   ticketsPriority: string;
   ticketsAssignee: string;
   ticketsAssigneePlaceholder: string;
+  ticketsTeam: string;
+  ticketsArea: string;
+  ticketsTeamPlaceholder: string;
+  ticketsAreaPlaceholder: string;
   priorityLow: string;
   priorityNormal: string;
   priorityHigh: string;
@@ -642,6 +646,10 @@ const ptBR: Messages = {
   ticketsPriority: "Prioridade",
   ticketsAssignee: "Responsável (user id)",
   ticketsAssigneePlaceholder: "ex.: 1",
+  ticketsTeam: "Equipe",
+  ticketsArea: "Área",
+  ticketsTeamPlaceholder: "ex.: support",
+  ticketsAreaPlaceholder: "ex.: n1",
   priorityLow: "Baixa",
   priorityNormal: "Normal",
   priorityHigh: "Alta",
@@ -1088,6 +1096,10 @@ const en: Messages = {
   ticketsPriority: "Priority",
   ticketsAssignee: "Assignee (user id)",
   ticketsAssigneePlaceholder: "e.g. 1",
+  ticketsTeam: "Team",
+  ticketsArea: "Area",
+  ticketsTeamPlaceholder: "e.g. support",
+  ticketsAreaPlaceholder: "e.g. n1",
   priorityLow: "Low",
   priorityNormal: "Normal",
   priorityHigh: "High",
@@ -1533,6 +1545,10 @@ const es: Messages = {
   ticketsPriority: "Prioridad",
   ticketsAssignee: "Responsable (user id)",
   ticketsAssigneePlaceholder: "ej.: 1",
+  ticketsTeam: "Equipo",
+  ticketsArea: "Área",
+  ticketsTeamPlaceholder: "ej.: support",
+  ticketsAreaPlaceholder: "ej.: n1",
   priorityLow: "Baja",
   priorityNormal: "Normal",
   priorityHigh: "Alta",

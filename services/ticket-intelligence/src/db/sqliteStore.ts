@@ -25,6 +25,8 @@ CREATE TABLE IF NOT EXISTS tickets (
   sla_due_at TEXT,
   sla_breached_at TEXT,
   first_response_at TEXT,
+  team TEXT,
+  area TEXT,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
@@ -59,6 +61,12 @@ function migrateColumns(db: Database.Database): void {
   if (!names.has('first_response_at')) {
     db.exec(`ALTER TABLE tickets ADD COLUMN first_response_at TEXT`);
   }
+  if (!names.has('team')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN team TEXT`);
+  }
+  if (!names.has('area')) {
+    db.exec(`ALTER TABLE tickets ADD COLUMN area TEXT`);
+  }
 }
 
 export function openSqliteStore(databasePath: string): TicketStore {
@@ -84,6 +92,8 @@ export function openSqliteStore(databasePath: string): TicketStore {
         status: 'open',
         priority: input.priority,
         assignee_user_id: input.assigneeUserId,
+        team: input.team,
+        area: input.area,
         sla_due_at: input.slaDueAt,
         sla_breached_at: null,
         first_response_at: null,
@@ -93,10 +103,10 @@ export function openSqliteStore(databasePath: string): TicketStore {
       db.prepare(
         `INSERT INTO tickets
           (id, tenant_id, created_by, subject, description, theme, status, priority, assignee_user_id,
-           sla_due_at, sla_breached_at, first_response_at, created_at, updated_at)
+           team, area, sla_due_at, sla_breached_at, first_response_at, created_at, updated_at)
          VALUES
           (@id, @tenant_id, @created_by, @subject, @description, @theme, @status, @priority, @assignee_user_id,
-           @sla_due_at, @sla_breached_at, @first_response_at, @created_at, @updated_at)`,
+           @team, @area, @sla_due_at, @sla_breached_at, @first_response_at, @created_at, @updated_at)`,
       ).run(row);
       return row;
     },
@@ -140,12 +150,14 @@ export function openSqliteStore(databasePath: string): TicketStore {
           fields.assigneeUserId !== undefined
             ? fields.assigneeUserId
             : current.assignee_user_id,
+        team: fields.team !== undefined ? fields.team : current.team,
+        area: fields.area !== undefined ? fields.area : current.area,
         updated_at: updatedAt,
       };
       db.prepare(
         `UPDATE tickets
          SET status = ?, sla_breached_at = ?, first_response_at = ?, sla_due_at = ?,
-             priority = ?, assignee_user_id = ?, updated_at = ?
+             priority = ?, assignee_user_id = ?, team = ?, area = ?, updated_at = ?
          WHERE id = ?`,
       ).run(
         next.status,
@@ -154,6 +166,8 @@ export function openSqliteStore(databasePath: string): TicketStore {
         next.sla_due_at,
         next.priority,
         next.assignee_user_id,
+        next.team,
+        next.area,
         next.updated_at,
         ticketId,
       );
@@ -220,5 +234,7 @@ function normalizeTicket(row: TicketRow): TicketRow {
         ? null
         : Number(row.assignee_user_id),
     first_response_at: row.first_response_at ?? null,
+    team: row.team ?? null,
+    area: row.area ?? null,
   };
 }

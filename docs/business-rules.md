@@ -15,6 +15,8 @@ Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID e
 | RN-TI-003 | SLA = 1ª resposta (agente ≠ criador); overdue auto-breach | TI |
 | RN-TI-004 | Dashboard tickets: open / awaiting / at_risk / breached | TI |
 | RN-TI-005 | Status gmud + board kanban (lista/kanban) | TI |
+| RN-TI-006 | Ticket com team/area filtráveis | TI |
+
 
 
 | RN-KI-001 | Só aprovado/não expirado no índice | KI |

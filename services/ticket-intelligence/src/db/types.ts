@@ -22,6 +22,8 @@ export type TicketRow = {
   status: TicketStatus;
   priority: TicketPriority;
   assignee_user_id: number | null;
+  team: string | null;
+  area: string | null;
   sla_due_at: string | null;
   sla_breached_at: string | null;
   first_response_at: string | null;

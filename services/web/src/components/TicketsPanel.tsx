@@ -86,11 +86,15 @@ export function TicketsPanel() {
   const [subject, setSubject] = useState("");
   const [description, setDescription] = useState("");
   const [theme, setTheme] = useState<TicketTheme>("general");
+  const [team, setTeam] = useState("");
+  const [area, setArea] = useState("");
   const [composeOpen, setComposeOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<
     "all" | (typeof STATUSES)[number]
   >("all");
   const [themeFilter, setThemeFilter] = useState<"all" | TicketTheme>("all");
+  const [teamFilter, setTeamFilter] = useState("");
+  const [areaFilter, setAreaFilter] = useState("");
   const [query, setQuery] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [pending, setPending] = useState(false);
@@ -244,23 +248,29 @@ export function TicketsPanel() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const teamQ = teamFilter.trim().toLowerCase();
+    const areaQ = areaFilter.trim().toLowerCase();
     return rows.filter((row) => {
       if (statusFilter !== "all" && row.status !== statusFilter) return false;
       if (themeFilter !== "all" && (row.theme ?? "general") !== themeFilter) {
         return false;
       }
+      if (teamQ && (row.team ?? "").toLowerCase() !== teamQ) return false;
+      if (areaQ && (row.area ?? "").toLowerCase() !== areaQ) return false;
       if (!q) return true;
       const hay = [
         ticketNumber(row),
         row.subject ?? "",
         row.title ?? "",
         row.description ?? "",
+        row.team ?? "",
+        row.area ?? "",
       ]
         .join(" ")
         .toLowerCase();
       return hay.includes(q);
     });
-  }, [rows, statusFilter, themeFilter, query]);
+  }, [rows, statusFilter, themeFilter, teamFilter, areaFilter, query]);
 
   const openDetail = useCallback(
     async (ticketId: string) => {
@@ -286,6 +296,8 @@ export function TicketsPanel() {
     setSubject("");
     setDescription("");
     setTheme("general");
+    setTeam("");
+    setArea("");
     setComposeOpen(false);
   }
 
@@ -299,6 +311,8 @@ export function TicketsPanel() {
         subject: value,
         description: description.trim(),
         theme,
+        team: team.trim() || null,
+        area: area.trim() || null,
       });
       resetCompose();
       setSelectedId(created.id);
@@ -393,6 +407,22 @@ export function TicketsPanel() {
       const updated = await updateTicket(selectedId, {
         assignee_user_id: assignee,
       });
+      setDetail(updated);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+    } finally {
+      setStatusPending(false);
+    }
+  }
+
+  async function onTeamAreaChange(field: "team" | "area", raw: string) {
+    if (!selectedId || !detail) return;
+    const value = raw.trim() || null;
+    if ((detail[field] ?? null) === value) return;
+    setStatusPending(true);
+    try {
+      const updated = await updateTicket(selectedId, { [field]: value });
       setDetail(updated);
       await reload();
     } catch (err) {
@@ -592,6 +622,26 @@ export function TicketsPanel() {
               ))}
             </select>
           </label>
+          <label>
+            <span>{t.ticketsTeam}</span>
+            <input
+              className="nx-input-plain"
+              value={teamFilter}
+              onChange={(e) => setTeamFilter(e.target.value)}
+              placeholder={t.ticketsTeamPlaceholder}
+              data-testid="tickets-filter-team"
+            />
+          </label>
+          <label>
+            <span>{t.ticketsArea}</span>
+            <input
+              className="nx-input-plain"
+              value={areaFilter}
+              onChange={(e) => setAreaFilter(e.target.value)}
+              placeholder={t.ticketsAreaPlaceholder}
+              data-testid="tickets-filter-area"
+            />
+          </label>
           <label className="nx-filters__search">
             <span>{t.ticketsSearchLabel}</span>
             <input
@@ -648,6 +698,28 @@ export function TicketsPanel() {
                   </option>
                 ))}
               </select>
+            </label>
+            <label>
+              <span>{t.ticketsTeam}</span>
+              <input
+                className="nx-input-plain"
+                value={team}
+                maxLength={64}
+                onChange={(e) => setTeam(e.target.value)}
+                placeholder={t.ticketsTeamPlaceholder}
+                data-testid="ticket-team"
+              />
+            </label>
+            <label>
+              <span>{t.ticketsArea}</span>
+              <input
+                className="nx-input-plain"
+                value={area}
+                maxLength={64}
+                onChange={(e) => setArea(e.target.value)}
+                placeholder={t.ticketsAreaPlaceholder}
+                data-testid="ticket-area"
+              />
             </label>
             <label className="nx-modal-grid__full">
               <span>{t.ticketsDescription}</span>
@@ -726,6 +798,8 @@ export function TicketsPanel() {
                     </span>
                     <span className="nx-ticket-inbox__meta">
                       {themeLabel(String(row.theme ?? "general"))}
+                      {row.team ? ` · ${row.team}` : ""}
+                      {row.area ? ` / ${row.area}` : ""}
                     </span>
                   </button>
                 </li>
@@ -980,6 +1054,32 @@ export function TicketsPanel() {
                     disabled={statusPending}
                     data-testid="ticket-assignee-input"
                     onBlur={(e) => void onAssigneeChange(e.target.value)}
+                  />
+                </label>
+                <label className="nx-ticket-status-field">
+                  <span>{t.ticketsTeam}</span>
+                  <input
+                    className="nx-input"
+                    maxLength={64}
+                    placeholder={t.ticketsTeamPlaceholder}
+                    defaultValue={detail.team ?? ""}
+                    key={`team-${detail.id}-${detail.team ?? "none"}`}
+                    disabled={statusPending}
+                    data-testid="ticket-team-input"
+                    onBlur={(e) => void onTeamAreaChange("team", e.target.value)}
+                  />
+                </label>
+                <label className="nx-ticket-status-field">
+                  <span>{t.ticketsArea}</span>
+                  <input
+                    className="nx-input"
+                    maxLength={64}
+                    placeholder={t.ticketsAreaPlaceholder}
+                    defaultValue={detail.area ?? ""}
+                    key={`area-${detail.id}-${detail.area ?? "none"}`}
+                    disabled={statusPending}
+                    data-testid="ticket-area-input"
+                    onBlur={(e) => void onTeamAreaChange("area", e.target.value)}
                   />
                 </label>
                 <div className="nx-ticket-props__row">

@@ -22,6 +22,8 @@ function serializeTicket(ticket: TicketRow, atRiskMs: number) {
     status: ticket.status,
     priority: ticket.priority,
     assignee_user_id: ticket.assignee_user_id,
+    team: ticket.team,
+    area: ticket.area,
     created_by: ticket.created_by,
     sla_due_at: ticket.sla_due_at,
     sla_breached_at: ticket.sla_breached_at,
@@ -46,12 +48,22 @@ function serializeMessage(msg: TicketMessage) {
 const themeSchema = z.enum(['general', 'billing', 'technical', 'onboarding', 'other']);
 const prioritySchema = z.enum(['low', 'normal', 'high', 'urgent']);
 
+const labelSchema = z
+  .string()
+  .trim()
+  .max(64)
+  .nullable()
+  .optional()
+  .transform((v) => (v === undefined ? undefined : v === null || v === '' ? null : v));
+
 const createBodySchema = z.object({
   subject: z.string().trim().min(1).max(255),
   description: z.string().trim().max(4000).optional().default(''),
   theme: themeSchema.optional().default('general'),
   priority: prioritySchema.optional().default('normal'),
   assignee_user_id: z.number().int().positive().nullable().optional().default(null),
+  team: labelSchema,
+  area: labelSchema,
 });
 
 const replyBodySchema = z.object({
@@ -63,13 +75,20 @@ const patchBodySchema = z
     status: z.enum(['open', 'gmud', 'sla_breached', 'closed']).optional(),
     priority: prioritySchema.optional(),
     assignee_user_id: z.number().int().positive().nullable().optional(),
+    team: labelSchema,
+    area: labelSchema,
   })
   .refine(
     (v) =>
       v.status !== undefined ||
       v.priority !== undefined ||
-      v.assignee_user_id !== undefined,
-    { message: 'At least one of status, priority, assignee_user_id is required.' },
+      v.assignee_user_id !== undefined ||
+      v.team !== undefined ||
+      v.area !== undefined,
+    {
+      message:
+        'At least one of status, priority, assignee_user_id, team, area is required.',
+    },
   );
 
 export type TicketRoutesDeps = {
@@ -118,6 +137,8 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       parsed.data.theme,
       parsed.data.priority,
       parsed.data.assignee_user_id,
+      parsed.data.team ?? null,
+      parsed.data.area ?? null,
     );
 
     return reply.status(201).send(ser(ticket));
@@ -158,6 +179,8 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
         status: parsed.data.status,
         priority: parsed.data.priority,
         assigneeUserId: parsed.data.assignee_user_id,
+        team: parsed.data.team,
+        area: parsed.data.area,
       });
       return reply.send(ser(ticket));
     } catch (err) {
