@@ -21,6 +21,14 @@ Prompt Builder · Prompt Registry · Prompt Versioning · Guardrails · Moderati
 - BFF: `/api/ai/completions/stream`; UI consome via `completeAiStream`.
 - Room hint no `meta.room` + `stream_id`; **fan-out Reverb** via Core bridge (ADR-NX-027) — evento `conversation.ai`.
 
+## Moderation / Tools / Eval (D-AIG-04 · ADR-NX-032)
+
+- Input moderation → `422 MODERATION_BLOCKED` (injection / jailbreak / secrets).
+- Output moderation → refusal localizada se bloquear.
+- Tools allowlisted: `GET /api/v1/ai/tools`; planner determinístico; `tool_calls[]` na resposta.
+- `eval` + `confidence` pós-LLM (hallucination risk, citation coverage, tools, flags).
+- BFF: `/api/ai/tools`; UI mostra meta de confiança na bolha.
+
 ## Citations / Knowledge (ADR-NX-009)
 
 - AIG chama o **agente KI** via `POST {KI_BASE_URL}/api/v1/knowledge/context` (`kiSearch.ts`) — citations + `context_pack`.

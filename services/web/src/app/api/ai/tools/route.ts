@@ -1,0 +1,30 @@
+import { NextRequest, NextResponse } from "next/server";
+import { aiGatewayBase, newCorrelationId } from "@/lib/services";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+/** ADR-NX-032 — proxy allowlisted tool catalog. */
+export async function GET(req: NextRequest) {
+  const base = aiGatewayBase().replace(/\/$/, "");
+  const headers: Record<string, string> = {
+    Accept: "application/json",
+    "X-Correlation-Id":
+      req.headers.get("x-correlation-id") ?? newCorrelationId(),
+  };
+  const auth = req.headers.get("authorization");
+  const tenant = req.headers.get("x-tenant-id");
+  if (auth) headers.Authorization = auth;
+  if (tenant) headers["X-Tenant-Id"] = tenant;
+
+  const res = await fetch(`${base}/api/v1/ai/tools`, {
+    method: "GET",
+    headers,
+    cache: "no-store",
+  });
+  const body = await res.text();
+  return new NextResponse(body, {
+    status: res.status,
+    headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+  });
+}

@@ -18,7 +18,61 @@ import {
   safeFanout,
   type ConversationReverbFanout,
 } from './reverbFanout.js';
+import {
+  moderateInput,
+  moderateOutput,
+  refusalAnswer,
+} from './moderation.js';
+import { executeToolPlan, listTools, planTools } from './tools.js';
+import { buildEvalReport, type EvalReport } from './evalGate.js';
 import { randomUUID } from 'node:crypto';
+
+type CitationRow = { source?: string; title?: string; excerpt?: string };
+
+function runPostLlmGate(input: {
+  answer: string;
+  provider: string;
+  promptId: string;
+  prompt: string;
+  locale: 'pt-BR' | 'en' | 'es';
+  citations: CitationRow[];
+  moderationInputFlags: string[];
+  moderationInputVerdict: 'pass' | 'flag' | 'block';
+}): {
+  answer: string;
+  tool_calls: ReturnType<typeof executeToolPlan>;
+  eval: EvalReport;
+  confidence: number;
+} {
+  let answer = input.answer;
+  const outMod = moderateOutput(answer);
+  if (outMod.verdict === 'block') {
+    answer = refusalAnswer(input.locale);
+  }
+  const toolCalls = executeToolPlan(
+    planTools({ promptId: input.promptId, prompt: input.prompt }),
+    { citationCount: input.citations.length },
+  );
+  const flags = [
+    ...new Set([...input.moderationInputFlags, ...outMod.flags]),
+  ];
+  const report = buildEvalReport({
+    provider: input.provider,
+    promptId: input.promptId,
+    answer,
+    citations: input.citations,
+    toolCalls,
+    moderationInput: input.moderationInputVerdict,
+    moderationOutput: outMod.verdict,
+    moderationFlags: flags,
+  });
+  return {
+    answer,
+    tool_calls: toolCalls,
+    eval: report,
+    confidence: report.confidence,
+  };
+}
 
 const PROMPT_REGISTRY = [
   {
@@ -382,6 +436,11 @@ export function registerAiRoutes(
     openrouter_configured: Boolean(cfg.openRouterApiKey),
   }));
 
+  /** ADR-NX-032 — allowlisted tool catalog. */
+  app.get('/api/v1/ai/tools', async () => ({
+    data: listTools(),
+  }));
+
   app.get('/api/v1/ai/conversations', async (request, reply) => {
     const who = actor(request);
     if (!who) {
@@ -641,6 +700,16 @@ export function registerAiRoutes(
       });
     }
 
+    const inputMod = moderateInput(parsed.data.prompt);
+    if (inputMod.verdict === 'block') {
+      return reply.status(422).send({
+        message: inputMod.message ?? 'Prompt blocked by moderation.',
+        error: 'MODERATION_BLOCKED',
+        flags: inputMod.flags,
+        correlation_id: request.correlationId,
+      });
+    }
+
     const prepared = await prepareCompletion(
       store,
       searchKnowledge,
@@ -701,10 +770,21 @@ export function registerAiRoutes(
           : stubMultiTurnAware(prompt, replyLocale, historyForLlm.length);
     }
 
+    const gated = runPostLlmGate({
+      answer,
+      provider,
+      promptId: promptMeta.id,
+      prompt,
+      locale: replyLocale,
+      citations,
+      moderationInputFlags: inputMod.flags,
+      moderationInputVerdict: inputMod.verdict,
+    });
+
     const assistantMsg = store.appendMessage({
       conversationId,
       role: 'assistant',
-      content: answer,
+      content: gated.answer,
     });
 
     return {
@@ -714,13 +794,10 @@ export function registerAiRoutes(
       model,
       prompt_id: promptMeta.id,
       prompt_version: promptMeta.version,
-      answer,
-      confidence:
-        provider === 'openrouter'
-          ? 0.7
-          : promptMeta.id === 'nx.tickets.suggest_reply'
-            ? 0.55
-            : 0.42,
+      answer: gated.answer,
+      confidence: gated.confidence,
+      eval: gated.eval,
+      tool_calls: gated.tool_calls,
       citations,
       citations_source: 'knowledge-intelligence',
       locale: replyLocale,
@@ -742,6 +819,16 @@ export function registerAiRoutes(
         message: 'Invalid completion payload.',
         error: 'VALIDATION_ERROR',
         details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+
+    const inputMod = moderateInput(parsed.data.prompt);
+    if (inputMod.verdict === 'block') {
+      return reply.status(422).send({
+        message: inputMod.message ?? 'Prompt blocked by moderation.',
+        error: 'MODERATION_BLOCKED',
+        flags: inputMod.flags,
         correlation_id: request.correlationId,
       });
     }
@@ -848,7 +935,22 @@ export function registerAiRoutes(
           promptMeta.id === 'nx.tickets.suggest_reply'
             ? stubTicketReply(prompt, replyLocale)
             : stubMultiTurnAware(prompt, replyLocale, historyForLlm.length);
-        for (const part of chunkStubAnswer(answer)) {
+      }
+
+      const gated = runPostLlmGate({
+        answer,
+        provider,
+        promptId: promptMeta.id,
+        prompt,
+        locale: replyLocale,
+        citations,
+        moderationInputFlags: inputMod.flags,
+        moderationInputVerdict: inputMod.verdict,
+      });
+
+      // Stub: stream gated text. OpenRouter: tokens already sent; done carries gated answer.
+      if (cfg.aiProvider !== 'openrouter') {
+        for (const part of chunkStubAnswer(gated.answer)) {
           writeSse(reply, 'token', { text: part });
           fan('token', { text: part });
         }
@@ -857,7 +959,7 @@ export function registerAiRoutes(
       const assistantMsg = store.appendMessage({
         conversationId,
         role: 'assistant',
-        content: answer,
+        content: gated.answer,
       });
 
       writeSse(reply, 'done', {
@@ -867,13 +969,10 @@ export function registerAiRoutes(
         model,
         prompt_id: promptMeta.id,
         prompt_version: promptMeta.version,
-        answer,
-        confidence:
-          provider === 'openrouter'
-            ? 0.7
-            : promptMeta.id === 'nx.tickets.suggest_reply'
-              ? 0.55
-              : 0.42,
+        answer: gated.answer,
+        confidence: gated.confidence,
+        eval: gated.eval,
+        tool_calls: gated.tool_calls,
         citations,
         citations_source: 'knowledge-intelligence',
         locale: replyLocale,
@@ -884,7 +983,7 @@ export function registerAiRoutes(
         room,
         stream_id: streamId,
       });
-      fan('done', { answer, title });
+      fan('done', { answer: gated.answer, title });
     } catch (err) {
       if (err instanceof OpenRouterError) {
         writeSse(reply, 'error', {

@@ -35,6 +35,9 @@ type AiMessage = {
   role: AiRole;
   content: string;
   citations?: AiCitation[];
+  confidence?: number;
+  hallucinationRisk?: number;
+  toolsUsed?: number;
   createdAt: number;
 };
 
@@ -509,6 +512,9 @@ export function AiAssistPanel() {
         role: "assistant",
         content: completion.answer,
         citations: completion.citations ?? [],
+        confidence: completion.confidence ?? completion.eval?.confidence,
+        hallucinationRisk: completion.eval?.hallucination_risk,
+        toolsUsed: completion.eval?.tools_used,
         createdAt: Date.now(),
       };
       working = {
@@ -743,6 +749,27 @@ export function AiAssistPanel() {
                     {msg.role === "user" ? t.aiYou : t.aiAssistant}
                   </span>
                   <div className="nx-ai-bubble__body">{msg.content}</div>
+                  {msg.role === "assistant" &&
+                  msg.confidence != null ? (
+                    <p
+                      className="nx-ai-eval"
+                      data-testid={`ai-eval-${msg.id}`}
+                    >
+                      {t.aiEvalMeta
+                        .replace(
+                          "{confidence}",
+                          msg.confidence.toFixed(2),
+                        )
+                        .replace(
+                          "{risk}",
+                          (msg.hallucinationRisk ?? 0).toFixed(2),
+                        )
+                        .replace(
+                          "{tools}",
+                          String(msg.toolsUsed ?? 0),
+                        )}
+                    </p>
+                  ) : null}
                   {msg.role === "assistant" &&
                   msg.citations &&
                   msg.citations.length > 0 ? (

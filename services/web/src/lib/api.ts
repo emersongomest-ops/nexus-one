@@ -508,8 +508,18 @@ export async function exportMyData(): Promise<Record<string, unknown>> {
   return body;
 }
 
-/** ADR-NX-023 — erase/anonymize self. */
-export async function eraseMyAccount(): Promise<void> {
+export type EraseAccountResult = {
+  core_erased: boolean;
+  satellites_complete: boolean;
+  status: 'complete' | 'partial';
+  satellites: Record<string, { status: 'ok' | 'error' | 'skipped'; detail?: string | null }>;
+};
+
+/**
+ * ADR-NX-023 / ADR-NX-029 — erase/anonymize self. Returns the fan-out result so the caller
+ * can tell the user honestly whether every satellite confirmed, instead of assuming success.
+ */
+export async function eraseMyAccount(): Promise<EraseAccountResult> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/privacy/dsar', {
     method: 'POST',
@@ -519,10 +529,16 @@ export async function eraseMyAccount(): Promise<void> {
     },
     body: JSON.stringify({ confirm: true }),
   });
-  const body = (await parseJson(res)) as ApiErrorBody;
+  const body = (await parseJson(res)) as ApiErrorBody & Partial<EraseAccountResult>;
   if (!res.ok) {
     throw new ApiError(res.status, body);
   }
+  return {
+    core_erased: Boolean(body.core_erased),
+    satellites_complete: Boolean(body.satellites_complete),
+    status: body.status === 'complete' ? 'complete' : 'partial',
+    satellites: body.satellites ?? {},
+  };
 }
 
 function unwrapList<T>(body: unknown): T[] {
@@ -884,6 +900,24 @@ export type AiCompletion = {
   citations?: AiCitation[];
   citations_source?: string;
   confidence?: number;
+  eval?: {
+    moderation?: {
+      input?: string;
+      output?: string;
+      flags?: string[];
+    };
+    hallucination_risk?: number;
+    citation_coverage?: number;
+    tools_used?: number;
+    confidence?: number;
+    flags?: string[];
+  };
+  tool_calls?: Array<{
+    id: string;
+    name: string;
+    status: string;
+    result_summary?: string;
+  }>;
   locale?: string;
   title?: string;
 };

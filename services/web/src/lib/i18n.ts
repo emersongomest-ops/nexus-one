@@ -407,6 +407,7 @@ export type Messages = {
   accountDsarErase: string;
   accountDsarEraseConfirm: string;
   accountDsarEraseOk: string;
+  accountDsarErasePartial: string;
   accountDsarEraseFail: string;
   accountAdvanced: string;
   kpiSubscription: string;
@@ -454,6 +455,7 @@ export type Messages = {
   aiAssistant: string;
   aiCitationsShow: string;
   aiCitationsHide: string;
+  aiEvalMeta: string;
   aiSearch: string;
   aiSearchPlaceholder: string;
   aiSearchEmpty: string;
@@ -900,7 +902,10 @@ const ptBR: Messages = {
   accountDsarErase: "Eliminar minha conta",
   accountDsarEraseConfirm:
     "Isso anonimiza seu perfil e suspende memberships. Continuar?",
-  accountDsarEraseOk: "Conta eliminada. Faça login novamente se necessário.",
+  accountDsarEraseOk:
+    "Conta eliminada e confirmada em todos os serviços. Faça login novamente se necessário.",
+  accountDsarErasePartial:
+    "Seus dados no Core foram anonimizados, mas um ou mais serviços não confirmaram a eliminação. A equipe de suporte foi registrada para acompanhar. Faça login novamente se necessário.",
   accountDsarEraseFail: "Falha ao eliminar conta.",
   accountAdvanced: "Avançado",
   kpiSubscription: "Assinatura",
@@ -953,6 +958,7 @@ const ptBR: Messages = {
   aiAssistant: "Assistente",
   aiCitationsShow: "Ver citações",
   aiCitationsHide: "Ocultar citações",
+  aiEvalMeta: "Confiança {confidence} · risco alucinação {risk} · tools {tools}",
   aiSearch: "Buscar conversas",
   aiSearchPlaceholder: "Buscar conversas…",
   aiSearchEmpty: "Nenhuma conversa encontrada.",
@@ -1399,7 +1405,9 @@ const en: Messages = {
   accountDsarErase: "Erase my account",
   accountDsarEraseConfirm:
     "This anonymizes your profile and suspends memberships. Continue?",
-  accountDsarEraseOk: "Account erased. Sign in again if needed.",
+  accountDsarEraseOk: "Account erased and confirmed across every service. Sign in again if needed.",
+  accountDsarErasePartial:
+    "Your Core data was anonymized, but one or more services did not confirm erasure. Support has been notified to follow up. Sign in again if needed.",
   accountDsarEraseFail: "Failed to erase account.",
   accountAdvanced: "Advanced",
   kpiSubscription: "Subscription",
@@ -1451,6 +1459,7 @@ const en: Messages = {
   aiAssistant: "Assistant",
   aiCitationsShow: "Show citations",
   aiCitationsHide: "Hide citations",
+  aiEvalMeta: "Confidence {confidence} · hallucination risk {risk} · tools {tools}",
   aiSearch: "Search chats",
   aiSearchPlaceholder: "Search chats…",
   aiSearchEmpty: "No chats found.",
@@ -1897,7 +1906,10 @@ const es: Messages = {
   accountDsarErase: "Eliminar mi cuenta",
   accountDsarEraseConfirm:
     "Esto anonimiza tu perfil y suspende memberships. ¿Continuar?",
-  accountDsarEraseOk: "Cuenta eliminada. Vuelve a iniciar sesión si hace falta.",
+  accountDsarEraseOk:
+    "Cuenta eliminada y confirmada en todos los servicios. Vuelve a iniciar sesión si hace falta.",
+  accountDsarErasePartial:
+    "Tus datos en Core fueron anonimizados, pero uno o más servicios no confirmaron la eliminación. Soporte fue notificado para dar seguimiento. Vuelve a iniciar sesión si hace falta.",
   accountDsarEraseFail: "Error al eliminar la cuenta.",
   accountAdvanced: "Avanzado",
   kpiSubscription: "Suscripción",
@@ -1950,6 +1962,7 @@ const es: Messages = {
   aiAssistant: "Asistente",
   aiCitationsShow: "Ver citas",
   aiCitationsHide: "Ocultar citas",
+  aiEvalMeta: "Confianza {confidence} · riesgo alucinación {risk} · tools {tools}",
   aiSearch: "Buscar conversaciones",
   aiSearchPlaceholder: "Buscar conversaciones…",
   aiSearchEmpty: "No se encontraron conversaciones.",

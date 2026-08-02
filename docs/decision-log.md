@@ -69,6 +69,7 @@
 | 2026-08-02 | DSAR fan-out | Core→notification+AIG internal erasure; ADR-NX-029 | erase multi-svc parcial |
 | 2026-08-02 | FX live | BFF AwesomeAPI allowlist + fail-open lab; ADR-NX-030 | FX residual mitigado |
 | 2026-08-02 | WF no-code | rule CRUD SE/ENTÃO allowlisted + UI builder; ADR-NX-031 | D-WF-NOCODE mitigado |
+| 2026-08-02 | AIG guardrails | moderation + tools allowlist + eval/hallucination; ADR-NX-032 | D-AIG-04 mitigado |
 
 
 
