@@ -905,4 +905,38 @@ export function registerAiRoutes(
 
     reply.raw.end();
   });
+
+  /** ADR-NX-029 — Core DSAR fan-out (internal token). */
+  app.post('/api/v1/internal/erasure', async (request, reply) => {
+    const expected = cfg.internalToken ?? '';
+    if (!expected) {
+      return reply.status(503).send({
+        message: 'Internal service token not configured.',
+        error: 'INTERNAL_TOKEN_MISSING',
+      });
+    }
+    const provided = String(request.headers['x-nexus-internal-token'] ?? '');
+    if (!provided || provided !== expected) {
+      return reply.status(401).send({
+        message: 'Invalid internal service token.',
+        error: 'UNAUTHORIZED',
+      });
+    }
+    const body = request.body as { user_id?: string | number };
+    const userId = String(body?.user_id ?? '').trim();
+    if (!userId || userId.length > 64) {
+      return reply.status(422).send({
+        message: 'user_id is required.',
+        error: 'VALIDATION_ERROR',
+        correlation_id: request.correlationId,
+      });
+    }
+    const result = store.eraseSubject(userId);
+    return {
+      erased: true,
+      service: 'ai-gateway',
+      user_id: userId,
+      ...result,
+    };
+  });
 }

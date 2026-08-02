@@ -36,6 +36,7 @@ describe('conversation state', () => {
         AI_PROVIDER: 'stub',
         LOG_LEVEL: 'silent',
         DATABASE_PATH: dbPath,
+        NEXUS_INTERNAL_TOKEN: 'lab-erase-token',
       },
       {
         conversationStore: store,
@@ -206,5 +207,39 @@ describe('conversation state', () => {
     expect(res.statusCode).toBe(200);
     expect(res.json().turns_received).toBeGreaterThanOrEqual(3);
     expect(res.json().answer).toMatch(/continuando a conversa/);
+  });
+
+  it('internal erasure deletes owned conversations (ADR-NX-029)', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/conversations',
+      headers: authA,
+      payload: { title: 'to erase' },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+
+    const denied = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      payload: { user_id: '1' },
+    });
+    expect(denied.statusCode).toBe(401);
+
+    const erased = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'lab-erase-token' },
+      payload: { user_id: '1' },
+    });
+    expect(erased.statusCode).toBe(200);
+    expect(erased.json().conversations_deleted).toBeGreaterThanOrEqual(1);
+
+    const get = await app.inject({
+      method: 'GET',
+      url: `/api/v1/ai/conversations/${id}`,
+      headers: authA,
+    });
+    expect(get.statusCode).toBe(404);
   });
 });

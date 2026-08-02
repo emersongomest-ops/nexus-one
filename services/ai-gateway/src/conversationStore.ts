@@ -319,6 +319,14 @@ export class ConversationStore {
     return result.changes > 0;
   }
 
+  /** DSAR erase — delete all conversations owned by user (CASCADE messages). */
+  eraseSubject(userId: string): { conversations_deleted: number } {
+    const result = this.db
+      .prepare(`DELETE FROM conversations WHERE user_id = ?`)
+      .run(userId);
+    return { conversations_deleted: Number(result.changes ?? 0) };
+  }
+
   /** Last N messages in chronological order. O(limit), not O(all). */
   listMessages(conversationId: string, limit = MAX_HISTORY): MessageRow[] {
     return this.db

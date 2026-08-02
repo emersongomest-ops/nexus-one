@@ -8,6 +8,7 @@ use App\Domain\Shared\MembershipStatus;
 use App\Models\PrivacyConsent;
 use App\Models\TenantMembership;
 use App\Models\User;
+use App\Support\Privacy\SatelliteErasureFanout;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,9 @@ use Illuminate\Support\Str;
 
 final class DsarController
 {
+    public function __construct(
+        private readonly SatelliteErasureFanout $satelliteErasure,
+    ) {}
     public function export(Request $request): JsonResponse
     {
         /** @var User $user */
@@ -42,7 +46,7 @@ final class DsarController
             'privacy_consents' => $consents,
             'notes' => [
                 'classification' => 'export includes Interno/Confidencial profile fields; encrypted fields omitted as ciphertext',
-                'satellites' => 'best-effort residual — Core snapshot only (ADR-NX-023)',
+                'satellites' => 'Core snapshot; chat/AI erase via ADR-NX-029 fan-out on erasure',
             ],
         ]);
     }
@@ -59,6 +63,7 @@ final class DsarController
         /** @var User $user */
         $user = $request->user();
         $userId = (int) $user->id;
+        $correlationId = $request->header('X-Correlation-Id');
 
         DB::transaction(function () use ($user, $userId): void {
             TenantMembership::query()
@@ -80,10 +85,16 @@ final class DsarController
             ])->save();
         });
 
+        $satellites = $this->satelliteErasure->fanout(
+            $userId,
+            is_string($correlationId) ? $correlationId : null,
+        );
+
         return response()->json([
             'erased' => true,
             'user_id' => $userId,
             'message' => 'Account anonymized. Re-authenticate is required.',
+            'satellites' => $satellites,
         ]);
     }
 }

@@ -138,4 +138,34 @@ describe('ChatStore + presence + unread', () => {
 
     expect(chat.effectivePresence('99', 'ten-a').status).toBe('unavailable');
   });
+
+  it('eraseSubject removes messages and presence (ADR-NX-029)', () => {
+    chat.insert({
+      tenantId: 'ten-a',
+      fromUserId: '9',
+      toUserId: '8',
+      body: 'pii',
+      outboxId: null,
+    });
+    chat.insert({
+      tenantId: 'ten-a',
+      fromUserId: '7',
+      toUserId: '9',
+      body: 'in',
+      outboxId: null,
+    });
+    chat.heartbeat({
+      userId: '9',
+      tenantId: 'ten-a',
+      activity: true,
+      preferredStatus: 'available',
+    });
+    const result = chat.eraseSubject('9');
+    expect(result.messages_deleted).toBe(2);
+    expect(result.presence_deleted).toBe(1);
+    expect(
+      chat.listThread({ tenantId: 'ten-a', userId: '9', peerUserId: '8' }),
+    ).toHaveLength(0);
+    expect(chat.effectivePresence('9', 'ten-a').status).toBe('unavailable');
+  });
 });

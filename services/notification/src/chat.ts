@@ -356,4 +356,24 @@ export class ChatStore {
       return this.effectivePresence(id);
     });
   }
+
+  /** DSAR erase — drop DMs involving subject + presence rows (ADR-NX-029). */
+  eraseSubject(userId: string): {
+    messages_deleted: number;
+    presence_deleted: number;
+  } {
+    const messages = this.db
+      .prepare(
+        `DELETE FROM chat_messages
+         WHERE from_user_id = ? OR to_user_id = ?`,
+      )
+      .run(userId, userId);
+    const presence = this.db
+      .prepare(`DELETE FROM presence WHERE user_id = ?`)
+      .run(userId);
+    return {
+      messages_deleted: Number(messages.changes ?? 0),
+      presence_deleted: Number(presence.changes ?? 0),
+    };
+  }
 }

@@ -401,6 +401,39 @@ app.get('/api/v1/presence', async (request, reply) => {
   });
 });
 
+/** ADR-NX-029 — Core DSAR fan-out (internal token). */
+app.post('/api/v1/internal/erasure', async (request, reply) => {
+  const expected = process.env.NEXUS_INTERNAL_TOKEN?.trim() ?? '';
+  if (!expected) {
+    return reply.status(503).send({
+      message: 'Internal service token not configured.',
+      error: 'INTERNAL_TOKEN_MISSING',
+    });
+  }
+  const provided = String(request.headers['x-nexus-internal-token'] ?? '');
+  if (!provided || provided !== expected) {
+    return reply.status(401).send({
+      message: 'Invalid internal service token.',
+      error: 'UNAUTHORIZED',
+    });
+  }
+  const body = request.body as { user_id?: string | number };
+  const userId = String(body?.user_id ?? '').trim();
+  if (!userId || userId.length > 64) {
+    return reply.status(422).send({
+      message: 'user_id is required.',
+      error: 'VALIDATION_ERROR',
+    });
+  }
+  const result = chat.eraseSubject(userId);
+  return reply.send({
+    erased: true,
+    service: 'notification',
+    user_id: userId,
+    ...result,
+  });
+});
+
 if (allowTestEndpoints) {
   app.get('/api/v1/notifications/delivered/:outboxId', async (request, reply) => {
     const { outboxId } = request.params as { outboxId: string };

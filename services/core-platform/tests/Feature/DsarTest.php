@@ -46,7 +46,9 @@ final class DsarTest extends TestCase
         $this->withHeader('X-Tenant-Id', $tenant->id)
             ->postJson('/api/v1/me/erasure', ['confirm' => true])
             ->assertOk()
-            ->assertJsonPath('erased', true);
+            ->assertJsonPath('erased', true)
+            ->assertJsonPath('satellites.notification.status', 'skipped')
+            ->assertJsonPath('satellites.ai_gateway.status', 'skipped');
 
         $user->refresh();
         $this->assertSame('Erased User', $user->name);
