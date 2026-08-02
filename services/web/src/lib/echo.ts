@@ -77,3 +77,8 @@ export function conversationChannel(
   return `tenant.${tenantId}.conversation.${conversationId}`;
 }
 
+/** Private inbox room: tenant.{tenantId}.user.{userId} (ADR-NX-028) */
+export function userChatChannel(tenantId: string, userId: string | number): string {
+  return `tenant.${tenantId}.user.${userId}`;
+}
+

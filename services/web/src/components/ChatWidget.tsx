@@ -16,6 +16,9 @@ import {
   type DirectoryPerson,
   type PresenceStatus,
 } from "@/lib/api";
+import { createEchoClient, userChatChannel } from "@/lib/echo";
+import { getAccessToken, getTenantId } from "@/lib/session";
+import type Echo from "laravel-echo";
 
 type Audience = "direct" | "tenant" | "role" | "system";
 type View = "inbox" | "thread";
@@ -72,6 +75,21 @@ export function ChatWidget() {
 
   const bumpActivity = useCallback(() => {
     lastActivityRef.current = Date.now();
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    void fetchMe()
+      .then((me) => {
+        if (cancelled) return;
+        setMeId(me.user_id);
+        setRole(String(me.role ?? "member"));
+        setMeLabel((me.name || me.email || "N").slice(0, 1).toUpperCase());
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const reloadInbox = useCallback(async () => {
@@ -218,6 +236,49 @@ export function ChatWidget() {
     const timer = window.setInterval(() => void reloadDirectory(), 30_000);
     return () => window.clearInterval(timer);
   }, [open, reloadDirectory]);
+
+  /** ADR-NX-028: multi-device DM sync via private user room. */
+  useEffect(() => {
+    if (meId == null) return;
+    const token = getAccessToken();
+    const tenantId = getTenantId();
+    if (!token || !tenantId || !process.env.NEXT_PUBLIC_REVERB_KEY) return;
+
+    let echo: Echo<"reverb"> | null = null;
+    const channelName = userChatChannel(tenantId, meId);
+    try {
+      echo = createEchoClient({ accessToken: token, tenantId });
+      const channel = echo.private(channelName);
+      channel.listen(".chat.dm", (payload: {
+        message?: {
+          from_user_id?: string;
+          to_user_id?: string;
+        };
+      }) => {
+        const msg = payload.message;
+        void reloadInbox();
+        if (!msg || audience !== "direct" || view !== "thread") return;
+        const peer = peerId;
+        if (
+          peer &&
+          (String(msg.from_user_id) === peer || String(msg.to_user_id) === peer)
+        ) {
+          void reloadChat();
+        }
+      });
+    } catch {
+      /* Reverb optional in lab */
+    }
+
+    return () => {
+      try {
+        echo?.leave(channelName);
+        echo?.disconnect();
+      } catch {
+        /* ignore */
+      }
+    };
+  }, [meId, peerId, audience, view, reloadInbox, reloadChat]);
 
   useEffect(() => {
     if (!open || view !== "thread") return;

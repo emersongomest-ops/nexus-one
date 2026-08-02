@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-027** AI conversation Reverb fan-out.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-028** Chat DM Reverb multi-device.
 
 
 
@@ -35,7 +35,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-WF-NOCODE | Workflows lab ≠ builder nocode | workflow-engine | backlog |
 | D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010 | pós isolamento |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | ADR-NX-025; deliverySink | **mitigado** 2026-08-02 — JSONL+webhook lab; email provider + saga residual |
-| D-CHAT-01 | DM via Notification SQLite — sem sync multi-device | `ChatStore` | Canal produto / Reverb |
+| D-CHAT-01 | DM via Notification SQLite — sem sync multi-device | ADR-NX-028; chatFanout.ts | **mitigado** 2026-08-02 — private user room + Core bridge |
 | D-CHAT-02 | Broadcast “características” = só papel | fatia chat | Tags/attrs |
 | D-PERF-01 | Saga multi-serviço | MICRO_PERF_MATRIX #2 | Onde RN exigir |
 | D-TEST-01 | Pact formal não adotado | MICRO_FAILURES | Contratos Zod OK |

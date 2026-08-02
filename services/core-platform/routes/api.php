@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Api\V1\AuthTokenController;
 use App\Http\Controllers\Api\V1\DsarController;
+use App\Http\Controllers\Api\V1\Internal\ChatDmBroadcastController;
 use App\Http\Controllers\Api\V1\Internal\ConversationAiBroadcastController;
 use App\Http\Controllers\Api\V1\Internal\TicketSlaBroadcastController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
@@ -25,6 +26,9 @@ Route::post('/v1/internal/tickets/sla-breached', [TicketSlaBroadcastController::
     ->middleware([VerifyInternalServiceToken::class, 'throttle:60,1']);
 
 Route::post('/v1/internal/ai/conversation-stream', [ConversationAiBroadcastController::class, 'store'])
+    ->middleware([VerifyInternalServiceToken::class, 'throttle:120,1']);
+
+Route::post('/v1/internal/chat/dm', [ChatDmBroadcastController::class, 'store'])
     ->middleware([VerifyInternalServiceToken::class, 'throttle:120,1']);
 
 Route::post('/v1/auth/logout', [AuthTokenController::class, 'destroy'])

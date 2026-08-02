@@ -65,6 +65,7 @@
 | 2026-08-02 | Notif sink | JSONL + webhook env + modal Alertas; ADR-NX-025 | D-NOTIF-01 mitigado |
 | 2026-08-02 | KI OCR | tesseract.js por+eng no Knowledge; ADR-NX-026 | D-KI-02 mitigado |
 | 2026-08-02 | AIG Reverb | conversation.ai via Core bridge; SSE+Echo; ADR-NX-027 | D-AIG-03 mitigado |
+| 2026-08-02 | Chat DM sync | private user room + Core bridge; ADR-NX-028 | D-CHAT-01 mitigado |
 
 
 

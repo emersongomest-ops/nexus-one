@@ -10,7 +10,8 @@ Laravel **Reverb** + Laravel Echo no Next (client). Channels privados e **presen
 |---------|------|-----|
 | `tenant.{tenantId}` | Presence | Quem está online no tenant |
 | `tenant.{tenantId}.ticket.{ticketId}` | Presence/Private | Atendimento do ticket |
-| `tenant.{tenantId}.conversation.{id}` | Private | Thread omnichannel / IA |
+| `tenant.{tenantId}.conversation.{id}` | Presence | Thread omnichannel / IA (ADR-NX-027) |
+| `tenant.{tenantId}.user.{userId}` | Private | Inbox DM multi-device (ADR-NX-028) |
 | `tenant.{tenantId}.ops` | Private | Alertas SLA / ops |
 
 ## Regras

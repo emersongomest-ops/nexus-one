@@ -2,6 +2,10 @@ import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { ChatStore } from './chat.js';
+import {
+  createCoreChatDmFanout,
+  safeChatDmFanout,
+} from './chatFanout.js';
 import { createDeliverySink } from './deliverySink.js';
 import { createLogger } from './logger.js';
 import { OutboxStore } from './outbox.js';
@@ -16,6 +20,11 @@ const allowTestEndpoints =
   process.env.ALLOW_TEST_ENDPOINTS === '1' || process.env.NODE_ENV !== 'production';
 const logger = createLogger(service, logLevel);
 const deliverySink = createDeliverySink(process.env);
+const chatDmFanout = createCoreChatDmFanout({
+  coreBroadcastUrl: process.env.CORE_BROADCAST_URL?.trim() || null,
+  internalToken: process.env.NEXUS_INTERNAL_TOKEN?.trim() || null,
+});
+
 
 const ALLOWED_CHANNELS = new Set(['email', 'sms', 'push']);
 
@@ -272,6 +281,24 @@ app.post('/api/v1/chat/messages', async (request, reply) => {
       status: outbox.status,
       to_user_id: toUserId,
     });
+    safeChatDmFanout(
+      chatDmFanout,
+      {
+        tenant_id: actor.tenantId,
+        correlation_id: correlationId,
+        target_user_ids: [actor.userId, toUserId],
+        message: {
+          id: message.id,
+          from_user_id: message.from_user_id,
+          to_user_id: message.to_user_id,
+          body: message.body,
+          created_at: message.created_at,
+          batch_id: message.batch_id,
+          audience: message.audience,
+        },
+      },
+      logger,
+    );
   }
 
   return reply.status(201).send({

@@ -39,3 +39,13 @@ Broadcast::channel('tenant.{tenantId}.ops', function ($user, string $tenantId) {
     return app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
 });
+
+// Private inbox room — self + active membership (ADR-NX-028 / D-CHAT-01).
+Broadcast::channel('tenant.{tenantId}.user.{userId}', function ($user, string $tenantId, string $userId) {
+    if ((string) $user->id !== (string) $userId) {
+        return false;
+    }
+
+    return app(TenantMembershipService::class)
+        ->userHasActiveMembership((int) $user->id, $tenantId);
+});
