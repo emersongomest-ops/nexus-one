@@ -293,6 +293,10 @@ export type Messages = {
   knowledgeFileLabel: string;
   knowledgeFileHint: string;
   knowledgeFileImageDesc: string;
+  knowledgeOcrHint: string;
+  knowledgeOcrRunning: string;
+  knowledgeOcrOk: string;
+  knowledgeOcrFail: string;
   knowledgeFileTooLarge: string;
   knowledgeFileUnsupported: string;
   knowledgeFileBadMagic: string;
@@ -638,7 +642,7 @@ const ptBR: Messages = {
   ticketsLede:
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
   ticketsScopeNote:
-    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv e PDF/DOCX/XLSX (imagem sem OCR).",
+    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv, PDF/DOCX/XLSX e imagens com OCR.",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
@@ -754,17 +758,21 @@ const ptBR: Messages = {
   knowledgeIngestFail: "Falha ao publicar no agente.",
   knowledgeReadonly: "Neste tenant você só pergunta (sem publicar).",
   knowledgeLimitsHint:
-    "Limites: título ≤200 · corpo ≤20.000 · arquivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imagens com descrição, sem OCR).",
+    "Limites: título ≤200 · corpo ≤20.000 · arquivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imagens com OCR tesseract.js + descrição opcional).",
   knowledgeFileLabel: "Anexar arquivo",
   knowledgeFileHint:
-    "Aceita txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagem: sem OCR — descreva o conteúdo.",
-  knowledgeFileImageDesc: "Descrição da imagem (obrigatória)",
+    "Aceita txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagem: OCR automático (por+eng); descrição opcional.",
+  knowledgeFileImageDesc: "Descrição da imagem (opcional)",
+  knowledgeOcrHint: "OCR preenche o corpo; use a descrição para complementar se o texto falhar.",
+  knowledgeOcrRunning: "Extraindo texto da imagem (OCR)…",
+  knowledgeOcrOk: "OCR concluído — corpo preenchido ({name}).",
+  knowledgeOcrFail: "OCR falhou — descreva a imagem ou tente outro arquivo.",
   knowledgeFileTooLarge: "Arquivo acima de 512 KB.",
   knowledgeFileUnsupported:
-    "Formato não suportado. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX ou imagem com descrição.",
+    "Formato não suportado. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX ou imagem.",
   knowledgeFileBadMagic:
     "Conteúdo não corresponde à extensão (magic bytes). Renomeie ou use o formato real.",
-  knowledgeFileEmpty: "Arquivo vazio ou descrição da imagem ausente.",
+  knowledgeFileEmpty: "Arquivo vazio — OCR e descrição sem texto.",
   knowledgeFileReadFail: "Não foi possível ler o arquivo.",
   knowledgeFileLoaded: "Arquivo carregado no corpo ({name}).",
   knowledgeBodyTooLong: "Corpo acima de 20.000 caracteres — encurte antes de indexar.",
@@ -1121,7 +1129,7 @@ const en: Messages = {
   ticketsLede:
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
   ticketsScopeNote:
-    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv and PDF/DOCX/XLSX (images without OCR).",
+    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv, PDF/DOCX/XLSX, and images with OCR.",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
@@ -1237,17 +1245,21 @@ const en: Messages = {
   knowledgeIngestFail: "Failed to publish to the agent.",
   knowledgeReadonly: "This tenant can ask only (no publish).",
   knowledgeLimitsHint:
-    "Limits: title ≤200 · body ≤20,000 · file ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; images with description, no OCR).",
+    "Limits: title ≤200 · body ≤20,000 · file ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; images with tesseract.js OCR + optional description).",
   knowledgeFileLabel: "Attach file",
   knowledgeFileHint:
-    "Accepts txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Image: no OCR — describe content.",
-  knowledgeFileImageDesc: "Image description (required)",
+    "Accepts txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Image: automatic OCR (por+eng); optional description.",
+  knowledgeFileImageDesc: "Image description (optional)",
+  knowledgeOcrHint: "OCR fills the body; use the description to complement if text is weak.",
+  knowledgeOcrRunning: "Extracting text from image (OCR)…",
+  knowledgeOcrOk: "OCR done — body filled ({name}).",
+  knowledgeOcrFail: "OCR failed — describe the image or try another file.",
   knowledgeFileTooLarge: "File larger than 512 KB.",
   knowledgeFileUnsupported:
-    "Unsupported format. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX, or an image with a description.",
+    "Unsupported format. Use txt/md/csv/tsv/json, PDF, DOCX, XLSX, or an image.",
   knowledgeFileBadMagic:
     "Content does not match the extension (magic bytes). Rename or use the real format.",
-  knowledgeFileEmpty: "Empty file or missing image description.",
+  knowledgeFileEmpty: "Empty file — OCR and description produced no text.",
   knowledgeFileReadFail: "Could not read the file.",
   knowledgeFileLoaded: "File loaded into body ({name}).",
   knowledgeBodyTooLong: "Body over 20,000 characters — shorten before indexing.",
@@ -1603,7 +1615,7 @@ const es: Messages = {
   ticketsLede:
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
   ticketsScopeNote:
-    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv y PDF/DOCX/XLSX (imagen sin OCR).",
+    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv, PDF/DOCX/XLSX e imágenes con OCR.",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",
@@ -1719,17 +1731,21 @@ const es: Messages = {
   knowledgeIngestFail: "Error al publicar en el agente.",
   knowledgeReadonly: "En este tenant solo preguntas (sin publicar).",
   knowledgeLimitsHint:
-    "Límites: título ≤200 · cuerpo ≤20.000 · archivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imágenes con descripción, sin OCR).",
+    "Límites: título ≤200 · cuerpo ≤20.000 · archivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imágenes con OCR tesseract.js + descripción opcional).",
   knowledgeFileLabel: "Adjuntar archivo",
   knowledgeFileHint:
-    "Acepta txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagen: sin OCR — describe el contenido.",
-  knowledgeFileImageDesc: "Descripción de la imagen (obligatoria)",
+    "Acepta txt/md/csv/json, PDF, DOCX, XLSX (≤512 KB). Imagen: OCR automático (por+eng); descripción opcional.",
+  knowledgeFileImageDesc: "Descripción de la imagen (opcional)",
+  knowledgeOcrHint: "El OCR rellena el cuerpo; usa la descripción para complementar si el texto falla.",
+  knowledgeOcrRunning: "Extrayendo texto de la imagen (OCR)…",
+  knowledgeOcrOk: "OCR listo — cuerpo rellenado ({name}).",
+  knowledgeOcrFail: "OCR falló — describe la imagen o prueba otro archivo.",
   knowledgeFileTooLarge: "Archivo mayor de 512 KB.",
   knowledgeFileUnsupported:
-    "Formato no soportado. Usa txt/md/csv/tsv/json, PDF, DOCX, XLSX o imagen con descripción.",
+    "Formato no soportado. Usa txt/md/csv/tsv/json, PDF, DOCX, XLSX o imagen.",
   knowledgeFileBadMagic:
     "El contenido no coincide con la extensión (magic bytes). Renombra o usa el formato real.",
-  knowledgeFileEmpty: "Archivo vacío o falta la descripción de la imagen.",
+  knowledgeFileEmpty: "Archivo vacío — OCR y descripción sin texto.",
   knowledgeFileReadFail: "No se pudo leer el archivo.",
   knowledgeFileLoaded: "Archivo cargado en el cuerpo ({name}).",
   knowledgeBodyTooLong: "Cuerpo sobre 20.000 caracteres — acorta antes de indexar.",

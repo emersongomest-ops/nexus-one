@@ -110,6 +110,26 @@ export function KnowledgePanel() {
       setPendingFileKind("image");
       if (!title.trim())
         setTitle(file.name.replace(/\.[^.]+$/, "").slice(0, KI_TITLE_MAX));
+      setPending(true);
+      setNotice(t.knowledgeOcrRunning);
+      try {
+        const extracted = await extractKnowledgeFromFile(file, imageDesc);
+        if (!extracted.ok) {
+          setError(
+            extracted.code === "empty"
+              ? t.knowledgeFileEmpty
+              : t.knowledgeFileReadFail,
+          );
+          return;
+        }
+        if (!title.trim()) setTitle(extracted.titleSuggestion);
+        setBody(extracted.body);
+        setNotice(t.knowledgeOcrOk.replace("{name}", extracted.fileName));
+      } catch {
+        setError(t.knowledgeOcrFail);
+      } finally {
+        setPending(false);
+      }
       return;
     }
     const extracted = await extractKnowledgeFromFile(file);
@@ -342,13 +362,13 @@ export function KnowledgePanel() {
               <span>{t.knowledgeFileImageDesc}</span>
               <textarea
                 className="nx-input-plain"
-                required
                 rows={3}
                 maxLength={KI_BODY_MAX}
                 value={imageDesc}
                 onChange={(e) => setImageDesc(e.target.value)}
                 data-testid="knowledge-file-image-desc"
               />
+              <span className="nx-lede nx-lede--soft">{t.knowledgeOcrHint}</span>
             </label>
           ) : null}
           <label className="nx-field">

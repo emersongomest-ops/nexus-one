@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-025** notification delivery sink.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-026** Knowledge image OCR.
 
 
 
@@ -19,7 +19,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-03 | SSE/streaming HTTP ok; **rooms Reverb** ainda GAP | `completions/stream` + `rooms.md` | **mitigado** 2026-08-01 (SSE); fan-out Reverb depois |
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
 | D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
-| D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | `knowledgeOffice.ts` | **mitigado** 2026-08-01; OCR residual |
+| D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | ADR-NX-026; knowledgeOcr.ts | **mitigado** 2026-08-02 — tesseract.js por+eng; qualidade/server residual |
 | D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
 | D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012 | **mitigado** 2026-08-02 — seats+include; sync HTTP Core↔Billing residual |
 | D-ROAD-C | Epic C (SLA + kanban/GMUD + team/area) | ADR-NX-013..015 | **mitigado** 2026-08-02 — taxonomia team fechada residual |
@@ -76,7 +76,7 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 |---------|------|-----------|-------|
 | notification | 2026-08-01 | IDOR tenant inbox/unread; logs `service`+`runtime`; 401 actor; Big-O inbox cap 40 | D-NOTIF-01 sink ainda GAP |
 | ticket-intelligence | 2026-08-01 | 401 sem auth; IDOR cross-tenant 404; logger → kit; list by tenant index | — |
-| knowledge-intelligence | 2026-08-01 | stack C smoke + unit 34; tenant isolation; kit logger | D-KI-01 mitigado; D-KI-02 OCR residual |
+| knowledge-intelligence | 2026-08-01 | stack C smoke + unit 34; tenant isolation; kit logger | D-KI-01 mitigado; D-KI-02 OCR mitigado (ADR-026) |
 | customer-experience | 2026-08-01 | 401/422/IDOR account; X-Service; :memory: tests | — |
 | workflow-engine | 2026-08-01 | 401; IDOR execution; X-Service | — |
 | analytics | 2026-08-01 | 401 overview; X-Service; fix assert source demo_catalog* | logger → kit |
@@ -91,5 +91,5 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 2. ~~IA / Conversation State / SSE~~; residual Reverb rooms
 3. ~~Authz Super ABAC (fatia A)~~ — matrix perfis UI residual
 4. Epic B → C → D → E (TECH_DEBT D-ROAD-*)
-5. KI OCR; Notification sink; D-OBS-UI
+5. ~~KI OCR; Notification sink; D-OBS-UI~~ **mitigados** 2026-08-02 (ADR-024…026)
 6. ~~Rodízio qualidade~~ **completo** 2026-08-01

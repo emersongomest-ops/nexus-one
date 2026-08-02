@@ -63,6 +63,7 @@
 | 2026-08-02 | DSAR export/erase | Core snapshot + anonimize; ADR-NX-023 | D-ROAD-E mitigado |
 | 2026-08-02 | OBS UI | links Grafana/Prom/Loki/Jaeger no Diagnóstico; ADR-NX-024 | D-OBS-UI mitigado |
 | 2026-08-02 | Notif sink | JSONL + webhook env + modal Alertas; ADR-NX-025 | D-NOTIF-01 mitigado |
+| 2026-08-02 | KI OCR | tesseract.js por+eng no Knowledge; ADR-NX-026 | D-KI-02 mitigado |
 
 
 

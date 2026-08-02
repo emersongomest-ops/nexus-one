@@ -67,7 +67,7 @@ function clampBody(body: string): string {
  * Extrai texto indexável.
  * - txt/md/csv/tsv/json: UTF-8
  * - pdf/docx/xlsx: parsers nativos (magic bytes)
- * - imagens: metadados + descrição (sem OCR — D-KI-02 residual)
+ * - imagens: OCR (tesseract.js) + descrição opcional (ADR-NX-026)
  */
 export async function extractKnowledgeFromFile(
   file: File,
@@ -134,24 +134,36 @@ export async function extractKnowledgeFromFile(
       };
     }
 
+    const { buildImageKnowledgeBody, ocrImageToText } = await import(
+      "./knowledgeOcr"
+    );
+    let ocrText = "";
+    try {
+      const ocr = await ocrImageToText(file);
+      ocrText = ocr.text;
+    } catch {
+      ocrText = "";
+    }
     const desc = (imageDescription ?? "").trim();
-    if (!desc) {
+    if (!ocrText && !desc) {
       return { ok: false, code: "empty" };
     }
-    const header = [
-      `[imagem anexada]`,
-      `arquivo: ${file.name}`,
-      `tipo: ${file.type || "image"}`,
-      `tamanho_bytes: ${file.size}`,
-      ``,
-      desc,
-    ].join("\n");
+    const body = clampBody(
+      buildImageKnowledgeBody({
+        fileName: file.name,
+        mimeType: file.type,
+        bytes: file.size,
+        ocrText,
+        description: desc,
+      }),
+    );
+    if (!body) return { ok: false, code: "empty" };
     return {
       ok: true,
       kind: "image",
       fileName: file.name,
       titleSuggestion: titleFromFileName(file.name),
-      body: header.slice(0, KI_BODY_MAX),
+      body,
       bytes: file.size,
     };
   } catch {
