@@ -76,6 +76,7 @@
 | 2026-08-02 | Chat tags | audience=tag + membership tags allowlist; ADR-NX-036 | D-CHAT-02 mitigado |
 | 2026-08-02 | Encrypt amplo | inventário + consent IP/UA encrypted; ADR-NX-037 | D-ROAD-E encrypt parcial |
 | 2026-08-02 | WF canvas DnD | reorder SE/ENTÃO via HTML5 DnD + PATCH; ADR-NX-038 | D-WF-NOCODE drag mitigado |
+| 2026-08-02 | AIG classifier+loop | feature risk score + 2-round tool loop stream/POST; ADR-NX-039 | D-AIG-04 residual mitigado |
 
 
 

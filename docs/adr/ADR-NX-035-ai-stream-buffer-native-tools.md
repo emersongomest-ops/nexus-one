@@ -19,5 +19,4 @@ tool calling era só planner determinístico.
 
 ## Consequências
 
-Residuais ADR-032 (buffer + native tools) **mitigados**. ML classifier / eval dataset /
-tool-loop em stream = depois.
+Residuais ADR-032 (buffer + native tools) **mitigados**. ML classifier / stream tool-loop → **ADR-NX-039**.

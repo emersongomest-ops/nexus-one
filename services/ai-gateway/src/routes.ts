@@ -8,8 +8,6 @@ import {
   type ConversationRole,
 } from './conversationStore.js';
 import {
-  completeViaOpenRouter,
-  collectOpenRouterStream,
   OpenRouterError,
   type ChatTurn,
 } from './openrouter.js';
@@ -24,6 +22,7 @@ import {
   refusalAnswer,
 } from './moderation.js';
 import { executeToolPlan, listTools, mergeToolPlans, planTools } from './tools.js';
+import { completeWithToolLoop } from './toolLoop.js';
 import { buildEvalReport, type EvalReport } from './evalGate.js';
 import { randomUUID } from 'node:crypto';
 
@@ -743,23 +742,26 @@ export function registerAiRoutes(
     let model: string =
       cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1';
     let nativeToolPlan: ReturnType<typeof planTools> = [];
+    let toolRounds = 0;
 
     if (cfg.aiProvider === 'openrouter') {
       try {
-        const llm = await completeViaOpenRouter(cfg, {
-          messages: buildChatMessages({
-            promptId: promptMeta.id,
-            locale: replyLocale,
-            prompt,
-            history: historyForLlm,
-            citationsText,
-          }),
-          tools: true,
+        const chatMessages = buildChatMessages({
+          promptId: promptMeta.id,
+          locale: replyLocale,
+          prompt,
+          history: historyForLlm,
+          citationsText,
+        });
+        const llm = await completeWithToolLoop(cfg, {
+          messages: chatMessages,
+          citationCount: citations.length,
         });
         answer = llm.answer;
         provider = llm.provider;
         model = llm.model;
         nativeToolPlan = llm.native_tool_plan;
+        toolRounds = llm.tool_rounds;
       } catch (err) {
         if (err instanceof OpenRouterError) {
           return reply.status(err.status >= 400 ? err.status : 502).send({
@@ -806,6 +808,7 @@ export function registerAiRoutes(
       confidence: gated.confidence,
       eval: gated.eval,
       tool_calls: gated.tool_calls,
+      tool_rounds: toolRounds,
       citations,
       citations_source: 'knowledge-intelligence',
       locale: replyLocale,
@@ -905,6 +908,8 @@ export function registerAiRoutes(
     let provider: string = cfg.aiProvider;
     let model: string =
       cfg.aiProvider === 'openrouter' ? cfg.openRouterModel : 'stub-v1';
+    let nativeToolPlan: ReturnType<typeof planTools> = [];
+    let toolRounds = 0;
 
     try {
       if (cfg.aiProvider === 'openrouter') {
@@ -915,12 +920,15 @@ export function registerAiRoutes(
           history: historyForLlm,
           citationsText,
         });
-        const collected = await collectOpenRouterStream(cfg, {
+        const llm = await completeWithToolLoop(cfg, {
           messages: chatMessages,
+          citationCount: citations.length,
         });
-        answer = collected.answer;
-        model = collected.model;
-        provider = 'openrouter';
+        answer = llm.answer;
+        model = llm.model;
+        provider = llm.provider;
+        nativeToolPlan = llm.native_tool_plan;
+        toolRounds = llm.tool_rounds;
         if (!answer.trim()) {
           writeSse(reply, 'error', {
             message: 'OpenRouter returned empty content.',
@@ -950,6 +958,7 @@ export function registerAiRoutes(
         citations,
         moderationInputFlags: inputMod.flags,
         moderationInputVerdict: inputMod.verdict,
+        nativeToolPlan,
       });
 
       for (const part of chunkStubAnswer(gated.answer)) {
@@ -974,6 +983,7 @@ export function registerAiRoutes(
         confidence: gated.confidence,
         eval: gated.eval,
         tool_calls: gated.tool_calls,
+        tool_rounds: toolRounds,
         citations,
         citations_source: 'knowledge-intelligence',
         locale: replyLocale,

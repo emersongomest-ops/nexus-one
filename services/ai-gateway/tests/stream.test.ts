@@ -88,16 +88,23 @@ describe('ai completions SSE', () => {
   it('buffers OpenRouter stream and refuses secret output (ADR-NX-035)', async () => {
     const originalFetch = globalThis.fetch;
     globalThis.fetch = (async () => {
-      const sse = [
-        'data: {"choices":[{"delta":{"content":"here is sk-abcdefghijklmnopqrstuvwxyz1234"}}]}',
-        '',
-        'data: [DONE]',
-        '',
-      ].join('\n');
-      return new Response(sse, {
-        status: 200,
-        headers: { 'Content-Type': 'text/event-stream' },
-      });
+      return new Response(
+        JSON.stringify({
+          model: 'test-model',
+          choices: [
+            {
+              message: {
+                role: 'assistant',
+                content: 'here is sk-abcdefghijklmnopqrstuvwxyz1234',
+              },
+            },
+          ],
+        }),
+        {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        },
+      );
     }) as typeof fetch;
 
     try {
