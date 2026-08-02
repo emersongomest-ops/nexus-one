@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-039** AIG classifier + tool-loop.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-040** Billing seat-quota sync Core↔Billing.
 
 
 
@@ -21,7 +21,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | ADR-NX-026; knowledgeOcr.ts | **mitigado** 2026-08-02 — tesseract.js por+eng; qualidade/server residual |
 | D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
-| D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012 | **mitigado** 2026-08-02 — seats+include; sync HTTP Core↔Billing residual |
+| D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012+040 | **mitigado** 2026-08-02 — seats+include+sync HTTP; reconciliação cancel residual |
 | D-ROAD-C | Epic C (SLA + kanban/GMUD + team/area) | ADR-NX-013..015 | **mitigado** 2026-08-02 — taxonomia team fechada residual |
 
 

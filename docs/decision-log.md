@@ -77,6 +77,7 @@
 | 2026-08-02 | Encrypt amplo | inventário + consent IP/UA encrypted; ADR-NX-037 | D-ROAD-E encrypt parcial |
 | 2026-08-02 | WF canvas DnD | reorder SE/ENTÃO via HTML5 DnD + PATCH; ADR-NX-038 | D-WF-NOCODE drag mitigado |
 | 2026-08-02 | AIG classifier+loop | feature risk score + 2-round tool loop stream/POST; ADR-NX-039 | D-AIG-04 residual mitigado |
+| 2026-08-02 | Billing seat sync | Core mirror + push pós-subscribe; ADR-NX-040 | D-ROAD-B HTTP sync mitigado |
 
 
 

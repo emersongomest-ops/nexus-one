@@ -12,7 +12,7 @@ use App\Models\Tenant;
 use App\Models\User;
 use App\Observers\UserObserver;
 use App\Policies\TenantPolicy;
-use App\Support\Billing\ConfigSeatQuotaResolver;
+use App\Support\Billing\BillingSeatQuotaResolver;
 use App\Support\Billing\SeatQuotaResolver;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -30,7 +30,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        $this->app->bind(SeatQuotaResolver::class, ConfigSeatQuotaResolver::class);
+        // ADR-NX-012/040 — plan seats from Billing + cache; config fallback.
+        $this->app->bind(SeatQuotaResolver::class, BillingSeatQuotaResolver::class);
     }
 
     /**
@@ -42,6 +43,12 @@ class AppServiceProvider extends ServiceProvider
         Model::preventLazyLoading(! $this->app->isProduction());
 
         Gate::policy(Tenant::class, TenantPolicy::class);
+        // Quality review finding: viewPlatformDirectory has no natural model to hang a
+        // Gate::policy() ability off of (it's platform-wide, not tenant-scoped) — that's why
+        // its call site used to resolve TenantPolicy manually instead of Gate::authorize()
+        // like every other check in the codebase. Registering it as a named ability closes
+        // that one inconsistency without inventing a fake model argument.
+        Gate::define('viewPlatformDirectory', [TenantPolicy::class, 'viewPlatformDirectory']);
         User::observe(UserObserver::class);
 
         Event::listen(AuthTokenIssued::class, LogAuthTokenActivity::class);

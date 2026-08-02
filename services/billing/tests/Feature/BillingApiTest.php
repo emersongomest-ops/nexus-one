@@ -6,6 +6,7 @@ namespace Tests\Feature;
 
 use App\Models\BillingPlan;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 final class BillingApiTest extends TestCase
@@ -36,6 +37,14 @@ final class BillingApiTest extends TestCase
     {
         $plan = BillingPlan::factory()->pro()->create();
 
+        Http::fake([
+            'http://127.0.0.1:8001/api/v1/internal/billing/seat-quota' => Http::response(['synced' => true], 202),
+        ]);
+        config([
+            'nexus.core_url' => 'http://127.0.0.1:8001',
+            'nexus.internal_token' => 'lab-internal-token',
+        ]);
+
         $this->withHeaders($this->ssoHeaders('owner'))
             ->postJson('/api/v1/billing/subscription', [
                 'plan_id' => $plan->id,
@@ -44,6 +53,12 @@ final class BillingApiTest extends TestCase
             ->assertJsonPath('status', 'active')
             ->assertJsonPath('plan.code', 'pro')
             ->assertJsonPath('plan.price_minor', 29900);
+
+        Http::assertSent(function ($request) use ($plan): bool {
+            return str_contains($request->url(), '/api/v1/internal/billing/seat-quota')
+                && $request['tenant_id'] === '01TENANTBILLING00000000001'
+                && $request['max_seats'] === $plan->max_seats;
+        });
 
         $this->withHeaders($this->ssoHeaders('owner'))
             ->getJson('/api/v1/billing/subscription')

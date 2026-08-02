@@ -63,7 +63,11 @@ final class BillingController extends Controller
         ]);
 
         try {
-            $subscription = $this->subscribe->execute($principal->tenantId, $validated['plan_id']);
+            $subscription = $this->subscribe->execute(
+                $principal->tenantId,
+                $validated['plan_id'],
+                $request->header('X-Correlation-Id'),
+            );
         } catch (InvalidArgumentException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
