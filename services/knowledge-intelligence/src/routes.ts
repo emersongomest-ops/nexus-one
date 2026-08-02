@@ -64,6 +64,21 @@ export function registerKiRoutes(
   app.post('/api/v1/knowledge/documents', publishHandler);
   app.post('/api/v1/knowledge/publish', publishHandler);
 
+  /** Catálogo de documentos indexados do tenant (metadados). */
+  app.get('/api/v1/knowledge/documents', async (request) => {
+    const limitRaw = Number(
+      (request.query as { limit?: string }).limit ?? 50,
+    );
+    const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
+    const data = await store.list(request.principal!.tenantId, limit);
+    metrics.incDomainOp();
+    return {
+      data,
+      backend: store.backend,
+      correlation_id: request.correlationId,
+    };
+  });
+
   /** API principal do agente — ranked citations. */
   app.post('/api/v1/knowledge/retrieve', async (request, reply) => {
     const parsed = retrieveBody.safeParse(request.body);

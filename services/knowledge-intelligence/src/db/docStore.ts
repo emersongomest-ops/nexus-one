@@ -1,5 +1,11 @@
 import type { Citation } from '../agent/hybridRetrieve.js';
-import type { KnowledgeBackend, KnowledgeDoc, KnowledgeHit, PublishResult } from './types.js';
+import type {
+  KnowledgeBackend,
+  KnowledgeDoc,
+  KnowledgeDocSummary,
+  KnowledgeHit,
+  PublishResult,
+} from './types.js';
 
 export type CreateKnowledgeDocInput = {
   tenantId: string;
@@ -15,6 +21,8 @@ export type KnowledgeDocStore = {
   publish(input: CreateKnowledgeDocInput): Promise<PublishResult>;
   /** @deprecated Prefer publish — kept for API compat. */
   create(input: CreateKnowledgeDocInput): Promise<KnowledgeDoc>;
+  /** Tenant document catalog (metadata only). */
+  list(tenantId: string, limit?: number): Promise<KnowledgeDocSummary[]>;
   search(tenantId: string, query: string, limit?: number): Promise<KnowledgeHit[]>;
   retrieve(
     tenantId: string,

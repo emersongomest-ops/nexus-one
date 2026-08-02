@@ -156,6 +156,33 @@ export async function openPgStore(
       const { doc } = await publish(input);
       return doc;
     },
+    async list(tenantId, limit = 50) {
+      const capped = Math.max(1, Math.min(100, limit));
+      const rows = await sql<
+        Array<{
+          id: string;
+          title: string;
+          approved: boolean;
+          expires_at: string | null;
+          created_at: string;
+          version: number;
+        }>
+      >`
+        SELECT id, title, approved, expires_at, created_at, version
+        FROM knowledge_documents
+        WHERE tenant_id = ${tenantId}
+        ORDER BY created_at DESC
+        LIMIT ${capped}
+      `;
+      return rows.map((d) => ({
+        id: d.id,
+        title: d.title,
+        approved: Boolean(d.approved),
+        expires_at: d.expires_at ? new Date(d.expires_at).toISOString() : null,
+        created_at: new Date(d.created_at).toISOString(),
+        version: Number(d.version),
+      }));
+    },
     async search(tenantId, query, limit = 20) {
       const { citations } = await this.retrieve(tenantId, query, limit);
       return citations.map((c) => ({

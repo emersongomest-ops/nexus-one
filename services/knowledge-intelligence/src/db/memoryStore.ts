@@ -70,6 +70,21 @@ export function openMemoryStore(options?: {
       const { doc } = await publish(input);
       return doc;
     },
+    async list(tenantId, limit = 50) {
+      const capped = Math.max(1, Math.min(100, limit));
+      return [...docs.values()]
+        .filter((d) => d.tenant_id === tenantId)
+        .sort((a, b) => b.created_at.localeCompare(a.created_at))
+        .slice(0, capped)
+        .map((d) => ({
+          id: d.id,
+          title: d.title,
+          approved: d.approved,
+          expires_at: d.expires_at,
+          created_at: d.created_at,
+          version: d.version,
+        }));
+    },
     async search(tenantId, query, limit = 20) {
       const { citations } = await this.retrieve(tenantId, query, limit);
       return citations.map((c) => ({

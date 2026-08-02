@@ -56,6 +56,7 @@
 | 2026-08-02 | Shell avatar | UserMenu Conta+Sair; ADR-NX-016 | D-ROAD-D |
 | 2026-08-02 | Tema misto | chrome escuro + conteúdo claro; ADR-NX-017 | D-ROAD-D |
 | 2026-08-02 | Cotações footer | catálogo lab USD/EUR→BRL; ADR-NX-018 | D-ROAD-D |
+| 2026-08-02 | KI lista docs | GET documents + UI catálogo; ADR-NX-019 | D-ROAD-D mitigado |
 
 
 

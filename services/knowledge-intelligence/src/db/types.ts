@@ -10,6 +10,15 @@ export type KnowledgeDoc = {
   version: number;
 };
 
+export type KnowledgeDocSummary = {
+  id: string;
+  title: string;
+  approved: boolean;
+  expires_at: string | null;
+  created_at: string;
+  version: number;
+};
+
 export type KnowledgeChunk = {
   id: string;
   doc_id: string;

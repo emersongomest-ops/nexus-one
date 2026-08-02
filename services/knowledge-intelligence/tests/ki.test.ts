@@ -89,6 +89,69 @@ describe('knowledge-intelligence', () => {
     expect(search.json().data.length).toBe(1);
   });
 
+  it('ADR-NX-019: list documents (metadata only) + tenant isolation', async () => {
+    const listUnauth = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+    });
+    expect(listUnauth.statusCode).toBe(401);
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Doc A',
+        body: 'Corpo A com boleto.',
+        approved: true,
+      },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Doc B',
+        body: 'Corpo B.',
+        approved: false,
+      },
+    });
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents?limit=10',
+      headers: auth,
+    });
+    expect(listed.statusCode).toBe(200);
+    const body = listed.json() as {
+      data: Array<{
+        id: string;
+        title: string;
+        approved: boolean;
+        version: number;
+        body?: string;
+      }>;
+      backend: string;
+    };
+    expect(body.backend).toBe('memory');
+    expect(body.data).toHaveLength(2);
+    expect(body.data.map((d) => d.title).sort()).toEqual(['Doc A', 'Doc B']);
+    expect(body.data.every((d) => d.body === undefined)).toBe(true);
+    expect(body.data.every((d) => d.version >= 1)).toBe(true);
+
+    const other = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'other-tenant',
+        'x-user-id': '2',
+      },
+    });
+    expect(other.statusCode).toBe(200);
+    expect(other.json().data).toHaveLength(0);
+  });
+
   it('tenant isolation on search', async () => {
     await app.inject({
       method: 'POST',

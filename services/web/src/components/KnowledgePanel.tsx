@@ -7,8 +7,10 @@ import {
   askKnowledgeAgent,
   canManageTenant,
   ingestKnowledgeDocument,
+  listKnowledgeDocuments,
   type KnowledgeCitation,
   type KnowledgeContextPack,
+  type KnowledgeDocSummary,
 } from "@/lib/api";
 import {
   KI_BODY_MAX,
@@ -42,6 +44,18 @@ export function KnowledgePanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [docs, setDocs] = useState<KnowledgeDocSummary[]>([]);
+  const [docsError, setDocsError] = useState<string | null>(null);
+
+  const loadDocs = useCallback(async () => {
+    try {
+      const res = await listKnowledgeDocuments(50);
+      setDocs(res.data);
+      setDocsError(null);
+    } catch (err) {
+      setDocsError(err instanceof ApiError ? err.message : t.knowledgeDocsFail);
+    }
+  }, [t]);
 
   const runAsk = useCallback(
     async (q: string) => {
@@ -66,7 +80,8 @@ export function KnowledgePanel() {
 
   useEffect(() => {
     void runAsk("boleto");
-  }, [runAsk]);
+    void loadDocs();
+  }, [runAsk, loadDocs]);
 
   async function onAsk(e: FormEvent) {
     e.preventDefault();
@@ -166,7 +181,7 @@ export function KnowledgePanel() {
       setPendingFileKind(null);
       if (fileInput) fileInput.value = "";
       setNotice(t.knowledgeIngestOk);
-      await runAsk(query || nextTitle);
+      await Promise.all([runAsk(query || nextTitle), loadDocs()]);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.knowledgeIngestFail);
     } finally {
@@ -271,6 +286,35 @@ export function KnowledgePanel() {
             ) : null}
           </div>
         ) : null}
+      </div>
+
+      <div className="nx-account-form" data-testid="knowledge-docs-list">
+        <h2 className="nx-account-form__title">{t.knowledgeDocsTitle}</h2>
+        {docsError ? (
+          <p className="nx-error" role="alert">
+            {docsError}
+          </p>
+        ) : docs.length === 0 ? (
+          <p className="nx-lede nx-lede--soft">{t.knowledgeDocsEmpty}</p>
+        ) : (
+          <ul className="nx-list">
+            {docs.map((d) => (
+              <li key={d.id} className="nx-list__item">
+                <strong>{d.title}</strong>
+                <p className="nx-lede nx-lede--soft">
+                  {t.knowledgeDocsVersion.replace("{n}", String(d.version))}
+                  {" · "}
+                  {d.approved ? t.knowledgeDocsApproved : t.knowledgeDocsDraft}
+                  {" · "}
+                  {new Date(d.created_at).toLocaleString()}
+                  {d.expires_at
+                    ? ` · exp ${new Date(d.expires_at).toLocaleDateString()}`
+                    : null}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
 
       {manage ? (

@@ -275,6 +275,12 @@ export type Messages = {
   knowledgeScore: string;
   knowledgeShowContext: string;
   knowledgeHideContext: string;
+  knowledgeDocsTitle: string;
+  knowledgeDocsEmpty: string;
+  knowledgeDocsFail: string;
+  knowledgeDocsApproved: string;
+  knowledgeDocsDraft: string;
+  knowledgeDocsVersion: string;
   knowledgePublishHint: string;
   knowledgeIngestTitle: string;
   knowledgeDocTitle: string;
@@ -714,6 +720,12 @@ const ptBR: Messages = {
   knowledgeScore: "score",
   knowledgeShowContext: "Ver context pack",
   knowledgeHideContext: "Ocultar context pack",
+  knowledgeDocsTitle: "Documentos indexados",
+  knowledgeDocsEmpty: "Nenhum documento publicado neste tenant.",
+  knowledgeDocsFail: "Falha ao listar documentos.",
+  knowledgeDocsApproved: "aprovado",
+  knowledgeDocsDraft: "rascunho",
+  knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta o pipeline (chunk → embed → grafo) — não é CRUD de tabela.",
   knowledgeIngestTitle: "Publicar no agente",
@@ -1168,6 +1180,12 @@ const en: Messages = {
   knowledgeScore: "score",
   knowledgeShowContext: "Show context pack",
   knowledgeHideContext: "Hide context pack",
+  knowledgeDocsTitle: "Indexed documents",
+  knowledgeDocsEmpty: "No documents published in this tenant.",
+  knowledgeDocsFail: "Failed to list documents.",
+  knowledgeDocsApproved: "approved",
+  knowledgeDocsDraft: "draft",
+  knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publishing feeds the pipeline (chunk → embed → graph) — not table CRUD.",
   knowledgeIngestTitle: "Publish to agent",
@@ -1621,6 +1639,12 @@ const es: Messages = {
   knowledgeScore: "score",
   knowledgeShowContext: "Ver context pack",
   knowledgeHideContext: "Ocultar context pack",
+  knowledgeDocsTitle: "Documentos indexados",
+  knowledgeDocsEmpty: "Ningún documento publicado en este tenant.",
+  knowledgeDocsFail: "Error al listar documentos.",
+  knowledgeDocsApproved: "aprobado",
+  knowledgeDocsDraft: "borrador",
+  knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta el pipeline (chunk → embed → grafo) — no es CRUD de tabla.",
   knowledgeIngestTitle: "Publicar en el agente",

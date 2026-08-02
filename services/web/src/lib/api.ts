@@ -1262,6 +1262,15 @@ export type KnowledgeIngestResult = {
   chunk_count?: number;
 };
 
+export type KnowledgeDocSummary = {
+  id: string;
+  title: string;
+  approved: boolean;
+  expires_at: string | null;
+  created_at: string;
+  version: number;
+};
+
 export async function searchKnowledge(query: string): Promise<{
   query: string;
   backend: string;
@@ -1346,6 +1355,29 @@ export async function ingestKnowledgeDocument(input: {
     throw new ApiError(res.status, body);
   }
   return body;
+}
+
+/** Lista metadados dos documentos indexados do tenant (ADR-NX-019). */
+export async function listKnowledgeDocuments(
+  limit = 50,
+): Promise<{ backend: string; data: KnowledgeDocSummary[] }> {
+  const { token, tenantId } = await authTenant();
+  const url = new URL('/api/knowledge/documents', window.location.origin);
+  url.searchParams.set('limit', String(limit));
+  const res = await fetch(url.pathname + url.search, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    backend?: string;
+    data?: KnowledgeDocSummary[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    backend: body.backend ?? 'unknown',
+    data: body.data ?? [],
+  };
 }
 
 export type WorkflowRule = {

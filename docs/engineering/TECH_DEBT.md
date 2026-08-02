@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-018** footer FX quotes (D3).
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-019** KI lista docs (D4 / Epic D).
 
 
 
@@ -26,7 +26,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 
 
 
-| D-ROAD-D | D1–D3 (avatar, tema misto, cotações); residual: KI UI | ADR-NX-016..018 | **parcial** 2026-08-02 |
+| D-ROAD-D | Epic D (avatar, tema misto, cotações, KI lista docs) | ADR-NX-016..019 | **mitigado** 2026-08-02 — CRUD KI / feed FX live residual |
 
 
 
