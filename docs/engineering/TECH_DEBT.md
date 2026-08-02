@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-02 · Fatia: **ADR-NX-036** chat broadcast por tags.
+Última revisão: 2026-08-02 · Fatia: **ADR-NX-037** encrypt consent IP/UA + inventário.
 
 
 
@@ -30,7 +30,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 
 
 
-| D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001..023+029+033 | **mitigado** 2026-08-02 — residual: encrypt amplo |
+| D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001..023+029+033+037 | **mitigado** 2026-08-02 — residual: CX contact / chat-AIG body encrypt |
 | D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | ADR-NX-024; ServicesHubPanel | **mitigado** 2026-08-02 — links lab; dashboards Grafana residual |
 | D-WF-NOCODE | Workflows lab ≠ builder nocode | ADR-NX-031+034; ruleStore SQLite | **mitigado** 2026-08-02 — form + canvas RO + SQLite; drag-drop residual |
 | D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010 | pós isolamento |

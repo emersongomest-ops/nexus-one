@@ -22,6 +22,9 @@ class PrivacyConsent extends Model
     {
         return [
             'accepted_at' => 'datetime',
+            // ADR-NX-037 / RN-SEC-001 — Confidencial (PII de consentimento) at rest.
+            'ip' => 'encrypted',
+            'user_agent' => 'encrypted',
         ];
     }
 

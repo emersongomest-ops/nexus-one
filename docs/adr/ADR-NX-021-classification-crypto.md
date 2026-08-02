@@ -18,3 +18,5 @@ ADR-NX-003 / RN-SEC-001 / RN-KI-002: enum `DataClassification` existia sem enfor
 ## Consequências
 
 E2; DSAR/export (E4) usa os mesmos níveis. Sem redaction global de logs nesta fatia.
+
+**Addendum 2026-08-02:** inventário + consent IP/UA — [ADR-NX-037](./ADR-NX-037-encrypt-at-rest-inventory.md).

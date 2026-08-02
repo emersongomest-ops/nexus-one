@@ -74,6 +74,7 @@
 | 2026-08-02 | WF SQLite+canvas | persist rules + canvas SE→ENTÃO RO; ADR-NX-034 | D-WF-NOCODE residual mitigado |
 | 2026-08-02 | AIG buffer+tools | stream gated pré-token + OpenRouter tools allowlist; ADR-NX-035 | D-AIG-04 residual mitigado |
 | 2026-08-02 | Chat tags | audience=tag + membership tags allowlist; ADR-NX-036 | D-CHAT-02 mitigado |
+| 2026-08-02 | Encrypt amplo | inventário + consent IP/UA encrypted; ADR-NX-037 | D-ROAD-E encrypt parcial |
 
 
 

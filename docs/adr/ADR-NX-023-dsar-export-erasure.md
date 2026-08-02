@@ -17,4 +17,4 @@ LGPD exige portabilidade e eliminação. Satélites multi-serviço — lab faz C
 
 ## Consequências
 
-Fecha `D-ROAD-E` (mitigado). Erasure satélites via ADR-NX-029 + ADR-NX-033. Encrypt amplo residual.
+Fecha `D-ROAD-E` (mitigado). Erasure satélites via ADR-NX-029 + ADR-NX-033. Encrypt-at-rest inventário + consent PII: ADR-NX-037 (CX/chat residual).

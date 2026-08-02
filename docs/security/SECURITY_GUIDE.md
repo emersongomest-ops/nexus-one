@@ -17,6 +17,9 @@ Ver `VULN_TESTING.md` — Playwright `security-smoke` + `scripts/security-audit.
 | Email | Confidencial (login plaintext — sem encrypt-at-rest) |
 | CPF / RG | Restrito |
 | `notes_internal` / `support_pin` | Confidencial + encrypt-at-rest (ADR-NX-021) |
+| `privacy_consents.ip` / `user_agent` | Confidencial + encrypt-at-rest (ADR-NX-037) |
+
+Inventário completo: [`SENSITIVE_FIELDS.md`](./SENSITIVE_FIELDS.md).
 
 ## Enforce runtime (ADR-NX-021)
 
