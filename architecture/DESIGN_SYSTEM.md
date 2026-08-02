@@ -36,11 +36,12 @@ apontam para esses valores.
 
 ## Shell
 
-- **Topbar:** brand + tenant + prefs + sair.
+- **Topbar:** brand + tenant + prefs + **avatar menu** (Conta / Sair).
 - **Rail (desktop):** Dashboard, Contas, Tickets, Knowledge (+ IA se role).
 - **Overflow “Mais”:** Team, Billing, Workflows, Notifications, Account, Diagnostics (ABAC como hoje).
 - **Mobile:** barra inferior com os mesmos primários + Mais.
 - Atmosphere decorativa quieta (opacity baixa); sem clutter de cards no chrome.
+- Avatar menu: ADR-NX-016.
 
 ## Fora de escopo (esta fundação)
 

@@ -53,6 +53,8 @@
 | 2026-08-02 | TI 1ª resposta | `first_response_at` + evaluate overdue + dashboard; ADR-NX-013 | RN-TI-003/004 |
 | 2026-08-02 | TI kanban/GMUD | status `gmud` + board Lista/Kanban; ADR-NX-014 | RN-TI-005 |
 | 2026-08-02 | TI team/area | `team`+`area` no ticket + filtros UI; ADR-NX-015 | RN-TI-006 |
+| 2026-08-02 | Shell avatar | UserMenu Conta+Sair; ADR-NX-016 | D-ROAD-D |
+
 
 
 

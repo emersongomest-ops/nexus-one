@@ -53,6 +53,7 @@ export type Messages = {
   navMore: string;
   navWorkspace: string;
   leave: string;
+  userMenuLabel: string;
   tenantLabel: string;
   tenantSwitchHint: string;
   roomOnline: string;
@@ -474,6 +475,7 @@ const ptBR: Messages = {
   navMore: "Mais",
   navWorkspace: "Workspace",
   leave: "Sair",
+  userMenuLabel: "Menu da conta",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Trocar organização",
   roomOnline: "Room online",
@@ -924,6 +926,7 @@ const en: Messages = {
   navMore: "More",
   navWorkspace: "Workspace",
   leave: "Sign out",
+  userMenuLabel: "Account menu",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Switch organization",
   roomOnline: "Room online",
@@ -1373,6 +1376,7 @@ const es: Messages = {
   navMore: "Más",
   navWorkspace: "Workspace",
   leave: "Salir",
+  userMenuLabel: "Menú de cuenta",
   tenantLabel: "Tenant",
   tenantSwitchHint: "Cambiar organización",
   roomOnline: "Room online",

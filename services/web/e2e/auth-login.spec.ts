@@ -46,7 +46,8 @@ test.describe("auth-login.feature", () => {
     expect(options.some((t) => /Nexus Demo/i.test(t))).toBeTruthy();
     expect(options.some((t) => /Nexus Partner/i.test(t))).toBeTruthy();
 
-    await page.getByRole("button", { name: /Sair|Sign out|Salir/i }).click();
+    await page.getByTestId("user-menu-trigger").click();
+    await page.getByTestId("user-menu-leave").click();
     await expect(page).toHaveURL(/\/$/, { timeout: 20000 });
     const token = await page.evaluate(() =>
       sessionStorage.getItem("nexus.access_token"),

@@ -1327,6 +1327,92 @@ a {
   align-items: center;
 }
 
+.nx-user-menu {
+  position: relative;
+}
+
+.nx-user-menu__avatar {
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 999px;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in srgb, var(--nx-signal) 18%, var(--nx-surface));
+  color: var(--nx-ink);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.nx-user-menu__avatar:focus-visible {
+  outline: 2px solid var(--nx-state-focus, var(--nx-signal));
+  outline-offset: 2px;
+}
+
+.nx-user-menu__panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.35rem);
+  min-width: 12.5rem;
+  z-index: 40;
+  border: 1px solid var(--nx-line);
+  background: var(--nx-surface);
+  box-shadow: var(--nx-elev-2, 0 8px 24px rgba(0, 0, 0, 0.12));
+  padding: 0.35rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.nx-user-menu__panel[hidden] {
+  display: none;
+}
+
+.nx-user-menu__meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.45rem 0.55rem 0.55rem;
+  border-bottom: 1px solid var(--nx-line);
+  margin-bottom: 0.2rem;
+}
+
+.nx-user-menu__meta strong {
+  font-size: 0.85rem;
+}
+
+.nx-user-menu__meta span {
+  font-size: 0.72rem;
+  color: var(--nx-mute);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nx-user-menu__item {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  padding: 0.45rem 0.55rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--radius-sm, 0.35rem);
+}
+
+.nx-user-menu__item:hover,
+.nx-user-menu__item:focus-visible {
+  background: var(--nx-state-hover, rgba(13, 159, 125, 0.1));
+}
+
+.nx-user-menu__item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 /* legacy alias — chrome replaces left+nav side-by-side */
 .nx-topbar-left {
   display: contents;

@@ -25,6 +25,7 @@ import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
 import { TeamPanel } from "@/components/TeamPanel";
 import { TicketsPanel } from "@/components/TicketsPanel";
+import { UserMenu } from "@/components/UserMenu";
 import { WorkflowsPanel } from "@/components/WorkflowsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
 import {
@@ -70,6 +71,8 @@ export default function WorkspacePage() {
   const [role, setRole] = useState<string | null>(null);
   const [platformSuper, setPlatformSuper] = useState(false);
   const [platformDiagnostics, setPlatformDiagnostics] = useState(false);
+  const [userName, setUserName] = useState("");
+  const [userEmail, setUserEmail] = useState("");
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -135,6 +138,8 @@ export default function WorkspacePage() {
         setRole(profile.role);
         setPlatformSuper(profile.platform_super);
         setPlatformDiagnostics(profile.platform_diagnostics);
+        setUserName(profile.name ?? "");
+        setUserEmail(profile.email ?? "");
 
         if (!process.env.NEXT_PUBLIC_REVERB_KEY) {
           setRoomStatus(t.roomReverbMissing);
@@ -330,14 +335,13 @@ export default function WorkspacePage() {
                   </select>
                 </label>
               ) : null}
-              <button
-                type="button"
-                className="nx-btn nx-btn-ghost"
-                onClick={() => startTransition(() => leave())}
-                disabled={pending}
-              >
-                {t.leave}
-              </button>
+              <UserMenu
+                name={userName}
+                email={userEmail}
+                leavePending={pending}
+                onAccount={() => goTab("account")}
+                onLeave={() => startTransition(() => leave())}
+              />
             </div>
           </div>
         </header>
