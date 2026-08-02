@@ -31,6 +31,10 @@ class DatabaseSeeder extends Seeder
             ['email' => $demoAttrs['email']],
             $demoAttrs,
         );
+        $user->forceFill([
+            'is_platform_super' => true,
+            'platform_diagnostics' => true,
+        ])->save();
 
         // HQ master on Demo; common agent on Partner (persona switch via tenant).
         $this->upsertMembership($primary->id, (int) $user->id, MembershipRole::Owner);

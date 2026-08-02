@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-01 · Fatia: **ADR-NX-010 stack C** smoke restart+strict verde (`KI_SMOKE=1`).
+Última revisão: 2026-08-01 · Fatia: **ADR-NX-011** platform Super ABAC (isolamento + tetos).
 
 ---
 
@@ -18,8 +18,15 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-04 | Moderation, tool calling, eval, hallucination não implementados | `docs/ai/AI_GATEWAY.md` | Roadmap AIG |
 | D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | `knowledgeOffice.ts` | **mitigado** 2026-08-01; OCR residual |
-| D-AUTHZ-01 | ADR-NX-002 ABAC vs RBAC (`canManageTenant`) | ADR-NX-002; `web/src/lib/api.ts` | ADR revisado ou migração |
-| D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) |
+| D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
+| D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | brief produto 2026-08-01 | Epic B |
+| D-ROAD-C | SLA 1ª resposta + breach, equipe/área, kanban/GMUD, dashboard tickets | brief produto | Epic C |
+| D-ROAD-D | Avatar dropdown, perfil, tema misto real, menu enxuto, KI UI, cotações | DESIGN_SYSTEM | Epic D |
+| D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001 | Epic E |
+| D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | infra/observability | P2 — link/embed ou docs ops |
+| D-WF-NOCODE | Workflows lab ≠ builder nocode | workflow-engine | backlog |
+| D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010 | pós isolamento |
+| D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | MICRO_FAILURES; decision-log | Sink real (email/push) + alertas modal (brief) |
 | D-CHAT-01 | DM via Notification SQLite — sem sync multi-device | `ChatStore` | Canal produto / Reverb |
 | D-CHAT-02 | Broadcast “características” = só papel | fatia chat | Tags/attrs |
 | D-PERF-01 | Saga multi-serviço | MICRO_PERF_MATRIX #2 | Onde RN exigir |
@@ -73,8 +80,8 @@ Ordem: notification → TI → KI → CX → WF → analytics → billing → co
 ## Ordem de pagamento restante
 
 1. ~~P3 higiene~~ (feito)
-2. ~~IA provider / Conversation State / SSE HTTP~~ (feito); residual: **Reverb conversation rooms**
-3. KI: OCR de imagem (PDF/DOCX/XLSX texto pago)
-4. Authz: ADR RBAC explícito **ou** roadmap ABAC
-5. Notification: sink real + saga só onde RN exigir
-6. ~~Rodízio: próximos KI → CX → …~~ **rodízio completo** 2026-08-01
+2. ~~IA / Conversation State / SSE~~; residual Reverb rooms
+3. ~~Authz Super ABAC (fatia A)~~ — matrix perfis UI residual
+4. Epic B → C → D → E (TECH_DEBT D-ROAD-*)
+5. KI OCR; Notification sink; D-OBS-UI
+6. ~~Rodízio qualidade~~ **completo** 2026-08-01

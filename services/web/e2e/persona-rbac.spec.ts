@@ -70,7 +70,9 @@ test.describe("Demo HQ vs Partner agent personas", () => {
     await expect(page.getByTestId("nav-billing")).toHaveCount(0);
     await expect(page.getByTestId("nav-workflows")).toHaveCount(0);
     await expect(page.getByTestId("nav-notifications")).toHaveCount(0);
-    await expect(page.getByTestId("nav-diagnostics")).toHaveCount(0);
+    // Demo user is platform.super — diagnostics stay (ADR-NX-011); tenant admin tabs do not.
+    await openMore(page);
+    await expect(page.getByTestId("nav-diagnostics")).toBeVisible();
     await expect(page.getByTestId("nav-ai")).toHaveCount(0);
     await expect(page.getByTestId("nav-tickets")).toBeVisible();
     await expect(page.getByTestId("nav-accounts")).toBeVisible();

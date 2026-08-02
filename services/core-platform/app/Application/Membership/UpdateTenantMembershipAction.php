@@ -9,20 +9,30 @@ use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\TenantMembership;
+use App\Models\User;
+use App\Support\Authz\PlatformAbac;
 use App\Support\Tenant\TenantMembershipService;
 
-/** Update role/status. Blocks demoting/suspending the last active owner. */
+/** Update role/status. Blocks demoting/suspending the last active owner. Role caps ADR-NX-011. */
 final class UpdateTenantMembershipAction
 {
     public function __construct(
         private readonly TenantMembershipService $memberships,
+        private readonly PlatformAbac $abac,
     ) {}
 
     public function execute(
+        User $actor,
         TenantMembership $membership,
         ?MembershipRole $role = null,
         ?MembershipStatus $status = null,
     ): TenantMembership {
+        if ($role !== null && ! $this->abac->canAssignMembershipRole($actor, $role)) {
+            throw new \App\Domain\Membership\RoleCapExceededException(
+                'Role exceeds actor ceiling (ADR-NX-011).',
+            );
+        }
+
         $becomesNonOwner = $role !== null
             && $membership->role === MembershipRole::Owner
             && $role !== MembershipRole::Owner;

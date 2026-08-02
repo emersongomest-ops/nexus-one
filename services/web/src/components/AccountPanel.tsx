@@ -4,7 +4,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
-  canManageTenant,
+  canUseDiagnostics,
   changePassword,
   fetchMe,
   updateMe,
@@ -19,6 +19,8 @@ export function AccountPanel({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<string | null>(null);
+  const [platformSuper, setPlatformSuper] = useState(false);
+  const [platformDiagnostics, setPlatformDiagnostics] = useState(false);
   const [tenantId, setTenantId] = useState("");
   const [userId, setUserId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -38,6 +40,8 @@ export function AccountPanel({
         setName(me.name);
         setEmail(me.email);
         setRole(me.role);
+        setPlatformSuper(me.platform_super);
+        setPlatformDiagnostics(me.platform_diagnostics);
         setTenantId(me.tenant_id);
         setUserId(me.user_id);
         setError(null);
@@ -180,7 +184,10 @@ export function AccountPanel({
         </button>
       </form>
 
-      {canManageTenant(role) && onOpenDiagnostics ? (
+      {canUseDiagnostics({
+        platformSuper,
+        platformDiagnostics,
+      }) && onOpenDiagnostics ? (
         <p style={{ marginTop: "1.25rem" }}>
           <button
             type="button"

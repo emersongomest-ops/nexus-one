@@ -22,7 +22,7 @@ function activeTenantRole(tenantId?: string | null): string | undefined {
 
 export function canManageTenant(role?: string | null): boolean {
   const r = (role ?? activeTenantRole() ?? '').toLowerCase();
-  return r === 'owner' || r === 'admin';
+  return r === 'owner' || r === 'admin' || r === 'super';
 }
 
 /** CRM mutations (create/edit/delete accounts) — HQ only. */
@@ -30,9 +30,17 @@ export function canMutateAccounts(role?: string | null): boolean {
   return canManageTenant(role);
 }
 
-/** AI assist on tickets — HQ operators (owner/admin). */
+/** AI assist on tickets — HQ operators (owner/admin/super). */
 export function canUseAiAssist(role?: string | null): boolean {
   return canManageTenant(role);
+}
+
+/** Diagnostics / probes — platform.super or platform.diagnostics (ADR-NX-011). */
+export function canUseDiagnostics(opts?: {
+  platformSuper?: boolean | null;
+  platformDiagnostics?: boolean | null;
+}): boolean {
+  return Boolean(opts?.platformSuper || opts?.platformDiagnostics);
 }
 
 export function isPartnerTenantSlug(slug?: string | null): boolean {
@@ -140,6 +148,12 @@ export async function fetchMe(options?: {
   name: string;
   role: string | null;
   service: string;
+  platform_super: boolean;
+  platform_diagnostics: boolean;
+  attributes?: {
+    platform?: { super?: boolean; diagnostics?: boolean };
+    tenant?: { role?: string | null; membership_status?: string | null };
+  };
 }> {
   const token = options?.token ?? getAccessToken();
   const tenantId = options?.tenantId ?? getTenantId();
@@ -162,6 +176,12 @@ export async function fetchMe(options?: {
     name?: string;
     role?: string | null;
     service?: string;
+    platform_super?: boolean;
+    platform_diagnostics?: boolean;
+    attributes?: {
+      platform?: { super?: boolean; diagnostics?: boolean };
+      tenant?: { role?: string | null; membership_status?: string | null };
+    };
   };
 
   if (!res.ok || body.tenant_id === undefined || body.user_id === undefined) {
@@ -175,6 +195,9 @@ export async function fetchMe(options?: {
     name: body.name ?? '',
     role: body.role ?? null,
     service: body.service ?? 'core-platform',
+    platform_super: Boolean(body.platform_super),
+    platform_diagnostics: Boolean(body.platform_diagnostics),
+    attributes: body.attributes,
   };
 }
 

@@ -22,4 +22,5 @@ enum ErrorCode: string
     case LastOwnerRequired = 'LAST_OWNER_REQUIRED';
     case MembershipExists = 'MEMBERSHIP_EXISTS';
     case MembershipNotFound = 'MEMBERSHIP_NOT_FOUND';
+    case RoleCapExceeded = 'ROLE_CAP_EXCEEDED';
 }

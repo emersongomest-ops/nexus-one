@@ -53,6 +53,16 @@ class UserFactory extends Factory
             'email' => 'demo@nexus.local',
             'password' => env('NEXUS_DEMO_PASSWORD', 'demo123456'),
             'email_verified_at' => now(),
+            'is_platform_super' => true,
+            'platform_diagnostics' => true,
+        ]);
+    }
+
+    public function platformSuper(): static
+    {
+        return $this->state(fn (): array => [
+            'is_platform_super' => true,
+            'platform_diagnostics' => true,
         ]);
     }
 }

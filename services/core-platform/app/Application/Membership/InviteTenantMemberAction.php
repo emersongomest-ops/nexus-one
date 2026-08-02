@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Application\Membership;
 
+use App\Domain\Membership\RoleCapExceededException;
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Events\MembershipInvited;
@@ -11,21 +12,36 @@ use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\TenantMembership;
 use App\Models\User;
+use App\Support\Authz\PlatformAbac;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Invite / provision user on tenant (RN-CORE-005).
- * With password → active membership (login imediato). Without → invited + random password.
+ * Include / provision user on tenant (RN-CORE-005 / RN-AUTH-004).
+ * With password → active membership. Without → invited + random password.
  */
 final class InviteTenantMemberAction
 {
+    public function __construct(
+        private readonly PlatformAbac $abac,
+    ) {}
+
     public function execute(
+        User $actor,
         string $tenantId,
         string $email,
         MembershipRole $role,
         ?string $password = null,
+        bool $grantPlatformSuper = false,
     ): TenantMembership {
+        if (! $this->abac->canAssignMembershipRole($actor, $role)) {
+            throw new RoleCapExceededException('Role exceeds actor ceiling (ADR-NX-011).');
+        }
+
+        if ($grantPlatformSuper && ! $this->abac->canGrantPlatformSuper($actor)) {
+            throw new RoleCapExceededException('Only platform.super may grant platform.super.');
+        }
+
         $email = Str::lower(trim($email));
         $activate = is_string($password) && $password !== '';
 
@@ -33,14 +49,24 @@ final class InviteTenantMemberAction
 
         if ($user === null) {
             $user = User::query()->create([
-                'name' => Str::before($email, '@') ?: 'invited',
+                'name' => Str::before($email, '@') ?: 'member',
                 'email' => $email,
                 'password' => Hash::make($activate ? $password : Str::password(32)),
+                'is_platform_super' => $grantPlatformSuper,
+                'platform_diagnostics' => $grantPlatformSuper,
             ]);
-        } elseif ($activate) {
-            $user->forceFill([
-                'password' => Hash::make($password),
-            ])->save();
+        } else {
+            if ($activate) {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ])->save();
+            }
+            if ($grantPlatformSuper) {
+                $user->forceFill([
+                    'is_platform_super' => true,
+                    'platform_diagnostics' => true,
+                ])->save();
+            }
         }
 
         $status = $activate ? MembershipStatus::Active : MembershipStatus::Invited;

@@ -42,16 +42,21 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
         Route::get('/v1/me', function () {
             $user = request()->user();
             $tenantId = TenantContext::id();
-            $role = app(\App\Support\Tenant\TenantMembershipService::class)
-                ->activeRoleForUser((int) $user->id, (string) $tenantId);
+            $memberships = app(\App\Support\Tenant\TenantMembershipService::class);
+            $abac = app(\App\Support\Authz\PlatformAbac::class);
+            $role = $memberships->activeRoleForUser((int) $user->id, (string) $tenantId);
+            $attributes = $abac->subjectAttributes($user, (string) $tenantId);
 
             return response()->json([
                 'tenant_id' => $tenantId,
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'name' => $user->name,
-                'role' => $role,
+                'role' => $role ?? ($abac->isPlatformSuper($user) ? 'super' : null),
                 'membership_role' => $role,
+                'platform_super' => $abac->isPlatformSuper($user),
+                'platform_diagnostics' => $abac->canPlatformDiagnostics($user),
+                'attributes' => $attributes,
                 'service' => config('nexus.service'),
             ]);
         });
@@ -63,16 +68,21 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ])->save();
 
             $tenantId = TenantContext::id();
-            $role = app(\App\Support\Tenant\TenantMembershipService::class)
-                ->activeRoleForUser((int) $user->id, (string) $tenantId);
+            $memberships = app(\App\Support\Tenant\TenantMembershipService::class);
+            $abac = app(\App\Support\Authz\PlatformAbac::class);
+            $role = $memberships->activeRoleForUser((int) $user->id, (string) $tenantId);
+            $attributes = $abac->subjectAttributes($user, (string) $tenantId);
 
             return response()->json([
                 'tenant_id' => $tenantId,
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'name' => $user->name,
-                'role' => $role,
+                'role' => $role ?? ($abac->isPlatformSuper($user) ? 'super' : null),
                 'membership_role' => $role,
+                'platform_super' => $abac->isPlatformSuper($user),
+                'platform_diagnostics' => $abac->canPlatformDiagnostics($user),
+                'attributes' => $attributes,
                 'service' => config('nexus.service'),
             ]);
         })->middleware('throttle:30,1');

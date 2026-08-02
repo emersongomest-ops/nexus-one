@@ -39,13 +39,40 @@ final class TenantMembershipService
     }
 
     /**
-     * Active tenants for a user (login resolution — RN-CORE-005).
-     * Time: O(M) memberships, 1 query + eager tenant (no N+1; status filter in SQL).
+     * Active tenants for a user (login resolution — RN-CORE-005 / RN-AUTH-003).
+     * Super: all active tenants (role claim from membership when present, else "super").
+     * Time: O(M) memberships or O(T) tenants for super; eager tenant (no N+1).
      *
      * @return Collection<int, array{id: string, name: string, slug: string, role: string}>
      */
     public function activeTenantsForUser(int $userId): Collection
     {
+        $user = \App\Models\User::query()->find($userId);
+        if ($user !== null && (bool) $user->is_platform_super) {
+            $byTenant = TenantMembership::query()
+                ->withoutGlobalScope(BelongsToTenantScope::class)
+                ->where('user_id', $userId)
+                ->where('status', MembershipStatus::Active)
+                ->get()
+                ->keyBy('tenant_id');
+
+            return \App\Models\Tenant::query()
+                ->where('status', 'active')
+                ->orderBy('name')
+                ->get(['id', 'name', 'slug'])
+                ->map(static function ($tenant) use ($byTenant): array {
+                    $membership = $byTenant->get($tenant->id);
+
+                    return [
+                        'id' => $tenant->id,
+                        'name' => $tenant->name,
+                        'slug' => $tenant->slug,
+                        'role' => $membership?->role->value ?? 'super',
+                    ];
+                })
+                ->values();
+        }
+
         return TenantMembership::query()
             ->withoutGlobalScope(BelongsToTenantScope::class)
             ->with('tenant:id,name,slug,status')

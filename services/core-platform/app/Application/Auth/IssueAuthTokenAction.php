@@ -48,8 +48,12 @@ final class IssueAuthTokenAction
 
         $tenants = $this->memberships->activeTenantsForUser((int) $user->id);
 
-        if ($tenants->isEmpty()) {
+        if ($tenants->isEmpty() && ! (bool) $user->is_platform_super) {
             throw new MembershipRequiredException('Active tenant membership required.');
+        }
+
+        if ($tenants->isEmpty()) {
+            throw new MembershipRequiredException('No active tenants available for platform.super.');
         }
 
         /** @var TenantRow $default */

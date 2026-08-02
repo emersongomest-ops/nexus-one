@@ -24,6 +24,10 @@ Metas: **500+ RN**. Cada RN em `docs/business/` ou arquivo por domínio com ID e
 | RN-AI-002 | Todo LLM via AI Gateway | AI |
 | RN-SEC-001 | Classificação governa exposição a logs/IA/export | SEC |
 | RN-AUTH-001 | ABAC deny-by-default | AUTH |
+| RN-AUTH-002 | Acesso a ambiente: Super OU membership ativa; senão 403 | AUTH |
+| RN-AUTH-003 | Lista de ambientes: membership; Super pode listar todos | AUTH |
+| RN-AUTH-004 | Teto Admin≤admin, Owner≤owner; só Super promove Super | AUTH |
+| RN-AUTH-005 | Diagnóstico/probes: Super OU grant platform.diagnostics | AUTH |
 | RN-FE-001 | Front sem regra de negócio de domínio | FE |
 | RN-FE-002 | Transições de UI suaves | FE |
 | RN-RT-001 | Channels/rooms sempre prefixados por tenant_id | CORE/RT |

@@ -31,6 +31,7 @@ import {
   ApiError,
   canManageTenant,
   canUseAiAssist,
+  canUseDiagnostics,
   fetchMe,
   logout,
   type TenantSummary,
@@ -67,6 +68,8 @@ export default function WorkspacePage() {
   const [tenantId, setTenantIdState] = useState<string | null>(null);
   const [tenants, setTenantsState] = useState<TenantSummary[]>([]);
   const [role, setRole] = useState<string | null>(null);
+  const [platformSuper, setPlatformSuper] = useState(false);
+  const [platformDiagnostics, setPlatformDiagnostics] = useState(false);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -88,6 +91,8 @@ export default function WorkspacePage() {
     setTenantId(nextId);
     setTenantIdState(nextId);
     setRole(getTenants().find((row) => row.id === nextId)?.role ?? null);
+    setPlatformSuper(false);
+    setPlatformDiagnostics(false);
     setRoomStatus("idle");
     setRoomOk(false);
     setReloadKey((k) => k + 1);
@@ -128,6 +133,8 @@ export default function WorkspacePage() {
         const profile = await fetchMe({ token, tenantId: activeTenant });
         if (cancelled) return;
         setRole(profile.role);
+        setPlatformSuper(profile.platform_super);
+        setPlatformDiagnostics(profile.platform_diagnostics);
 
         if (!process.env.NEXT_PUBLIC_REVERB_KEY) {
           setRoomStatus(t.roomReverbMissing);
@@ -169,9 +176,16 @@ export default function WorkspacePage() {
   }, [router, tenantId, reloadKey, t]);
 
   useEffect(() => {
+    const showDiag = canUseDiagnostics({
+      platformSuper,
+      platformDiagnostics,
+    });
+    if (tab === "diagnostics" && !showDiag) {
+      setTab("dashboard");
+      return;
+    }
     if (
-      (tab === "diagnostics" ||
-        tab === "team" ||
+      (tab === "team" ||
         tab === "billing" ||
         tab === "workflows" ||
         tab === "notifications" ||
@@ -180,7 +194,7 @@ export default function WorkspacePage() {
     ) {
       setTab("dashboard");
     }
-  }, [tab, role]);
+  }, [tab, role, platformSuper, platformDiagnostics]);
 
   useEffect(() => {
     if (!moreOpen) return;
@@ -202,6 +216,10 @@ export default function WorkspacePage() {
 
   const showAdmin = canManageTenant(role);
   const showAi = canUseAiAssist(role);
+  const showDiagnostics = canUseDiagnostics({
+    platformSuper,
+    platformDiagnostics,
+  });
 
   const primaryNav: NavItem[] = [
     { id: "dashboard", label: t.navDashboard },
@@ -219,7 +237,7 @@ export default function WorkspacePage() {
       ? [{ id: "notifications" as const, label: t.navNotifications }]
       : []),
     { id: "account", label: t.navAccount },
-    ...(showAdmin
+    ...(showDiagnostics
       ? [{ id: "diagnostics" as const, label: t.navDiagnostics }]
       : []),
   ];
@@ -339,7 +357,11 @@ export default function WorkspacePage() {
             {tab === "notifications" ? <NotificationsPanel /> : null}
             {tab === "ai" ? <AiAssistPanel /> : null}
             {tab === "account" ? (
-              <AccountPanel onOpenDiagnostics={() => goTab("diagnostics")} />
+              <AccountPanel
+                onOpenDiagnostics={
+                  showDiagnostics ? () => goTab("diagnostics") : undefined
+                }
+              />
             ) : null}
             {tab === "diagnostics" ? (
               <ServicesHubPanel

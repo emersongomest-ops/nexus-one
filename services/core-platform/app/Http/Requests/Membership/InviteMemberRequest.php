@@ -26,6 +26,7 @@ final class InviteMemberRequest extends FormRequest
             'role' => ['required', 'string', Rule::enum(MembershipRole::class)],
             'password' => ['required', 'string', 'confirmed', Password::defaults()],
             'password_confirmation' => ['required', 'string'],
+            'is_platform_super' => ['sometimes', 'boolean'],
         ];
     }
 }
