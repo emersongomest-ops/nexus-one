@@ -2,6 +2,15 @@ import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import type { MetricsRegistry } from '@nexus-one/satellite-kit';
+import {
+  WF_ACTIONS,
+  WF_CHANNELS,
+  WF_FIELDS,
+  WF_OPS,
+  ruleStore,
+  workflowCatalog,
+  type WfRuleRecord,
+} from './ruleStore.js';
 
 type Execution = {
   id: string;
@@ -13,35 +22,161 @@ type Execution = {
   created_at: string;
 };
 
-const RULES = [
-  {
-    id: 'escalate_open_ticket',
-    when: 'ticket.status == open AND age_hours > 24',
-    then: 'notify_ops + raise_priority',
-  },
-  {
-    id: 'billing_overdue_nudge',
-    when: 'invoice.status == overdue',
-    then: 'enqueue_notification(email)',
-  },
-] as const;
+const conditionSchema = z.object({
+  field: z.enum(WF_FIELDS),
+  op: z.enum(WF_OPS),
+  value: z.string().trim().min(1).max(120),
+});
+
+const actionSchema = z.object({
+  type: z.enum(WF_ACTIONS),
+  channel: z.enum(WF_CHANNELS).optional(),
+});
+
+const ruleBody = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1)
+    .max(120)
+    .regex(/^[a-z0-9][a-z0-9_-]*$/i)
+    .optional(),
+  name: z.string().trim().min(1).max(120),
+  enabled: z.boolean().optional(),
+  when_all: z.array(conditionSchema).min(1).max(12),
+  then_actions: z.array(actionSchema).min(1).max(12),
+});
+
+const rulePatchBody = z.object({
+  name: z.string().trim().min(1).max(120).optional(),
+  enabled: z.boolean().optional(),
+  when_all: z.array(conditionSchema).min(1).max(12).optional(),
+  then_actions: z.array(actionSchema).min(1).max(12).optional(),
+});
 
 const startBody = z.object({
   rule_id: z.string().trim().min(1).max(120),
   input: z.record(z.unknown()).default({}),
 });
 
-const store = new Map<string, Execution>();
+const executions = new Map<string, Execution>();
+
+function publicRule(row: WfRuleRecord) {
+  return {
+    id: row.id,
+    name: row.name,
+    enabled: row.enabled,
+    when: row.when,
+    then: row.then,
+    when_all: row.when_all,
+    then_actions: row.then_actions,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  };
+}
 
 export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry): void {
-  app.get('/api/v1/workflows/rules', async (request) => {
+  app.get('/api/v1/workflows/catalog', async (request) => {
     metrics.incDomainOp();
     return {
-      data: RULES,
+      data: workflowCatalog(),
       tenant_id: request.principal?.tenantId,
       correlation_id: request.correlationId,
     };
   });
+
+  app.get('/api/v1/workflows/rules', async (request) => {
+    const tenantId = request.principal!.tenantId;
+    metrics.incDomainOp();
+    return {
+      data: ruleStore.list(tenantId).map(publicRule),
+      tenant_id: tenantId,
+      correlation_id: request.correlationId,
+    };
+  });
+
+  app.post('/api/v1/workflows/rules', async (request, reply) => {
+    const parsed = ruleBody.safeParse(request.body);
+    if (!parsed.success) {
+      return reply.status(422).send({
+        message: 'Invalid rule payload.',
+        error: 'VALIDATION_ERROR',
+        details: parsed.error.flatten(),
+        correlation_id: request.correlationId,
+      });
+    }
+    const tenantId = request.principal!.tenantId;
+    try {
+      const row = ruleStore.create(tenantId, parsed.data);
+      metrics.incDomainOp();
+      return reply.status(201).send(publicRule(row));
+    } catch (err) {
+      const e = err as { statusCode?: number; code?: string; message: string };
+      if (e.statusCode === 409) {
+        return reply.status(409).send({
+          message: e.message,
+          error: e.code ?? 'RULE_EXISTS',
+          correlation_id: request.correlationId,
+        });
+      }
+      throw err;
+    }
+  });
+
+  app.patch<{ Params: { id: string } }>(
+    '/api/v1/workflows/rules/:id',
+    async (request, reply) => {
+      const parsed = rulePatchBody.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(422).send({
+          message: 'Invalid rule patch.',
+          error: 'VALIDATION_ERROR',
+          details: parsed.error.flatten(),
+          correlation_id: request.correlationId,
+        });
+      }
+      if (
+        parsed.data.name === undefined &&
+        parsed.data.enabled === undefined &&
+        parsed.data.when_all === undefined &&
+        parsed.data.then_actions === undefined
+      ) {
+        return reply.status(422).send({
+          message: 'Empty patch.',
+          error: 'VALIDATION_ERROR',
+          correlation_id: request.correlationId,
+        });
+      }
+      const tenantId = request.principal!.tenantId;
+      const row = ruleStore.update(tenantId, request.params.id, parsed.data);
+      if (!row) {
+        return reply.status(404).send({
+          message: 'Rule not found.',
+          error: 'RULE_NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+      metrics.incDomainOp();
+      return publicRule(row);
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    '/api/v1/workflows/rules/:id',
+    async (request, reply) => {
+      const tenantId = request.principal!.tenantId;
+      const ok = ruleStore.delete(tenantId, request.params.id);
+      if (!ok) {
+        return reply.status(404).send({
+          message: 'Rule not found.',
+          error: 'RULE_NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+      metrics.incDomainOp();
+      return reply.status(204).send();
+    },
+  );
 
   app.post('/api/v1/workflows/executions', async (request, reply) => {
     const parsed = startBody.safeParse(request.body);
@@ -54,8 +189,9 @@ export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry)
       });
     }
 
-    const rule = RULES.find((r) => r.id === parsed.data.rule_id);
-    if (!rule) {
+    const tenantId = request.principal!.tenantId;
+    const rule = ruleStore.get(tenantId, parsed.data.rule_id);
+    if (!rule || !rule.enabled) {
       return reply.status(404).send({
         message: 'Rule not found.',
         error: 'RULE_NOT_FOUND',
@@ -63,24 +199,29 @@ export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry)
       });
     }
 
-    const tenantId = request.principal!.tenantId;
     const execution: Execution = {
       id: randomUUID(),
       rule_id: rule.id,
       tenant_id: tenantId,
       status: 'completed',
       input: parsed.data.input,
-      result: { when: rule.when, then: rule.then, audited: true },
+      result: {
+        when: rule.when,
+        then: rule.then,
+        when_all: rule.when_all,
+        then_actions: rule.then_actions,
+        audited: true,
+      },
       created_at: new Date().toISOString(),
     };
-    store.set(execution.id, execution);
+    executions.set(execution.id, execution);
     metrics.incDomainOp();
     return reply.status(201).send(execution);
   });
 
   app.get('/api/v1/workflows/executions', async (request) => {
     const tenantId = request.principal!.tenantId;
-    const rows = [...store.values()]
+    const rows = [...executions.values()]
       .filter((e) => e.tenant_id === tenantId)
       .sort((a, b) => b.created_at.localeCompare(a.created_at))
       .slice(0, 50);
@@ -92,20 +233,24 @@ export function registerWfRoutes(app: FastifyInstance, metrics: MetricsRegistry)
     };
   });
 
-  app.get<{ Params: { id: string } }>('/api/v1/workflows/executions/:id', async (request, reply) => {
-    const execution = store.get(request.params.id);
-    if (!execution || execution.tenant_id !== request.principal!.tenantId) {
-      return reply.status(404).send({
-        message: 'Execution not found.',
-        error: 'EXECUTION_NOT_FOUND',
-        correlation_id: request.correlationId,
-      });
-    }
-    metrics.incDomainOp();
-    return execution;
-  });
+  app.get<{ Params: { id: string } }>(
+    '/api/v1/workflows/executions/:id',
+    async (request, reply) => {
+      const execution = executions.get(request.params.id);
+      if (!execution || execution.tenant_id !== request.principal!.tenantId) {
+        return reply.status(404).send({
+          message: 'Execution not found.',
+          error: 'EXECUTION_NOT_FOUND',
+          correlation_id: request.correlationId,
+        });
+      }
+      metrics.incDomainOp();
+      return execution;
+    },
+  );
 }
 
 export function __clearExecutionsForTests(): void {
-  store.clear();
+  executions.clear();
+  ruleStore.clearForTests();
 }

@@ -1,6 +1,6 @@
 # DOM-WF — Workflow Engine
 
-Produto embutido: regras SE/ENTÃO sem programação.
+Produto embutido: regras SE/ENTÃO sem programação (**ADR-NX-031** builder form).
 
 ## Exemplo
 
@@ -14,6 +14,8 @@ ENTÃO
   Escalar supervisor
   Registrar auditoria
 ```
+
+Lab: `POST /api/v1/workflows/rules` com `when_all` + `then_actions` (allowlists). Canvas visual = residual.
 
 ## Regras seed
 

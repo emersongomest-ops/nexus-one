@@ -66,8 +66,8 @@ describe("fxQuotes ADR-NX-018/030", () => {
     });
     expect(payload.source).toBe("live");
     expect(payload.quotes[0]?.rate_minor).toBe(51000);
-    expect(String(fetchImpl.mock.calls[0]?.[0])).toContain(
-      "economia.awesomeapi.com.br",
-    );
+    expect(fetchImpl).toHaveBeenCalled();
+    const firstArg = fetchImpl.mock.calls.at(0)?.at(0);
+    expect(String(firstArg)).toContain("economia.awesomeapi.com.br");
   });
 });

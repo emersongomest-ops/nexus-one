@@ -1451,10 +1451,32 @@ export async function listKnowledgeDocuments(
   };
 }
 
+export type WorkflowCondition = {
+  field: string;
+  op: string;
+  value: string;
+};
+
+export type WorkflowAction = {
+  type: string;
+  channel?: string;
+};
+
 export type WorkflowRule = {
   id: string;
+  name?: string;
+  enabled?: boolean;
   when: string;
   then: string;
+  when_all?: WorkflowCondition[];
+  then_actions?: WorkflowAction[];
+};
+
+export type WorkflowCatalog = {
+  fields: string[];
+  ops: string[];
+  actions: string[];
+  channels: string[];
 };
 
 export type WorkflowExecution = {
@@ -1477,6 +1499,56 @@ export async function fetchWorkflowRules(): Promise<WorkflowRule[]> {
     throw new ApiError(res.status, body as ApiErrorBody);
   }
   return unwrapList<WorkflowRule>(body);
+}
+
+export async function fetchWorkflowCatalog(): Promise<WorkflowCatalog> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/workflows?resource=catalog', {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & { data?: WorkflowCatalog };
+  if (!res.ok || !body.data) {
+    throw new ApiError(res.status, body);
+  }
+  return body.data;
+}
+
+export async function createWorkflowRule(input: {
+  id?: string;
+  name: string;
+  enabled?: boolean;
+  when_all: WorkflowCondition[];
+  then_actions: WorkflowAction[];
+}): Promise<WorkflowRule> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch('/api/workflows?resource=rules', {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkflowRule;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function deleteWorkflowRule(id: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/workflows?resource=rules&id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    },
+  );
+  if (!res.ok && res.status !== 204) {
+    const body = (await parseJson(res)) as ApiErrorBody;
+    throw new ApiError(res.status, body);
+  }
 }
 
 export async function fetchWorkflowExecutions(): Promise<WorkflowExecution[]> {

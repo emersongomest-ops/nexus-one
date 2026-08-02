@@ -318,6 +318,17 @@ export type Messages = {
   workflowsWhen: string;
   workflowsThen: string;
   workflowsNotifyOk: string;
+  workflowsBuilder: string;
+  workflowsName: string;
+  workflowsAddCondition: string;
+  workflowsAddAction: string;
+  workflowsCreate: string;
+  workflowsCreating: string;
+  workflowsCreateOk: string;
+  workflowsCreateFail: string;
+  workflowsDelete: string;
+  workflowsValue: string;
+  workflowsChannel: string;
   notificationsTitle: string;
   notificationsLede: string;
   ticketsKbSearch: string;
@@ -780,7 +791,7 @@ const ptBR: Messages = {
   knowledgeBodyTooLong: "Corpo acima de 20.000 caracteres — encurte antes de indexar.",
   workflowsTitle: "Automações",
   workflowsLede:
-    "Regras do Workflow Engine. Ao executar uma regra com notificação, o outbox do Notification é alimentado de verdade.",
+    "Builder SE/ENTÃO (ADR-NX-031). Catálogo allowlisted; execute e alimente o outbox quando houver notificação.",
   workflowsRules: "Regras",
   workflowsExecutions: "Execuções recentes",
   workflowsRun: "Executar",
@@ -792,6 +803,17 @@ const ptBR: Messages = {
   workflowsWhen: "quando",
   workflowsThen: "então",
   workflowsNotifyOk: "Notificação enfileirada ({template}) — veja Notificações.",
+  workflowsBuilder: "Nova regra (SE / ENTÃO)",
+  workflowsName: "Nome",
+  workflowsAddCondition: "Condição",
+  workflowsAddAction: "Ação",
+  workflowsCreate: "Salvar regra",
+  workflowsCreating: "Salvando…",
+  workflowsCreateOk: "Regra {id} criada.",
+  workflowsCreateFail: "Falha ao criar regra.",
+  workflowsDelete: "Excluir",
+  workflowsValue: "valor",
+  workflowsChannel: "canal",
   notificationsTitle: "Notificações",
   notificationsLede:
     "Chat entre membros (push `chat_dm`) + outbox manual. Rabbit quando disponível.",
@@ -1268,7 +1290,7 @@ const en: Messages = {
   knowledgeBodyTooLong: "Body over 20,000 characters — shorten before indexing.",
   workflowsTitle: "Automations",
   workflowsLede:
-    "Workflow Engine rules. Running a notify rule enqueues a real Notification outbox row.",
+    "IF/THEN builder (ADR-NX-031). Allowlisted catalog; run rules and enqueue Notification when needed.",
   workflowsRules: "Rules",
   workflowsExecutions: "Recent executions",
   workflowsRun: "Run",
@@ -1280,6 +1302,17 @@ const en: Messages = {
   workflowsWhen: "when",
   workflowsThen: "then",
   workflowsNotifyOk: "Notification enqueued ({template}) — see Notifications.",
+  workflowsBuilder: "New rule (IF / THEN)",
+  workflowsName: "Name",
+  workflowsAddCondition: "Condition",
+  workflowsAddAction: "Action",
+  workflowsCreate: "Save rule",
+  workflowsCreating: "Saving…",
+  workflowsCreateOk: "Rule {id} created.",
+  workflowsCreateFail: "Failed to create rule.",
+  workflowsDelete: "Delete",
+  workflowsValue: "value",
+  workflowsChannel: "channel",
   notificationsTitle: "Notifications",
   notificationsLede:
     "User chat (push `chat_dm`) + manual outbox. Rabbit when available.",
@@ -1755,7 +1788,7 @@ const es: Messages = {
   knowledgeBodyTooLong: "Cuerpo sobre 20.000 caracteres — acorta antes de indexar.",
   workflowsTitle: "Automatizaciones",
   workflowsLede:
-    "Reglas del Workflow Engine. Al ejecutar una regla con notificación, el outbox de Notification se alimenta de verdad.",
+    "Builder SI/ENTONCES (ADR-NX-031). Catálogo allowlisted; ejecuta y alimenta Notification cuando aplica.",
   workflowsRules: "Reglas",
   workflowsExecutions: "Ejecuciones recientes",
   workflowsRun: "Ejecutar",
@@ -1767,6 +1800,17 @@ const es: Messages = {
   workflowsWhen: "cuando",
   workflowsThen: "entonces",
   workflowsNotifyOk: "Notificación encolada ({template}) — ver Notificaciones.",
+  workflowsBuilder: "Nueva regla (SI / ENTONCES)",
+  workflowsName: "Nombre",
+  workflowsAddCondition: "Condición",
+  workflowsAddAction: "Acción",
+  workflowsCreate: "Guardar regla",
+  workflowsCreating: "Guardando…",
+  workflowsCreateOk: "Regla {id} creada.",
+  workflowsCreateFail: "Error al crear regla.",
+  workflowsDelete: "Eliminar",
+  workflowsValue: "valor",
+  workflowsChannel: "canal",
   notificationsTitle: "Notificaciones",
   notificationsLede:
     "Chat entre miembros (push `chat_dm`) + outbox manual. Rabbit si está disponible.",

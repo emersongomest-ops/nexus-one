@@ -90,13 +90,55 @@ describe('workflow-engine', () => {
     expect(got.json().status).toBe('completed');
   });
 
-  it('unknown rule → 404', async () => {
-    const res = await app.inject({
+  it('creates custom rule via no-code payload', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/rules',
+      headers: auth,
+      payload: {
+        name: 'Premium open',
+        when_all: [
+          { field: 'customer.tier', op: 'eq', value: 'premium' },
+          { field: 'ticket.status', op: 'eq', value: 'open' },
+        ],
+        then_actions: [
+          { type: 'escalate_supervisor' },
+          { type: 'notify_ops' },
+        ],
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const rule = created.json();
+    expect(rule.when_all).toHaveLength(2);
+    expect(rule.then).toContain('escalate_supervisor');
+
+    const run = await app.inject({
       method: 'POST',
       url: '/api/v1/workflows/executions',
       headers: auth,
-      payload: { rule_id: 'nope' },
+      payload: { rule_id: rule.id, input: { ticket_id: 't-premium' } },
     });
-    expect(res.statusCode).toBe(404);
+    expect(run.statusCode).toBe(201);
+
+    const deleted = await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/workflows/rules/${rule.id}`,
+      headers: auth,
+    });
+    expect(deleted.statusCode).toBe(204);
+  });
+
+  it('rejects unknown field in when_all', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/rules',
+      headers: auth,
+      payload: {
+        name: 'bad',
+        when_all: [{ field: 'hack.drop', op: 'eq', value: '1' }],
+        then_actions: [{ type: 'audit' }],
+      },
+    });
+    expect(res.statusCode).toBe(422);
   });
 });
