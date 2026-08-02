@@ -38,6 +38,11 @@ Todo request IA: `request_id`, tenant, etapas, custos estimados, cache hit/miss.
 
 **Laravel:** Monolog context `service=core|billing` + `correlation_id` (middleware).
 
+## Superfície no produto (ADR-NX-024)
+
+Aba **Diagnóstico** lista links lab (Grafana :3001, Prometheus :9090, Loki :3100, Jaeger :16686).  
+Override: `NEXT_PUBLIC_OBS_*_URL`. Subir stack: `compose --profile obs`.
+
 ## Loki / Grafana — queries por serviço
 
 Label **`service`** é obrigatória no pipeline (Promtail/OTel → Loki).

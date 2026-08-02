@@ -61,6 +61,7 @@
 | 2026-08-02 | Classif + crypto | KI retrieve gate + support_pin; ADR-NX-021 | D-ROAD-E E2 |
 | 2026-08-02 | Consent server | privacy_consents + banner sync; ADR-NX-022 | D-ROAD-E E3 |
 | 2026-08-02 | DSAR export/erase | Core snapshot + anonimize; ADR-NX-023 | D-ROAD-E mitigado |
+| 2026-08-02 | OBS UI | links Grafana/Prom/Loki/Jaeger no Diagnóstico; ADR-NX-024 | D-OBS-UI mitigado |
 
 
 

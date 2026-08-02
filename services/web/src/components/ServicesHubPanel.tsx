@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import { getAccessToken, getTenantId } from "@/lib/session";
 import { SATELLITE_PROBES, SATELLITE_PRODUCT_TAB, newCorrelationId, type WorkspaceProductTab } from "@/lib/services";
+import { labObservabilityLinks } from "@/lib/obsLinks";
 
 type ProbeResult = {
   healthOk: boolean | null;
@@ -204,6 +205,31 @@ export function ServicesHubPanel({
           );
         })}
       </ul>
+
+      <div className="nx-account-form" data-testid="obs-links" style={{ marginTop: "1.5rem" }}>
+        <h2 className="nx-account-form__title">{t.obsTitle}</h2>
+        <p className="nx-lede nx-lede--soft">{t.obsLede}</p>
+        <ul className="nx-list">
+          {labObservabilityLinks().map((link) => (
+            <li key={link.id} className="nx-list__item">
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nx-text-link"
+                data-testid={`obs-link-${link.id}`}
+              >
+                {link.label}
+              </a>
+              <span className="nx-lede nx-lede--soft"> — {link.hint}</span>
+              <p className="nx-lede nx-lede--soft">
+                <code>{link.href}</code>
+              </p>
+            </li>
+          ))}
+        </ul>
+        <p className="nx-lede nx-lede--soft">{t.obsComposeHint}</p>
+      </div>
     </section>
   );
 }

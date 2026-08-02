@@ -401,6 +401,9 @@ export type Messages = {
   servicesSampleFail: string;
   servicesSampleSkip: string;
   servicesOpenProduct: string;
+  obsTitle: string;
+  obsLede: string;
+  obsComposeHint: string;
   aiTitle: string;
   aiLede: string;
   aiForbidden: string;
@@ -870,6 +873,11 @@ const ptBR: Messages = {
   servicesSampleFail: "falha",
   servicesSampleSkip: "sem amostra",
   servicesOpenProduct: "Abrir produto",
+  obsTitle: "Observabilidade (lab)",
+  obsLede:
+    "UIs do stack --profile obs. Abrir em nova aba — não embute iframe (auth/CSP).",
+  obsComposeHint:
+    "Subir: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
   aiTitle: "Assistente IA",
   aiLede:
     "Converse com o AI Gateway: modos do registry, citações do Knowledge e histórico local.",
@@ -1341,6 +1349,11 @@ const en: Messages = {
   servicesSampleFail: "fail",
   servicesSampleSkip: "no sample",
   servicesOpenProduct: "Open product",
+  obsTitle: "Observability (lab)",
+  obsLede:
+    "Stack UIs from --profile obs. Opens in a new tab — no iframe embed (auth/CSP).",
+  obsComposeHint:
+    "Start: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
   aiTitle: "AI assist",
   aiLede:
     "Chat with the AI Gateway: registry modes, Knowledge citations, and local history.",
@@ -1811,6 +1824,11 @@ const es: Messages = {
   servicesSampleFail: "fallo",
   servicesSampleSkip: "sin muestra",
   servicesOpenProduct: "Abrir producto",
+  obsTitle: "Observabilidad (lab)",
+  obsLede:
+    "UIs del stack --profile obs. Abrir en pestaña nueva — sin iframe (auth/CSP).",
+  obsComposeHint:
+    "Subir: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
   aiTitle: "Asistente IA",
   aiLede:
     "Chatea con el AI Gateway: modos del registry, citas de Knowledge e historial local.",
