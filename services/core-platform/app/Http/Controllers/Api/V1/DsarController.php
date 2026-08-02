@@ -46,7 +46,7 @@ final class DsarController
             'privacy_consents' => $consents,
             'notes' => [
                 'classification' => 'export includes Interno/Confidencial profile fields; encrypted fields omitted as ciphertext',
-                'satellites' => 'Core snapshot; chat/AI erase via ADR-NX-029 fan-out on erasure',
+                'satellites' => 'Core snapshot; full satellite erase via ADR-NX-029/033 fan-out on erasure',
             ],
         ]);
     }
@@ -63,6 +63,8 @@ final class DsarController
         /** @var User $user */
         $user = $request->user();
         $userId = (int) $user->id;
+        $subjectEmail = (string) $user->email;
+        $subjectName = (string) $user->name;
         $correlationId = $request->header('X-Correlation-Id');
 
         DB::transaction(function () use ($user, $userId): void {
@@ -88,12 +90,26 @@ final class DsarController
         $satellites = $this->satelliteErasure->fanout(
             $userId,
             is_string($correlationId) ? $correlationId : null,
+            [
+                'email' => $subjectEmail,
+                'name' => $subjectName,
+            ],
         );
+        $satellitesComplete = $this->satelliteErasure->allConfirmed($satellites);
 
+        // "erased" only ever meant the Core record (PII, credentials, memberships) — that part
+        // is always true here because it just ran inside the transaction above. It must NOT be
+        // read as "erasure is fully done everywhere": if any satellite is not "ok", personal
+        // data may still exist in that service, so the response says so explicitly instead of
+        // reporting a false positive to a DPO/compliance reviewer.
         return response()->json([
-            'erased' => true,
+            'core_erased' => true,
+            'satellites_complete' => $satellitesComplete,
+            'status' => $satellitesComplete ? 'complete' : 'partial',
             'user_id' => $userId,
-            'message' => 'Account anonymized. Re-authenticate is required.',
+            'message' => $satellitesComplete
+                ? 'Account anonymized in Core and confirmed erased in every satellite service. Re-authenticate is required.'
+                : 'Account anonymized in Core. One or more satellite services did NOT confirm erasure — see "satellites" for which ones and retry/investigate before considering this DSAR request closed.',
             'satellites' => $satellites,
         ]);
     }

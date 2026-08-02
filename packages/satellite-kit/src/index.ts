@@ -14,3 +14,9 @@ export {
   type SatelliteConfig,
   type CreateSatelliteAppOptions,
 } from './createApp.js';
+export {
+  registerErasureRoute,
+  type ErasureResult,
+  type ErasureContext,
+  type RegisterErasureRouteOptions,
+} from './erasure.js';

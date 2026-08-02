@@ -15,6 +15,7 @@ import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
 import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerTicketRoutes } from './http/tickets.js';
+import { registerErasureRoute } from '@nexus-one/satellite-kit';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -118,6 +119,17 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   }));
 
   app.get('/metrics', async () => metrics.snapshot());
+
+  /**
+   * ADR-NX-033 — Core DSAR fan-out. Redact free-text authored by the subject
+   * (message bodies + ticket subject/description) and clear assignee links.
+   * Opaque numeric user ids stay; Core already anonymized the account.
+   */
+  registerErasureRoute(app, {
+    serviceName: config.serviceName,
+    internalToken: config.internalToken,
+    onErase: (userId) => tickets.eraseSubject(userId),
+  });
 
   registerTicketRoutes(app, {
     tickets,

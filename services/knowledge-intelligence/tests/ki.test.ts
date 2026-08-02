@@ -261,4 +261,28 @@ describe('knowledge-intelligence', () => {
     expect(search.json().data).toHaveLength(1);
     expect(search.json().data[0].title).toBe('Live boleto');
   });
+
+  it('internal erasure confirms no user-scoped PII (ADR-NX-033)', async () => {
+    const withToken = (await buildApp({
+      PORT: '8004',
+      SERVICE_NAME: 'knowledge-intelligence',
+      NEXUS_AUTH_MODE: 'dev',
+      LOG_LEVEL: 'silent',
+      NEXUS_INTERNAL_TOKEN: 'erase-tok',
+    })) as FastifyInstance & { knowledgeStore: KnowledgeDocStore };
+    await withToken.ready();
+    const res = await withToken.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'erase-tok' },
+      payload: { user_id: '1' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json()).toMatchObject({
+      erased: true,
+      service: 'knowledge-intelligence',
+      note: 'no_pii_duplicated_documents_are_tenant_scoped_not_user_scoped',
+    });
+    await withToken.close();
+  });
 });

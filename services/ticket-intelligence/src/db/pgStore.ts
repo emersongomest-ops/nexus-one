@@ -193,6 +193,38 @@ export async function openPgStore(databaseUrl: string): Promise<TicketStore> {
       `;
       return rows.map(normalizeTicket);
     },
+    async eraseSubject(userId) {
+      const uid = Number(userId);
+      if (!Number.isInteger(uid) || uid < 1) {
+        return {
+          messages_redacted: 0,
+          tickets_redacted: 0,
+          assignees_cleared: 0,
+        };
+      }
+      const erased = '[erased]';
+      const now = new Date().toISOString();
+      const messages = await sql`
+        UPDATE ticket_messages
+        SET body = ${erased}
+        WHERE author_id = ${uid} AND body <> ${erased}
+      `;
+      const tickets = await sql`
+        UPDATE tickets
+        SET subject = ${erased}, description = '', updated_at = ${now}
+        WHERE created_by = ${uid} AND subject <> ${erased}
+      `;
+      const assignees = await sql`
+        UPDATE tickets
+        SET assignee_user_id = NULL, updated_at = ${now}
+        WHERE assignee_user_id = ${uid}
+      `;
+      return {
+        messages_redacted: Number(messages.count ?? 0),
+        tickets_redacted: Number(tickets.count ?? 0),
+        assignees_cleared: Number(assignees.count ?? 0),
+      };
+    },
     async close() {
       await sql.end({ timeout: 5 });
     },

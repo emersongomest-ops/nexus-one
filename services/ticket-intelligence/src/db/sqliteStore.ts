@@ -217,6 +217,41 @@ export function openSqliteStore(databasePath: string): TicketStore {
         )
         .all(tenantId, nowIso) as TicketRow[]).map(normalizeTicket);
     },
+    async eraseSubject(userId) {
+      const uid = Number(userId);
+      if (!Number.isInteger(uid) || uid < 1) {
+        return {
+          messages_redacted: 0,
+          tickets_redacted: 0,
+          assignees_cleared: 0,
+        };
+      }
+      const erased = '[erased]';
+      const now = new Date().toISOString();
+      const messages = db
+        .prepare(
+          `UPDATE ticket_messages SET body = ? WHERE author_id = ? AND body != ?`,
+        )
+        .run(erased, uid, erased);
+      const tickets = db
+        .prepare(
+          `UPDATE tickets
+           SET subject = ?, description = '', updated_at = ?
+           WHERE created_by = ? AND subject != ?`,
+        )
+        .run(erased, now, uid, erased);
+      const assignees = db
+        .prepare(
+          `UPDATE tickets SET assignee_user_id = NULL, updated_at = ?
+           WHERE assignee_user_id = ?`,
+        )
+        .run(now, uid);
+      return {
+        messages_redacted: Number(messages.changes ?? 0),
+        tickets_redacted: Number(tickets.changes ?? 0),
+        assignees_cleared: Number(assignees.changes ?? 0),
+      };
+    },
     async close() {
       db.close();
     },

@@ -48,5 +48,14 @@ export type TicketStore = {
   }): Promise<TicketMessage>;
   /** Open tickets past first-response due without response (RN-TI-003). */
   listOverdueFirstResponse(tenantId: string, nowIso: string): Promise<TicketRow[]>;
+  /**
+   * ADR-NX-033 — redact free-text authored by subject; clear assignee.
+   * Pseudonymous user ids remain (Core already anonymized the account).
+   */
+  eraseSubject(userId: string): Promise<{
+    messages_redacted: number;
+    tickets_redacted: number;
+    assignees_cleared: number;
+  }>;
   close(): Promise<void>;
 };

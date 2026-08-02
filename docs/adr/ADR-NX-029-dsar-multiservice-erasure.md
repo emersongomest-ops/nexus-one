@@ -16,8 +16,9 @@ ADR-NX-023 anonimiza só o Core. Chat (notification) e Conversation State (ai-ga
 2. Auth: `X-Nexus-Internal-Token` (mesmo `NEXUS_INTERNAL_TOKEN`).  
 3. SSRF: allowlist de hosts (`127.0.0.1`, `localhost`, `notification`, `ai-gateway`, `host.docker.internal`).  
 4. Falha de satélite **não** reverte Core; resposta inclui `satellites` status.  
-5. Escopo lab: chat messages/presence + AI conversations. TI/KI/CX = residual.
+5. Escopo lab: chat messages/presence + AI conversations + TI free-text scrub +
+   CX contact scrub + KI/billing/analytics/WF confirm (ADR-NX-033).
 
 ## Consequências
 
-Residual erase multi-serviço **mitigado** para chat+AIG. Outros satélites depois.
+Fan-out multi-serviço mitigado (ADR-NX-029 + ADR-NX-033). Encrypt amplo residual.

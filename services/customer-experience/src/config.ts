@@ -3,6 +3,7 @@ export type AppConfig = {
   serviceName: string;
   authMode: 'dev' | 'introspect';
   coreIntrospectUrl: string | null;
+  internalToken: string | null;
   logLevel: string;
   databasePath: string;
 };
@@ -13,6 +14,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     serviceName: env.SERVICE_NAME ?? 'customer-experience',
     authMode: env.NEXUS_AUTH_MODE === 'introspect' ? 'introspect' : 'dev',
     coreIntrospectUrl: env.CORE_INTROSPECT_URL?.trim() || null,
+    internalToken: env.NEXUS_INTERNAL_TOKEN?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',
     databasePath: env.DATABASE_PATH?.trim() || './data/cx-accounts.json',
   };

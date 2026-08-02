@@ -19,6 +19,13 @@ export type AccountStore = {
     patch: Partial<AccountInput>,
   ): AccountRecord | null;
   remove(tenantId: string, accountId: string): boolean;
+  /**
+   * ADR-NX-033 — scrub contact email exact match; owner only when email+name match.
+   */
+  scrubSubjectPii(input: {
+    email?: string | null;
+    name?: string | null;
+  }): { contacts_cleared: number; owners_redacted: number };
 };
 
 function newId(): string {
@@ -153,6 +160,30 @@ export function openAccountStore(databasePath: string): AccountStore {
       const changed = memory.accounts.length !== before;
       if (changed) save();
       return changed;
+    },
+    scrubSubjectPii(input) {
+      load();
+      const email = input.email?.trim().toLowerCase() || null;
+      const name = input.name?.trim().toLowerCase() || null;
+      if (!email) {
+        return { contacts_cleared: 0, owners_redacted: 0 };
+      }
+      let contacts = 0;
+      let owners = 0;
+      const now = new Date().toISOString();
+      for (const row of memory.accounts) {
+        const contact = row.primary_contact_email?.trim().toLowerCase() || null;
+        if (!contact || contact !== email) continue;
+        row.primary_contact_email = null;
+        contacts += 1;
+        if (name && row.owner.trim().toLowerCase() === name) {
+          row.owner = '[erased]';
+          owners += 1;
+        }
+        row.updated_at = now;
+      }
+      if (contacts > 0) save();
+      return { contacts_cleared: contacts, owners_redacted: owners };
     },
   };
 }

@@ -111,4 +111,56 @@ describe('customer-experience accounts CRM', () => {
     });
     expect(res.statusCode).toBe(422);
   });
+
+  it('internal erasure scrubs matching contact email (ADR-NX-033)', async () => {
+    app = await buildApp({
+      NEXUS_AUTH_MODE: 'dev',
+      SERVICE_NAME: 'customer-experience',
+      DATABASE_PATH: ':memory:',
+      NEXUS_INTERNAL_TOKEN: 'erase-tok',
+    });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/cx/accounts',
+      headers: authHeaders(),
+      payload: {
+        name: 'Acme',
+        segment: 'smb',
+        channel: 'direct',
+        mrr_minor: 1000,
+        owner: 'Ada Lovelace',
+        touches: 2,
+        primary_contact_email: 'ada@example.com',
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+
+    const erased = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'erase-tok' },
+      payload: {
+        user_id: '42',
+        email: 'ada@example.com',
+        name: 'Ada Lovelace',
+      },
+    });
+    expect(erased.statusCode).toBe(200);
+    expect(erased.json()).toMatchObject({
+      contacts_cleared: 1,
+      owners_redacted: 1,
+    });
+
+    const listed = await app.inject({
+      method: 'GET',
+      url: '/api/v1/cx/accounts',
+      headers: authHeaders(),
+    });
+    expect(listed.statusCode).toBe(200);
+    const row = listed.json().data.find((a: { id: string }) => a.id === id);
+    expect(row.primary_contact_email).toBeNull();
+    expect(row.owner).toBe('[erased]');
+  });
 });

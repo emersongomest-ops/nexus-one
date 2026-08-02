@@ -1,6 +1,7 @@
 import {
   createLogger,
   createSatelliteApp,
+  registerErasureRoute,
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
 import { openAccountStore } from './accounts/store.js';
@@ -21,6 +22,14 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
   return createSatelliteApp({
     config,
     logger,
-    registerRoutes: (app, metrics) => registerCxRoutes(app, metrics, { accounts }),
+    registerRoutes: (app, metrics) => {
+      registerCxRoutes(app, metrics, { accounts });
+      // ADR-NX-033 — scrub contact email (and owner when email+name match).
+      registerErasureRoute(app, {
+        serviceName: cfg.serviceName,
+        internalToken: cfg.internalToken,
+        onErase: (_userId, ctx) => accounts.scrubSubjectPii(ctx),
+      });
+    },
   });
 }

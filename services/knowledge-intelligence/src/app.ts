@@ -1,6 +1,7 @@
 import {
   createLogger,
   createSatelliteApp,
+  registerErasureRoute,
   type SatelliteConfig,
 } from '@nexus-one/satellite-kit';
 import { assertStrictStack, loadConfig } from './config.js';
@@ -37,6 +38,14 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     logger,
     registerRoutes: (fastify, metrics) => {
       registerKiRoutes(fastify, metrics, store);
+      // ADR-NX-033 — documents are tenant-scoped (no uploader user column).
+      registerErasureRoute(fastify, {
+        serviceName: cfg.serviceName,
+        internalToken: cfg.internalToken,
+        onErase: () => ({
+          note: 'no_pii_duplicated_documents_are_tenant_scoped_not_user_scoped',
+        }),
+      });
     },
   });
   app.addHook('onClose', async () => {

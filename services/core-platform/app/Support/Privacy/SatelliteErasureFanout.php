@@ -18,19 +18,42 @@ final class SatelliteErasureFanout
         'localhost',
         'notification',
         'ai-gateway',
+        'ticket-intelligence',
+        'billing',
+        'customer-experience',
+        'knowledge-intelligence',
+        'analytics',
+        'workflow-engine',
         'host.docker.internal',
     ];
 
     /**
+     * All satellites are targeted. A satellite with no duplicated PII must still answer —
+     * being silently absent from the response is what let a partial erasure report itself
+     * as complete. Every entry below is one of: ok, error, skipped.
+     *
+     * @param  array{email?: string, name?: string}  $subject  Pre-anonymization hints (ADR-NX-033).
      * @return array<string, array{status: string, detail?: string|null}>
      */
-    public function fanout(int $userId, ?string $correlationId = null): array
+    public function fanout(int $userId, ?string $correlationId = null, array $subject = []): array
     {
         $token = (string) config('nexus.internal_token', '');
         $targets = [
             'notification' => (string) config('nexus.erasure.notification_url', ''),
             'ai_gateway' => (string) config('nexus.erasure.ai_gateway_url', ''),
+            'ticket_intelligence' => (string) config('nexus.erasure.ticket_intelligence_url', ''),
+            'billing' => (string) config('nexus.erasure.billing_url', ''),
+            'customer_experience' => (string) config('nexus.erasure.customer_experience_url', ''),
+            'knowledge_intelligence' => (string) config('nexus.erasure.knowledge_intelligence_url', ''),
+            'analytics' => (string) config('nexus.erasure.analytics_url', ''),
+            'workflow_engine' => (string) config('nexus.erasure.workflow_engine_url', ''),
         ];
+
+        $payload = array_filter([
+            'user_id' => (string) $userId,
+            'email' => isset($subject['email']) ? (string) $subject['email'] : null,
+            'name' => isset($subject['name']) ? (string) $subject['name'] : null,
+        ], static fn ($v) => $v !== null && $v !== '');
 
         $out = [];
         foreach ($targets as $name => $baseUrl) {
@@ -58,7 +81,7 @@ final class SatelliteErasureFanout
                         'X-Nexus-Internal-Token' => $token,
                         'X-Correlation-Id' => $correlationId,
                     ]))
-                    ->post($url, ['user_id' => (string) $userId]);
+                    ->post($url, $payload);
 
                 if ($response->successful()) {
                     $out[$name] = ['status' => 'ok', 'detail' => null];
@@ -78,6 +101,24 @@ final class SatelliteErasureFanout
         }
 
         return $out;
+    }
+
+    /**
+     * True only if every targeted satellite confirmed (status "ok"). "skipped" (not
+     * configured / no token) and "error" both count as incomplete — the caller must not
+     * report the erasure as fully done when any satellite never actually ran it.
+     *
+     * @param array<string, array{status: string, detail?: string|null}> $satellites
+     */
+    public function allConfirmed(array $satellites): bool
+    {
+        foreach ($satellites as $result) {
+            if (($result['status'] ?? null) !== 'ok') {
+                return false;
+            }
+        }
+
+        return $satellites !== [];
     }
 
     private function assertAllowedUrl(string $baseUrl, string $path): string

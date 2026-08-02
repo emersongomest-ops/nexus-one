@@ -473,4 +473,71 @@ describe('ticket-intelligence API', () => {
     expect(patched.statusCode).toBe(200);
     expect(patched.json()).toMatchObject({ team: 'ops', area: 'n2' });
   });
+
+  it('internal erasure redacts subject free-text (ADR-NX-033)', async () => {
+    app = await buildApp({
+      config: {
+        ...loadConfig({
+          NEXUS_AUTH_MODE: 'dev',
+          SERVICE_NAME: 'ticket-intelligence',
+          DATABASE_URL: '',
+          NEXUS_INTERNAL_TOKEN: 'erase-tok',
+        }),
+        databasePath: ':memory:',
+        databaseUrl: null,
+        authMode: 'dev',
+        internalToken: 'erase-tok',
+      },
+      logger,
+      databasePath: ':memory:',
+      databaseUrl: null,
+    });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: {
+        subject: 'My personal phone 11999999999',
+        description: 'SSN-like detail',
+        assignee_user_id: 7,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const ticketId = created.json().id as string;
+
+    const replyMsg = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${ticketId}/replies`,
+      headers: authHeaders(),
+      payload: { body: 'please call my personal number' },
+    });
+    expect(replyMsg.statusCode).toBe(201);
+
+    const erased = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'erase-tok' },
+      payload: { user_id: '7' },
+    });
+    expect(erased.statusCode).toBe(200);
+    expect(erased.json()).toMatchObject({
+      erased: true,
+      service: 'ticket-intelligence',
+      messages_redacted: 1,
+      tickets_redacted: 1,
+      assignees_cleared: 1,
+    });
+
+    const got = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${ticketId}`,
+      headers: authHeaders({ 'x-user-id': '99' }),
+    });
+    expect(got.statusCode).toBe(200);
+    expect(got.json().ticket.subject).toBe('[erased]');
+    expect(got.json().ticket.description).toBe('');
+    expect(got.json().ticket.assignee_user_id).toBeNull();
+    expect(got.json().messages[0].body).toBe('[erased]');
+  });
 });
