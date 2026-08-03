@@ -96,11 +96,12 @@ export function WorkflowsPanel() {
         if (current.id || current.when_all.length > 0 || current.then_actions.length > 0) {
           return current;
         }
-        const preferred =
-          ruleList.find(
-            (r) => (r.when_all?.length ?? 0) + (r.then_actions?.length ?? 0) >= 2,
-          ) ?? ruleList[0];
-        if (!preferred) return current;
+        const score = (r: (typeof ruleList)[number]) =>
+          (r.when_all?.length ?? 0) +
+          (r.then_actions?.length ?? 0) +
+          (r.else_actions?.length ?? 0);
+        const preferred = [...ruleList].sort((a, b) => score(b) - score(a))[0];
+        if (!preferred || score(preferred) < 2) return current;
         return {
           id: preferred.id,
           name: preferred.name ?? "",

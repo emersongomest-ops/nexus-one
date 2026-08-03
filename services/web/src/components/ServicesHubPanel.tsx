@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import { getAccessToken, getTenantId } from "@/lib/session";
 import { SATELLITE_PROBES, SATELLITE_PRODUCT_TAB, newCorrelationId, type WorkspaceProductTab } from "@/lib/services";
-import { labObservabilityLinks } from "@/lib/obsLinks";
+import { obsLinksByRole } from "@/lib/obsLinks";
 
 type ProbeResult = {
   healthOk: boolean | null;
@@ -209,9 +209,27 @@ export function ServicesHubPanel({
       <div className="nx-account-form" data-testid="obs-links" style={{ marginTop: "1.5rem" }}>
         <h2 className="nx-account-form__title">{t.obsTitle}</h2>
         <p className="nx-lede nx-lede--soft">{t.obsLede}</p>
+
+        <div className="nx-obs-hub" data-testid="obs-hub">
+          {obsLinksByRole("hub").map((link) => (
+            <a
+              key={link.id}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="nx-btn nx-btn-primary nx-obs-hub__cta"
+              data-testid={`obs-link-${link.id}`}
+            >
+              {t.obsOpenHub.replace("{tool}", link.label)}
+            </a>
+          ))}
+          <p className="nx-lede nx-lede--soft">{t.obsHubHint}</p>
+        </div>
+
+        <h3 className="nx-obs-section__title">{t.obsCoreTitle}</h3>
         <ul className="nx-list">
-          {labObservabilityLinks().map((link) => (
-            <li key={link.id} className="nx-list__item">
+          {obsLinksByRole("core").map((link) => (
+            <li key={link.id} className="nx-list__item nx-obs-card">
               <a
                 href={link.href}
                 target="_blank"
@@ -228,7 +246,28 @@ export function ServicesHubPanel({
             </li>
           ))}
         </ul>
+
+        <h3 className="nx-obs-section__title">{t.obsSupportTitle}</h3>
+        <ul className="nx-list nx-obs-support">
+          {obsLinksByRole("support").map((link) => (
+            <li key={link.id} className="nx-list__item">
+              <a
+                href={link.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="nx-text-link"
+                data-testid={`obs-link-${link.id}`}
+              >
+                {link.label}
+              </a>
+              <span className="nx-lede nx-lede--soft"> — {link.hint}</span>
+            </li>
+          ))}
+        </ul>
         <p className="nx-lede nx-lede--soft">{t.obsComposeHint}</p>
+        <p className="nx-lede nx-lede--soft" data-testid="obs-iframe-note">
+          {t.obsNoEmbedNote}
+        </p>
       </div>
     </section>
   );

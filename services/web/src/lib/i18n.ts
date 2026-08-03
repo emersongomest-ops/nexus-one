@@ -697,6 +697,11 @@ export type Messages = {
   obsTitle: string;
   obsLede: string;
   obsComposeHint: string;
+  obsOpenHub: string;
+  obsHubHint: string;
+  obsCoreTitle: string;
+  obsSupportTitle: string;
+  obsNoEmbedNote: string;
   aiTitle: string;
   aiLede: string;
   aiForbidden: string;
@@ -1478,9 +1483,15 @@ const ptBR: Messages = {
   servicesOpenProduct: "Abrir produto",
   obsTitle: "Observabilidade (lab)",
   obsLede:
-    "UIs do stack --profile obs. Abrir em nova aba — não embute iframe (auth/CSP).",
+    "Grafana é o hub. Telescope inspeciona o Core. Demais UIs são profundidade (--profile obs).",
   obsComposeHint:
     "Subir: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
+  obsOpenHub: "Abrir {tool} (dashboards)",
+  obsHubHint: "Use o Grafana como tela principal de métricas/logs/traces do lab.",
+  obsCoreTitle: "Core — Telescope",
+  obsSupportTitle: "Ferramentas de profundidade",
+  obsNoEmbedNote:
+    "UIs externas abrem no próprio app (auth/CSP). O hub recomendado é o Grafana; Telescope cobre requests do Core.",
   aiTitle: "Assistente IA",
   aiLede:
     "Converse com o AI Gateway: modos do registry, citações do Knowledge e histórico local.",
@@ -2261,9 +2272,15 @@ const en: Messages = {
   servicesOpenProduct: "Open product",
   obsTitle: "Observability (lab)",
   obsLede:
-    "Stack UIs from --profile obs. Opens in a new tab — no iframe embed (auth/CSP).",
+    "Grafana is the hub. Telescope inspects Core. Other UIs are depth tools (--profile obs).",
   obsComposeHint:
     "Start: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
+  obsOpenHub: "Open {tool} (dashboards)",
+  obsHubHint: "Use Grafana as the main metrics/logs/traces surface for the lab.",
+  obsCoreTitle: "Core — Telescope",
+  obsSupportTitle: "Depth tools",
+  obsNoEmbedNote:
+    "External UIs open in their own app (auth/CSP). Prefer Grafana as hub; Telescope covers Core requests.",
   aiTitle: "AI assist",
   aiLede:
     "Chat with the AI Gateway: registry modes, Knowledge citations, and local history.",
@@ -3044,9 +3061,15 @@ const es: Messages = {
   servicesOpenProduct: "Abrir producto",
   obsTitle: "Observabilidad (lab)",
   obsLede:
-    "UIs del stack --profile obs. Abrir en pestaña nueva — sin iframe (auth/CSP).",
+    "Grafana es el hub. Telescope inspecciona Core. Otras UIs son profundidad (--profile obs).",
   obsComposeHint:
     "Subir: docker compose -f compose.platform.yaml --env-file .env.platform --profile obs up -d",
+  obsOpenHub: "Abrir {tool} (dashboards)",
+  obsHubHint: "Usa Grafana como pantalla principal de métricas/logs/trazas del lab.",
+  obsCoreTitle: "Core — Telescope",
+  obsSupportTitle: "Herramientas de profundidad",
+  obsNoEmbedNote:
+    "Las UIs externas abren en su propia app (auth/CSP). Preferir Grafana; Telescope cubre requests del Core.",
   aiTitle: "Asistente IA",
   aiLede:
     "Chatea con el AI Gateway: modos del registry, citas de Knowledge e historial local.",

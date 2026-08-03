@@ -18,3 +18,9 @@ Stack Grafana/Prometheus/Loki/Jaeger sobe com `--profile obs`, mas o produto nã
 ## Consequências
 
 `D-OBS-UI` mitigado. Dashboards Grafana provisionados = residual ops.
+
+
+## Update 2026-08-03
+
+- Grafana marked **hub**; **Laravel Telescope** (`/telescope` on Core :8001) listed as Core inspector.
+- Support tools (Prometheus/Loki/Jaeger) demoted with prefer-Grafana hints.

@@ -5975,3 +5975,9 @@ body.nx-dragging * {
     transform: rotate(90deg);
   }
 }
+
+.nx-obs-hub{display:flex;flex-direction:column;gap:.5rem;margin:1rem 0 1.25rem;padding:1rem;border:1px solid var(--nx-line);border-radius:var(--radius-md);background:var(--nx-surface)}
+.nx-obs-hub__cta{align-self:flex-start}
+.nx-obs-section__title{margin:1rem 0 .35rem;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;color:var(--nx-mute)}
+.nx-obs-card{padding:.65rem 0}
+.nx-obs-support .nx-list__item{padding:.35rem 0}
