@@ -20,8 +20,26 @@ describe('IntrospectGate', () => {
     };
     const a = await gate.resolve(params);
     const b = await gate.resolve(params);
-    expect(a).toEqual({ userId: 7, role: 'admin' });
+    expect(a).toEqual({ userId: 7, role: 'admin', platformSuper: false });
     expect(b).toEqual(a);
     expect(calls).toBe(1);
+  });
+
+  it('propagates platform_super from Core /me', async () => {
+    const gate = new IntrospectGate({
+      ttlMs: 60_000,
+      fetchImpl: async () =>
+        new Response(
+          JSON.stringify({ user_id: 1, role: 'owner', platform_super: true }),
+          { status: 200 },
+        ),
+    });
+    const result = await gate.resolve({
+      url: 'http://core/me',
+      authorization: 'Bearer t',
+      tenantId: 'ten-1',
+      correlationId: 'c1',
+    });
+    expect(result).toEqual({ userId: 1, role: 'owner', platformSuper: true });
   });
 });

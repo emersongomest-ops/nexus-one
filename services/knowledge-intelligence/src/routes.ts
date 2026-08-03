@@ -12,7 +12,47 @@ const ingestBody = z.object({
   classification: z
     .enum(['public', 'internal', 'confidential', 'restricted'])
     .optional(),
+  /** RN request: hidden from regular tenant members by default — see docStore.ts. */
+  visible_to_users: z.boolean().optional(),
+  /** KI-02 — mirrors PermissionProfile scope: tenant (default) | platform. */
+  scope: z.enum(['tenant', 'platform']).optional().default('tenant'),
+  /** Required when scope=platform — one published row per tenant (isolation preserved). */
+  tenant_ids: z.array(z.string().trim().min(1).max(64)).min(1).max(50).optional(),
 });
+
+/** Same convention as ticket-intelligence's canManageTickets — owner/admin/agent manage the
+ * knowledge catalog; a plain member only ever sees documents opted into visible_to_users. */
+function canManageKnowledge(role: string): boolean {
+  return role === 'owner' || role === 'admin' || role === 'agent';
+}
+
+function resolvePublishTargets(
+  principal: { tenantId: string; platformSuper?: boolean },
+  scope: 'tenant' | 'platform',
+  tenantIds: string[] | undefined,
+): { ok: true; targets: string[] } | { ok: false; status: number; error: string; message: string } {
+  if (scope === 'tenant') {
+    return { ok: true, targets: [principal.tenantId] };
+  }
+  if (!principal.platformSuper) {
+    return {
+      ok: false,
+      status: 403,
+      error: 'PLATFORM_SUPER_REQUIRED',
+      message: 'scope=platform requires platform.super.',
+    };
+  }
+  const targets = [...new Set((tenantIds ?? []).map((id) => id.trim()).filter(Boolean))];
+  if (targets.length === 0) {
+    return {
+      ok: false,
+      status: 422,
+      error: 'VALIDATION_ERROR',
+      message: 'tenant_ids required (1–50) when scope=platform.',
+    };
+  }
+  return { ok: true, targets };
+}
 
 const retrieveBody = z.object({
   query: z.string().trim().min(1).max(500),
@@ -42,25 +82,63 @@ export function registerKiRoutes(
       });
     }
 
-    const { doc, chunk_count } = await store.publish({
-      tenantId: request.principal!.tenantId,
-      title: parsed.data.title,
-      body: parsed.data.body,
-      approved: parsed.data.approved,
-      expiresAt: parsed.data.expires_at,
-      classification: parsed.data.classification,
-    });
+    const scope = parsed.data.scope ?? 'tenant';
+    const resolved = resolvePublishTargets(
+      request.principal!,
+      scope,
+      parsed.data.tenant_ids,
+    );
+    if (!resolved.ok) {
+      return reply.status(resolved.status).send({
+        message: resolved.message,
+        error: resolved.error,
+        correlation_id: request.correlationId,
+      });
+    }
+
+    const documents: Array<Record<string, unknown>> = [];
+    let chunkTotal = 0;
+    for (const tenantId of resolved.targets) {
+      const { doc, chunk_count } = await store.publish({
+        tenantId,
+        title: parsed.data.title,
+        body: parsed.data.body,
+        approved: parsed.data.approved,
+        expiresAt: parsed.data.expires_at,
+        classification: parsed.data.classification,
+        visibleToUsers: parsed.data.visible_to_users,
+      });
+      chunkTotal += chunk_count;
+      documents.push({
+        id: doc.id,
+        tenant_id: doc.tenant_id,
+        title: doc.title,
+        approved: doc.approved,
+        expires_at: doc.expires_at,
+        version: doc.version,
+        classification: doc.classification,
+        visible_to_users: doc.visible_to_users,
+        chunk_count,
+      });
+    }
     metrics.incDomainOp();
+
+    const primary = documents[0]!;
     return reply.status(201).send({
-      id: doc.id,
-      title: doc.title,
-      approved: doc.approved,
-      expires_at: doc.expires_at,
-      version: doc.version,
-      classification: doc.classification,
-      chunk_count,
+      // Backward-compatible single-tenant shape (first target).
+      id: primary.id,
+      title: primary.title,
+      approved: primary.approved,
+      expires_at: primary.expires_at,
+      version: primary.version,
+      classification: primary.classification,
+      visible_to_users: primary.visible_to_users,
+      chunk_count: chunkTotal,
       indexed: true,
       backend: store.backend,
+      scope,
+      tenant_ids: resolved.targets,
+      documents,
       correlation_id: request.correlationId,
     });
   }
@@ -69,13 +147,18 @@ export function registerKiRoutes(
   app.post('/api/v1/knowledge/documents', publishHandler);
   app.post('/api/v1/knowledge/publish', publishHandler);
 
-  /** Catálogo de documentos indexados do tenant (metadados). */
+  /**
+   * Catálogo de documentos indexados do tenant (metadados). RN request: um documento
+   * anexado pelo super só aparece para um membro comum se visible_to_users=true — owner/
+   * admin/agent (quem gerencia a base) sempre vê tudo.
+   */
   app.get('/api/v1/knowledge/documents', async (request) => {
     const limitRaw = Number(
       (request.query as { limit?: string }).limit ?? 50,
     );
     const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
-    const data = await store.list(request.principal!.tenantId, limit);
+    const onlyVisibleToUsers = !canManageKnowledge(request.principal!.role);
+    const data = await store.list(request.principal!.tenantId, limit, onlyVisibleToUsers);
     metrics.incDomainOp();
     return {
       data,

@@ -5,6 +5,8 @@ export type AuthPrincipal = {
   userId: number;
   tenantId: string;
   role: string;
+  /** ADR-NX-011 / KI-02 — platform.super may publish cross-tenant knowledge. */
+  platformSuper?: boolean;
 };
 
 export type SatelliteAuthConfig = {
@@ -47,7 +49,11 @@ async function resolveDev(request: FastifyRequest): Promise<AuthPrincipal> {
     throw unauthorized('X-User-Id required in NEXUS_AUTH_MODE=dev.', 'UNAUTHENTICATED');
   }
   const role = ((request.headers['x-tenant-role'] as string | undefined) ?? 'member').toLowerCase();
-  return { userId, tenantId, role };
+  const superRaw = (
+    (request.headers['x-platform-super'] as string | undefined) ?? ''
+  ).toLowerCase();
+  const platformSuper = superRaw === '1' || superRaw === 'true' || superRaw === 'yes';
+  return { userId, tenantId, role, platformSuper };
 }
 
 const introspectGate = new IntrospectGate();
@@ -76,7 +82,7 @@ async function resolveIntrospect(
       tenantId,
       correlationId: request.correlationId,
     });
-    return { userId: result.userId, tenantId, role: result.role };
+    return { userId: result.userId, tenantId, role: result.role, platformSuper: result.platformSuper };
   } catch (e) {
     const err = e as Error & { statusCode?: number; code?: string };
     if (err.statusCode && err.code) {

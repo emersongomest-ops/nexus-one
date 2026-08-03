@@ -6,10 +6,13 @@ import type { KnowledgeDocStore } from '../src/db/docStore.js';
 
 describe('knowledge-intelligence', () => {
   let app: FastifyInstance & { knowledgeStore: KnowledgeDocStore };
+  // role: 'admin' so these tests see the full catalog by default — visible_to_users
+  // filtering for a plain 'member' is covered by its own dedicated tests below.
   const auth = {
     authorization: 'Bearer lab',
     'x-tenant-id': 'ten-demo',
     'x-user-id': '1',
+    'x-tenant-role': 'admin',
   };
 
   beforeAll(async () => {
@@ -260,6 +263,107 @@ describe('knowledge-intelligence', () => {
     expect(search.statusCode).toBe(200);
     expect(search.json().data).toHaveLength(1);
     expect(search.json().data[0].title).toBe('Live boleto');
+  });
+
+  it('RN: a document is hidden from a plain member unless visible_to_users=true', async () => {
+    const member = { ...auth, 'x-tenant-role': 'member' };
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: { title: 'Admin only doc', body: 'internal process notes' },
+    });
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: {
+        title: 'Published for everyone',
+        body: 'how to reset your password',
+        visible_to_users: true,
+      },
+    });
+
+    const asAdmin = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+    });
+    expect(asAdmin.json().data).toHaveLength(2);
+
+    const asMember = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+      headers: member,
+    });
+    const titles = asMember.json().data.map((d: { title: string }) => d.title);
+    expect(titles).toEqual(['Published for everyone']);
+    expect(titles).not.toContain('Admin only doc');
+  });
+
+  it('RN: visible_to_users defaults to false when omitted', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/documents',
+      headers: auth,
+      payload: { title: 'Default visibility', body: 'x' },
+    });
+    expect(created.json().visible_to_users).toBe(false);
+  });
+
+  it('KI-02: scope=platform without platform.super → 403', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/publish',
+      headers: auth,
+      payload: {
+        title: 'Global playbook',
+        body: 'shared across orgs',
+        scope: 'platform',
+        tenant_ids: ['ten-a', 'ten-b'],
+      },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error).toBe('PLATFORM_SUPER_REQUIRED');
+  });
+
+  it('KI-02: platform.super publishes one doc per tenant_id', async () => {
+    const superAuth = { ...auth, 'x-platform-super': '1' };
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/knowledge/publish',
+      headers: superAuth,
+      payload: {
+        title: 'Multi-env policy',
+        body: 'Applies to Demo and Partner',
+        scope: 'platform',
+        tenant_ids: ['ten-demo', 'ten-partner'],
+        visible_to_users: true,
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    expect(created.json().scope).toBe('platform');
+    expect(created.json().tenant_ids).toEqual(['ten-demo', 'ten-partner']);
+    expect(created.json().documents).toHaveLength(2);
+
+    const demoList = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+      headers: { ...superAuth, 'x-tenant-id': 'ten-demo' },
+    });
+    expect(demoList.json().data.map((d: { title: string }) => d.title)).toContain(
+      'Multi-env policy',
+    );
+
+    const partnerList = await app.inject({
+      method: 'GET',
+      url: '/api/v1/knowledge/documents',
+      headers: { ...superAuth, 'x-tenant-id': 'ten-partner' },
+    });
+    expect(
+      partnerList.json().data.map((d: { title: string }) => d.title),
+    ).toContain('Multi-env policy');
   });
 
   it('internal erasure confirms no user-scoped PII (ADR-NX-033)', async () => {

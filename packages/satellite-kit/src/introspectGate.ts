@@ -1,6 +1,7 @@
 export type IntrospectResult = {
   userId: number;
   role: string;
+  platformSuper?: boolean;
 };
 
 type CacheEntry = { value: IntrospectResult; expiresAt: number };
@@ -111,7 +112,11 @@ export class IntrospectGate {
       throw err;
     }
 
-    const body = (await response.json()) as { user_id?: number; role?: string };
+    const body = (await response.json()) as {
+      user_id?: number;
+      role?: string;
+      platform_super?: boolean;
+    };
     if (!body.user_id || !Number.isInteger(body.user_id)) {
       const err = new Error('Introspect payload missing user_id.') as Error & {
         statusCode: number;
@@ -126,6 +131,7 @@ export class IntrospectGate {
     const value: IntrospectResult = {
       userId: body.user_id,
       role: (body.role ?? 'member').toLowerCase(),
+      platformSuper: Boolean(body.platform_super),
     };
     this.cache.set(key, { value, expiresAt: t + this.ttlMs });
     return value;
