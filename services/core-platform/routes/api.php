@@ -144,5 +144,11 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ->middleware('throttle:30,1');
         Route::patch('/v1/approver-groups/{group}', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'update']);
         Route::delete('/v1/approver-groups/{group}', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'destroy']);
+
+        Route::get('/v1/sectors', [\App\Http\Controllers\Api\V1\SectorController::class, 'index']);
+        Route::post('/v1/sectors', [\App\Http\Controllers\Api\V1\SectorController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/sectors/{sector}', [\App\Http\Controllers\Api\V1\SectorController::class, 'update']);
+        Route::delete('/v1/sectors/{sector}', [\App\Http\Controllers\Api\V1\SectorController::class, 'destroy']);
     });
 });
