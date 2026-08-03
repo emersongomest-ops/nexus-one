@@ -1,6 +1,8 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
+import { registerAuth, resolveAuthMode, type AuthPrincipal } from '@nexus-one/satellite-kit';
+import { AlertStore, ALERT_PRIORITIES, type AlertPriority } from './alerts.js';
 import { ChatStore } from './chat.js';
 import {
   createCoreChatDmFanout,
@@ -16,8 +18,17 @@ const service = process.env.SERVICE_NAME ?? 'notification';
 const logLevel = process.env.LOG_LEVEL ?? 'info';
 const rabbitUrl = process.env.RABBITMQ_URL ?? '';
 const databasePath = process.env.DATABASE_PATH ?? './data/notification.sqlite';
-const allowTestEndpoints =
-  process.env.ALLOW_TEST_ENDPOINTS === '1' || process.env.NODE_ENV !== 'production';
+// Security review P0 finding (recurring): this service used to build the actor purely from
+// X-Tenant-Id/X-User-Id headers — any caller hitting this service's own port (8010) directly
+// (not through the BFF) could impersonate anyone. `registerAuth` validates the Bearer token
+// against Core's /api/v1/me (introspect mode, the fail-closed default) and populates
+// request.principal itself; nothing here trusts client-supplied identity headers.
+const authMode = resolveAuthMode(process.env, service);
+const coreIntrospectUrl = process.env.CORE_INTROSPECT_URL?.trim() || null;
+// Security review P0 finding (recurring): was `NODE_ENV !== 'production'` — true by default in
+// every environment except prod, which is exactly the kind of default-on lab flag that turns
+// into a standing risk. Requires the explicit opt-in everywhere now.
+const allowTestEndpoints = process.env.ALLOW_TEST_ENDPOINTS === '1';
 const logger = createLogger(service, logLevel);
 const deliverySink = createDeliverySink(process.env);
 const chatDmFanout = createCoreChatDmFanout({
@@ -45,6 +56,21 @@ const chatBody = z.object({
     .optional(),
 });
 
+const alertBody = z.object({
+  title: z.string().trim().min(1).max(160),
+  body: z.string().trim().min(1).max(4000),
+  priority: z.enum(ALERT_PRIORITIES as unknown as [AlertPriority, ...AlertPriority[]]).default('normal'),
+  /** BFF resolves the "grupo" (audience) picker into concrete recipient_user_ids, same
+   *  convention as chat's audience resolution — this service never resolves tenant
+   *  membership/roles/tags itself. */
+  recipient_user_ids: z
+    .array(z.union([z.string().trim().min(1), z.number().int().positive()]))
+    .min(1)
+    .max(2000),
+  /** epoch ms, null/omitted = send now */
+  scheduled_at: z.number().int().positive().nullable().optional(),
+});
+
 const presenceBody = z.object({
   activity: z.boolean().default(true),
   manual_busy: z.boolean().optional(),
@@ -53,6 +79,7 @@ const presenceBody = z.object({
 
 const store = new OutboxStore(databasePath);
 const chat = new ChatStore(store.db);
+const alerts = new AlertStore(store.db);
 const bus = new RabbitBus(rabbitUrl);
 const metrics = {
   enqueued: 0,
@@ -64,18 +91,39 @@ const metrics = {
 
 const app = Fastify({ loggerInstance: logger });
 
-function requireActor(request: {
-  headers: Record<string, unknown>;
-}): { tenantId: string; userId: string } | { error: string; code: string } {
-  const tenantId = String(request.headers['x-tenant-id'] ?? '').trim();
-  const userId = String(request.headers['x-user-id'] ?? '').trim();
-  if (!tenantId || !userId) {
-    return {
-      error: 'X-Tenant-Id and X-User-Id are required.',
-      code: 'ACTOR_REQUIRED',
-    };
+registerAuth(app, { serviceName: service, authMode, coreIntrospectUrl });
+
+app.setErrorHandler((error, request, reply) => {
+  const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
+  const code = (error as { code?: string }).code ?? 'INTERNAL_ERROR';
+  request.log.error(
+    {
+      err: error,
+      correlation_id: (request as { correlationId?: string }).correlationId,
+      tenant_id: request.principal?.tenantId,
+      user_id: request.principal?.userId,
+    },
+    error.message,
+  );
+  if (!reply.sent) {
+    void reply.status(statusCode).send({
+      message: statusCode >= 500 ? 'Internal server error.' : error.message,
+      error: code,
+      correlation_id: (request as { correlationId?: string }).correlationId,
+    });
   }
-  return { tenantId, userId };
+});
+
+function requireActor(request: {
+  principal?: AuthPrincipal;
+}): { tenantId: string; userId: string; role: string } | { error: string; code: string } {
+  const p = request.principal;
+  if (!p) {
+    // registerAuth's preHandler hook throws (401/422) before the route body runs for any
+    // non-public path, so this is normally unreachable — kept as a safe fallback.
+    return { error: 'Unauthenticated.', code: 'UNAUTHENTICATED' };
+  }
+  return { tenantId: p.tenantId, userId: String(p.userId), role: p.role };
 }
 
 app.addHook('onRequest', async (req, reply) => {
@@ -100,8 +148,9 @@ app.addHook('onResponse', async (req, reply) => {
     {
       service,
       correlation_id: (req as { correlationId?: string }).correlationId,
-      tenant_id: String(req.headers['x-tenant-id'] ?? '') || undefined,
-      user_id: String(req.headers['x-user-id'] ?? '') || undefined,
+      // From the validated principal, not the raw (forgeable) request headers.
+      tenant_id: req.principal?.tenantId,
+      user_id: req.principal?.userId,
       route: req.url,
       method: req.method,
       status: reply.statusCode,
@@ -135,7 +184,14 @@ app.get('/metrics', async () => ({
 
 /** Outbox-first enqueue — 202 se persistiu; publisher em background. */
 app.post('/api/v1/notifications/enqueue', async (request, reply) => {
-  const body = request.body as { channel?: string; template?: string; url?: string };
+  const body = request.body as {
+    channel?: string;
+    template?: string;
+    url?: string;
+    to?: string;
+    subject?: string;
+    body?: string;
+  };
   const channel = (body.channel ?? 'email').toLowerCase().trim();
   if (!ALLOWED_CHANNELS.has(channel)) {
     return reply.status(422).send({
@@ -148,6 +204,28 @@ app.post('/api/v1/notifications/enqueue', async (request, reply) => {
       message: 'url is not accepted by this endpoint.',
       error: 'URL_NOT_ALLOWED',
     });
+  }
+
+  let recipient: string | null = null;
+  let subject: string | null = null;
+  let emailBody: string | null = null;
+  if (channel === 'email') {
+    const to = typeof body.to === 'string' ? body.to.trim() : '';
+    if (to.length > 0) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to) || to.length > 254) {
+        return reply.status(422).send({
+          message: 'Invalid to email.',
+          error: 'INVALID_EMAIL',
+        });
+      }
+      recipient = to;
+    }
+    if (typeof body.subject === 'string' && body.subject.trim()) {
+      subject = body.subject.trim().slice(0, 200);
+    }
+    if (typeof body.body === 'string' && body.body.trim()) {
+      emailBody = body.body.trim().slice(0, 4000);
+    }
   }
 
   const idemKey = (request.headers['idempotency-key'] as string | undefined)?.trim() || null;
@@ -173,6 +251,9 @@ app.post('/api/v1/notifications/enqueue', async (request, reply) => {
     template: body.template ?? 'generic',
     correlationId,
     idempotencyKey: idemKey,
+    recipient,
+    subject,
+    body: emailBody,
   });
   metrics.enqueued += 1;
 
@@ -405,6 +486,84 @@ app.get('/api/v1/presence', async (request, reply) => {
   });
 });
 
+/**
+ * Alerts — RN request: título, texto, prioridade e um grupo-alvo (o BFF resolve o grupo em
+ * recipient_user_ids concretos, mesma convenção do chat). Só owner/admin/agent podem enviar;
+ * qualquer membro pode ver os alertas pendentes destinados a ele e confirmar leitura.
+ */
+app.post('/api/v1/alerts', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  if (!['owner', 'admin', 'agent'].includes(actor.role)) {
+    return reply.status(403).send({
+      message: 'Only owner/admin/agent can send alerts.',
+      error: 'FORBIDDEN',
+    });
+  }
+  const parsed = alertBody.safeParse(request.body);
+  if (!parsed.success) {
+    return reply.status(422).send({
+      message: 'Invalid alert payload.',
+      error: 'VALIDATION_ERROR',
+      details: parsed.error.flatten(),
+    });
+  }
+  const row = alerts.create({
+    tenantId: actor.tenantId,
+    senderUserId: actor.userId,
+    title: parsed.data.title,
+    body: parsed.data.body,
+    priority: parsed.data.priority,
+    recipientUserIds: parsed.data.recipient_user_ids.map(String),
+    scheduledAt: parsed.data.scheduled_at ?? null,
+  });
+  metrics.enqueued += 1;
+  return reply.status(201).send({
+    ...row,
+    recipient_user_ids: JSON.parse(row.recipient_user_ids),
+  });
+});
+
+app.get('/api/v1/alerts', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  const rows = alerts.listSentForTenant(actor.tenantId, 50);
+  return reply.send({
+    data: rows.map((r) => ({ ...r, recipient_user_ids: JSON.parse(r.recipient_user_ids) })),
+  });
+});
+
+/** Persistent/offline-first: whatever this user hasn't acknowledged yet, highest priority first. */
+app.get('/api/v1/alerts/pending', async (request, reply) => {
+  const actor = requireActor(request);
+  if ('error' in actor) {
+    return reply.status(401).send({ message: actor.error, error: actor.code });
+  }
+  return reply.send({ data: alerts.listPendingForUser(actor.userId, actor.tenantId) });
+});
+
+app.post<{ Params: { receiptId: string } }>(
+  '/api/v1/alerts/:receiptId/acknowledge',
+  async (request, reply) => {
+    const actor = requireActor(request);
+    if ('error' in actor) {
+      return reply.status(401).send({ message: actor.error, error: actor.code });
+    }
+    const ok = alerts.acknowledge(request.params.receiptId, actor.userId, actor.tenantId);
+    if (!ok) {
+      return reply.status(404).send({
+        message: 'Alert receipt not found.',
+        error: 'NOT_FOUND',
+      });
+    }
+    return reply.send({ ok: true });
+  },
+);
+
 /** ADR-NX-029 — Core DSAR fan-out (internal token). */
 app.post('/api/v1/internal/erasure', async (request, reply) => {
   const expected = process.env.NEXUS_INTERNAL_TOKEN?.trim() ?? '';
@@ -429,12 +588,14 @@ app.post('/api/v1/internal/erasure', async (request, reply) => {
       error: 'VALIDATION_ERROR',
     });
   }
-  const result = chat.eraseSubject(userId);
+  const chatResult = chat.eraseSubject(userId);
+  const alertResult = alerts.eraseSubject(userId);
   return reply.send({
     erased: true,
     service: 'notification',
     user_id: userId,
-    ...result,
+    ...chatResult,
+    ...alertResult,
   });
 });
 
@@ -467,6 +628,9 @@ async function publishLoop(): Promise<void> {
             channel: row.channel,
             template: row.template,
             correlation_id: row.correlation_id,
+            ...(row.recipient ? { to: row.recipient } : {}),
+            ...(row.subject ? { subject: row.subject } : {}),
+            ...(row.body ? { body: row.body } : {}),
           };
           await bus.publish(msg);
           store.markPublished(row.id);

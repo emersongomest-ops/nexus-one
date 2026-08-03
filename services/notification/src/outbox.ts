@@ -13,6 +13,10 @@ export type OutboxRow = {
   created_at: number;
   published_at: number | null;
   error: string | null;
+  /** ADR-NX-041 */
+  recipient: string | null;
+  subject: string | null;
+  body: string | null;
 };
 
 export type DeliveredRow = {
@@ -40,7 +44,10 @@ export class OutboxStore {
         status TEXT NOT NULL,
         created_at INTEGER NOT NULL,
         published_at INTEGER,
-        error TEXT
+        error TEXT,
+        recipient TEXT,
+        subject TEXT,
+        body TEXT
       );
       CREATE UNIQUE INDEX IF NOT EXISTS idx_outbox_idem
         ON outbox(idempotency_key) WHERE idempotency_key IS NOT NULL;
@@ -53,6 +60,22 @@ export class OutboxStore {
         delivered_at INTEGER NOT NULL
       );
     `);
+    this.ensureEmailColumns();
+  }
+
+  /** ADR-NX-041 — additive columns for existing lab DBs. */
+  private ensureEmailColumns(): void {
+    const cols = this.db.prepare(`PRAGMA table_info(outbox)`).all() as Array<{ name: string }>;
+    const names = new Set(cols.map((c) => c.name));
+    if (!names.has('recipient')) {
+      this.db.exec(`ALTER TABLE outbox ADD COLUMN recipient TEXT`);
+    }
+    if (!names.has('subject')) {
+      this.db.exec(`ALTER TABLE outbox ADD COLUMN subject TEXT`);
+    }
+    if (!names.has('body')) {
+      this.db.exec(`ALTER TABLE outbox ADD COLUMN body TEXT`);
+    }
   }
 
   close(): void {
@@ -70,6 +93,9 @@ export class OutboxStore {
     template: string;
     correlationId: string;
     idempotencyKey: string | null;
+    recipient?: string | null;
+    subject?: string | null;
+    body?: string | null;
   }): OutboxRow {
     if (input.idempotencyKey) {
       const existing = this.findByIdempotency(input.idempotencyKey);
@@ -85,12 +111,15 @@ export class OutboxStore {
       created_at: Date.now(),
       published_at: null,
       error: null,
+      recipient: input.recipient ?? null,
+      subject: input.subject ?? null,
+      body: input.body ?? null,
     };
     this.db
       .prepare(
         `INSERT INTO outbox
-        (id, channel, template, correlation_id, idempotency_key, status, created_at, published_at, error)
-        VALUES (@id, @channel, @template, @correlation_id, @idempotency_key, @status, @created_at, @published_at, @error)`,
+        (id, channel, template, correlation_id, idempotency_key, status, created_at, published_at, error, recipient, subject, body)
+        VALUES (@id, @channel, @template, @correlation_id, @idempotency_key, @status, @created_at, @published_at, @error, @recipient, @subject, @body)`,
       )
       .run(row);
     return row;

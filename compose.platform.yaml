@@ -253,6 +253,10 @@ services:
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-analytics:5432/analytics
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
+      # Security review P1 (2nd pass) — Core's DSAR fan-out calls this service's
+      # /api/v1/internal/erasure with X-Nexus-Internal-Token; without this set the endpoint
+      # rejects every erasure request with INTERNAL_TOKEN_MISSING and DSAR closes "partial".
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       TICKET_INTELLIGENCE_URL: http://ticket-intelligence:8003
       BILLING_URL: http://billing:8007
@@ -279,6 +283,8 @@ services:
       SERVICE_NAME: customer-experience
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
+      # Security review P1 (2nd pass) — required by this service's /internal/erasure endpoint.
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       DATABASE_PATH: /data/cx-accounts.json
       LOG_LEVEL: info
@@ -301,6 +307,8 @@ services:
       DATABASE_URL: postgres://nexus:${POSTGRES_PASSWORD:-nexus}@postgres-ki:5432/knowledge_intelligence
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
+      # Security review P1 (2nd pass) — required by this service's /internal/erasure endpoint.
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       LOG_LEVEL: info
     ports:
@@ -321,6 +329,8 @@ services:
       SERVICE_NAME: ai-gateway
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
+      # Security review P1 (2nd pass) — required by this service's /internal/erasure endpoint.
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       AI_PROVIDER: ${AI_PROVIDER:-openrouter}
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
@@ -354,7 +364,9 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3002,http://localhost:3000}
       LOG_LEVEL: info
       DATABASE_PATH: /data/workflow-engine.sqlite
-      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-}
+      # Security review P1 (2nd pass) — was defaulting to empty string, so this service's
+      # /internal/erasure endpoint always rejected Core's DSAR fan-out with INTERNAL_TOKEN_MISSING.
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
     volumes:
       - wf_data:/data
     ports:
@@ -416,13 +428,24 @@ services:
       SERVICE_NAME: notification
       RABBITMQ_URL: amqp://nexus:${RABBITMQ_PASSWORD:-nexus}@rabbitmq:5672
       DATABASE_PATH: /app/data/notification.sqlite
+      NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
+      CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
+      CORE_BROADCAST_URL: ${CORE_BROADCAST_URL:-http://core:8001}
+      # Security review P1 (2nd pass) — required by this service's /internal/erasure endpoint.
+      NEXUS_INTERNAL_TOKEN: ${NEXUS_INTERNAL_TOKEN:-nexus-lab-internal}
       ALLOW_TEST_ENDPOINTS: "1"
+      # ADR-NX-041 — optional Mailpit/gateway (off until URL+from set)
+      NOTIFICATION_EMAIL_API_URL: ${NOTIFICATION_EMAIL_API_URL:-}
+      NOTIFICATION_EMAIL_FROM: ${NOTIFICATION_EMAIL_FROM:-noreply@nexus.local}
+      NOTIFICATION_EMAIL_DEFAULT_TO: ${NOTIFICATION_EMAIL_DEFAULT_TO:-}
       LOG_LEVEL: info
     ports:
       - "8010:8010"
     depends_on:
       rabbitmq:
         condition: service_healthy
+      core:
+        condition: service_started
     networks: [nexus]
 
   rabbitmq:

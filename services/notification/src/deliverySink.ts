@@ -1,5 +1,6 @@
 import { appendFile, mkdir } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { HttpEmailSink } from './emailProvider.js';
 import type { NotificationMessage } from './rabbit.js';
 
 export type DeliveryResult = {
@@ -80,6 +81,12 @@ export function createDeliverySink(env: NodeJS.ProcessEnv = process.env): Delive
   const webhook = env.NOTIFICATION_WEBHOOK_URL?.trim();
   if (webhook) {
     sinks.push(new WebhookSink(webhook));
+  }
+  // ADR-NX-041 — optional HTTP email provider (Mailpit/gateway); off unless URL+from set.
+  const emailApi = env.NOTIFICATION_EMAIL_API_URL?.trim();
+  const emailFrom = env.NOTIFICATION_EMAIL_FROM?.trim();
+  if (emailApi && emailFrom) {
+    sinks.push(new HttpEmailSink(emailApi, emailFrom, env));
   }
   return sinks.length === 1 ? sinks[0]! : new CompositeSink(sinks);
 }

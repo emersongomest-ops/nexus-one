@@ -17,4 +17,4 @@ Consumer Rabbit só logava (`D-NOTIF-01`). Precisa de sink auditável em lab sem
 
 ## Consequências
 
-`D-NOTIF-01` mitigado (lab). Email/SMS provider real = residual. Saga multi-serviço = residual.
+`D-NOTIF-01` mitigado (lab). Email HTTP provider → **ADR-NX-041**. Saga multi-serviço = residual. SMTP nativo = residual.

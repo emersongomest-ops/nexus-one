@@ -8,6 +8,10 @@ export type NotificationMessage = {
   channel: string;
   template: string;
   correlation_id: string;
+  /** ADR-NX-041 — optional email recipient (validated at enqueue). */
+  to?: string;
+  subject?: string;
+  body?: string;
 };
 
 export class RabbitBus {

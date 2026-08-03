@@ -65,4 +65,18 @@ describe('OutboxStore', () => {
     expect(store.countByStatus().published).toBe(1);
     expect(store.listRecentDelivered(10)).toHaveLength(1);
   });
+
+  it('persists email recipient fields', () => {
+    const row = store.insertPending({
+      channel: 'email',
+      template: 'welcome',
+      correlationId: 'c-email',
+      idempotencyKey: null,
+      recipient: 'a@b.co',
+      subject: 'Hi',
+      body: 'Body',
+    });
+    expect(row.recipient).toBe('a@b.co');
+    expect(store.listPending()[0]?.subject).toBe('Hi');
+  });
 });
