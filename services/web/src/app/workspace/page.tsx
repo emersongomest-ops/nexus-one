@@ -28,6 +28,7 @@ import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
 import { TeamPanel } from "@/components/TeamPanel";
+import { TenantsPanel } from "@/components/TenantsPanel";
 import { TicketsPanel } from "@/components/TicketsPanel";
 import { WorkKanbanPanel } from "@/components/WorkKanbanPanel";
 import { GmudEntityPanel } from "@/components/GmudEntityPanel";
@@ -191,6 +192,10 @@ export default function WorkspacePage() {
       setTab("dashboard");
       return;
     }
+    if (tab === "tenants" && !platformSuper) {
+      setTab("dashboard");
+      return;
+    }
     if (
       (tab === "team" ||
         tab === "permissions" ||
@@ -238,6 +243,7 @@ export default function WorkspacePage() {
   const moreSections = buildMoreNavSections(t, {
     showAdmin,
     showDiagnostics,
+    showPlatformSuper: platformSuper,
   });
   const moreNav = flattenMoreNav(moreSections);
 
@@ -441,6 +447,7 @@ export default function WorkspacePage() {
                 onOpenProduct={(next) => goTab(next)}
               />
             ) : null}
+            {tab === "tenants" ? <TenantsPanel /> : null}
           </div>
         </main>
 

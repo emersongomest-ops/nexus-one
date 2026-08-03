@@ -1144,6 +1144,102 @@ export async function deletePermissionProfile(profileId: string): Promise<void> 
   }
 }
 
+export type TenantAdminRow = {
+  id: string;
+  name: string;
+  slug: string;
+  status: string;
+  plan_code: string | null;
+  seat_quota: number | null;
+  created_at: string | null;
+  updated_at: string | null;
+};
+
+/** ENV-01 — platform.super environments. */
+export async function fetchTenantsAdmin(): Promise<TenantAdminRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/tenants`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<TenantAdminRow>(body);
+}
+
+export async function createTenantAdmin(input: {
+  name: string;
+  slug: string;
+  status?: string;
+  planCode?: string | null;
+  seatQuota?: number | null;
+}): Promise<TenantAdminRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/tenants`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: input.name,
+      slug: input.slug,
+      status: input.status,
+      plan_code: input.planCode ?? null,
+      seat_quota: input.seatQuota ?? null,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TenantAdminRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function updateTenantAdmin(
+  id: string,
+  patch: {
+    name?: string;
+    slug?: string;
+    status?: string;
+    planCode?: string | null;
+    seatQuota?: number | null;
+  },
+): Promise<TenantAdminRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/tenants/${encodeURIComponent(id)}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: patch.name,
+      slug: patch.slug,
+      status: patch.status,
+      plan_code: patch.planCode,
+      seat_quota: patch.seatQuota,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & TenantAdminRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function archiveTenantAdmin(id: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/tenants/${encodeURIComponent(id)}`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
 /** Only owner/admin/super may open the Permissions screen (mirrors canManageTenant). */
 export function canManagePermissions(role?: string | null): boolean {
   return canManageTenant(role);

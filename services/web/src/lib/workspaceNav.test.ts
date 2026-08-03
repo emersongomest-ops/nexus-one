@@ -24,6 +24,7 @@ const t = {
   navNotifications: "Notifications",
   navAudit: "Audit",
   navDiagnostics: "Diagnostics",
+  navTenants: "Environments",
   navMoreOps: "Ops",
   navMoreAdmin: "Admin",
   navMoreSystem: "System",
@@ -58,9 +59,11 @@ describe("workspaceNav (T5 Mais)", () => {
     const admin = buildMoreNavSections(t, {
       showAdmin: true,
       showDiagnostics: true,
+      showPlatformSuper: true,
     });
     expect(admin.map((s) => s.id)).toEqual(["ops", "admin", "system"]);
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("diagnostics");
+    expect(flattenMoreNav(admin).map((i) => i.id)).toContain("tenants");
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("billing");
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("audit");
   });

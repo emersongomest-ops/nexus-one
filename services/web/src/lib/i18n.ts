@@ -70,6 +70,23 @@ export type Messages = {
   navAi: string;
   navAccount: string;
   navDiagnostics: string;
+  navTenants: string;
+  tenantsTitle: string;
+  tenantsLede: string;
+  tenantsScopeNote: string;
+  tenantsLoadFail: string;
+  tenantsSaveFail: string;
+  tenantsName: string;
+  tenantsSlug: string;
+  tenantsStatus: string;
+  tenantsPlan: string;
+  tenantsSeats: string;
+  tenantsActions: string;
+  tenantsCreate: string;
+  tenantsSuspend: string;
+  tenantsActivate: string;
+  tenantsArchive: string;
+  tenantsArchived: string;
   navMore: string;
   navMoreOps: string;
   navMoreAdmin: string;
@@ -840,6 +857,23 @@ const ptBR: Messages = {
   navAi: "IA",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
+  navTenants: "Ambientes",
+  tenantsTitle: "Ambientes (tenants)",
+  tenantsLede: "Crie e administre organizações da plataforma. Soft-archive nunca apaga memberships.",
+  tenantsScopeNote: "Restrito a platform.super. Delete arquiva (status archived).",
+  tenantsLoadFail: "Falha ao carregar ambientes.",
+  tenantsSaveFail: "Falha ao salvar ambiente.",
+  tenantsName: "Nome",
+  tenantsSlug: "Slug",
+  tenantsStatus: "Status",
+  tenantsPlan: "Plano",
+  tenantsSeats: "Assentos",
+  tenantsActions: "Ações",
+  tenantsCreate: "Criar ambiente",
+  tenantsSuspend: "Suspender",
+  tenantsActivate: "Reativar",
+  tenantsArchive: "Arquivar",
+  tenantsArchived: "Arquivado",
   navMore: "Mais",
   navMoreOps: "Operações",
   navMoreAdmin: "Administração",
@@ -1663,6 +1697,23 @@ const en: Messages = {
   navAi: "AI",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
+  navTenants: "Environments",
+  tenantsTitle: "Environments (tenants)",
+  tenantsLede: "Create and administer platform organizations. Soft-archive never wipes memberships.",
+  tenantsScopeNote: "Restricted to platform.super. Delete archives (status archived).",
+  tenantsLoadFail: "Failed to load environments.",
+  tenantsSaveFail: "Failed to save environment.",
+  tenantsName: "Name",
+  tenantsSlug: "Slug",
+  tenantsStatus: "Status",
+  tenantsPlan: "Plan",
+  tenantsSeats: "Seats",
+  tenantsActions: "Actions",
+  tenantsCreate: "Create environment",
+  tenantsSuspend: "Suspend",
+  tenantsActivate: "Reactivate",
+  tenantsArchive: "Archive",
+  tenantsArchived: "Archived",
   navMore: "More",
   navMoreOps: "Operations",
   navMoreAdmin: "Administration",
@@ -2482,6 +2533,23 @@ const es: Messages = {
   navAi: "IA",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
+  navTenants: "Entornos",
+  tenantsTitle: "Entornos (tenants)",
+  tenantsLede: "Cree y administre organizaciones de la plataforma. Soft-archive nunca borra memberships.",
+  tenantsScopeNote: "Restringido a platform.super. Delete archiva (status archived).",
+  tenantsLoadFail: "Error al cargar entornos.",
+  tenantsSaveFail: "Error al guardar entorno.",
+  tenantsName: "Nombre",
+  tenantsSlug: "Slug",
+  tenantsStatus: "Estado",
+  tenantsPlan: "Plan",
+  tenantsSeats: "Asientos",
+  tenantsActions: "Acciones",
+  tenantsCreate: "Crear entorno",
+  tenantsSuspend: "Suspender",
+  tenantsActivate: "Reactivar",
+  tenantsArchive: "Archivar",
+  tenantsArchived: "Archivado",
   navMore: "Más",
   navMoreOps: "Operaciones",
   navMoreAdmin: "Administración",

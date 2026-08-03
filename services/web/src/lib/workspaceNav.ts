@@ -17,7 +17,8 @@ export type WorkspaceTab =
   | "knowledge"
   | "ai"
   | "account"
-  | "diagnostics";
+  | "diagnostics"
+  | "tenants";
 
 export type NavItem = { id: WorkspaceTab; label: string; icon: string };
 
@@ -46,6 +47,7 @@ type NavCopy = {
   navNotifications: string;
   navAudit: string;
   navDiagnostics: string;
+  navTenants: string;
   navMoreOps: string;
   navMoreAdmin: string;
   navMoreSystem: string;
@@ -72,7 +74,11 @@ export function buildPrimaryNav(
 
 export function buildMoreNavSections(
   t: NavCopy,
-  opts: { showAdmin: boolean; showDiagnostics: boolean },
+  opts: {
+    showAdmin: boolean;
+    showDiagnostics: boolean;
+    showPlatformSuper?: boolean;
+  },
 ): MoreNavSection[] {
   const sections: MoreNavSection[] = [
     {
@@ -105,11 +111,22 @@ export function buildMoreNavSections(
     });
   }
 
+  const systemItems: NavItem[] = [];
   if (opts.showDiagnostics) {
+    systemItems.push({
+      id: "diagnostics",
+      label: t.navDiagnostics,
+      icon: "diagnostics",
+    });
+  }
+  if (opts.showPlatformSuper) {
+    systemItems.push({ id: "tenants", label: t.navTenants, icon: "tenants" });
+  }
+  if (systemItems.length > 0) {
     sections.push({
       id: "system",
       label: t.navMoreSystem,
-      items: [{ id: "diagnostics", label: t.navDiagnostics, icon: "diagnostics" }],
+      items: systemItems,
     });
   }
 
