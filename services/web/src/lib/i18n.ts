@@ -165,6 +165,7 @@ export type Messages = {
   emailOpened: string;
   demoBadge: string;
   dashboardLoadFail: string;
+  dashboardLoadTimeout: string;
   dashboardLoadHint: string;
   dashboardRetry: string;
   localeLabel: string;
@@ -929,11 +930,10 @@ const ptBR: Messages = {
   copy: "Copiar",
   copied: "Copiado",
   dashboardTitle: "Dashboard",
-  dashboardLede:
-    "KPIs do serviço Analytics para o tenant ativo. Troque a organização na topbar para ver outro portfólio.",
+  dashboardLede: "KPIs do Analytics no tenant ativo (troque a org na topbar).",
   personaHqBadge: "HQ · master",
   personaHqLede:
-    "Você está no Nexus Demo (operador master): CRM completo, equipe com senha, assinatura, diagnóstico e sugestão de resposta por IA (stub).",
+    "Nexus Demo · master: CRM, equipe, billing, diagnóstico e sugestão IA.",
   personaAgentBadge: "Parceiro · agente",
   personaAgentLede:
     "Você está no Nexus Partner (agente comum): filas de tickets e contas em leitura. Equipe, billing e IA ficam no HQ.",
@@ -988,6 +988,7 @@ const ptBR: Messages = {
   emailOpened: "Cliente de email aberto.",
   demoBadge: "Dados demo",
   dashboardLoadFail: "Falha ao carregar analytics.",
+  dashboardLoadTimeout: "Analytics demorou demais (timeout). Tente de novo.",
   dashboardLoadHint:
     "O usuário demo já tem acesso (owner/admin nos tenants). Se falhar no browser, costuma ser CORS ou Analytics fora do ar — tente de novo.",
   dashboardRetry: "Tentar de novo",
@@ -1063,11 +1064,9 @@ const ptBR: Messages = {
   accountsTouches: "Touches",
   accountsContactEmail: "Contato (email)",
   ticketsTitle: "Tickets",
-  ticketsLede:
-    "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
+  ticketsLede: "Abrir chamados, responder na thread e exportar a fila.",
   kanbanTitle: "Kanban",
-  kanbanLede:
-    "Board de trabalho com colunas e cards KB-YYYY-NNNN. Arraste entre colunas; distinto do status do ticket.",
+  kanbanLede: "Cards KB-YYYY-NNNN entre colunas — separado do status do ticket.",
   kanbanBoardLabel: "Quadro",
   kanbanNewBoard: "Novo quadro",
   kanbanBoardNamePlaceholder: "Nome do quadro",
@@ -1193,7 +1192,7 @@ const ptBR: Messages = {
   orgGroupMembersCount: "{n} membros",
   orgGroupDeleteConfirm: "Excluir este registro?",
   ticketsScopeNote:
-    "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv, PDF/DOCX/XLSX e imagens com OCR.",
+    "Fila do tenant ativo. Chat e IA (owner/admin) no workspace; Base alimenta citações.",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
   ticketsLoadFail: "Falha ao carregar tickets.",
   ticketsSubject: "Assunto",
@@ -1285,10 +1284,9 @@ const ptBR: Messages = {
   billingLoadFail: "Falha ao carregar billing.",
   billingForbidden: "Só owner/admin alteram a assinatura.",
   knowledgeTitle: "Base de conhecimento",
-  knowledgeLede:
-    "Biblioteca governada: publicar documentos e testar retrieve com citações ranqueadas.",
+  knowledgeLede: "Publique documentos e teste retrieve com citações.",
   knowledgeScopeNote:
-    "Papel: acervo e ingestão. Não é o Agente (fluxo de ticket) nem o chat livre da IA — ambos só consomem esta Base.",
+    "Base ≠ Agente (ticket) ≠ chat IA — ambos só consomem o que está publicado aqui.",
   knowledgeSearch: "Buscar na base",
   knowledgeSearchPlaceholder: "ex.: boleto vencido, SLA, onboarding",
   knowledgeSearchFail: "Falha ao consultar a Base de conhecimento.",
@@ -1805,11 +1803,10 @@ const en: Messages = {
   copy: "Copy",
   copied: "Copied",
   dashboardTitle: "Dashboard",
-  dashboardLede:
-    "KPIs from the Analytics service for the active tenant. Switch organization in the topbar to see another portfolio.",
+  dashboardLede: "Analytics KPIs for the active tenant (switch org in the topbar).",
   personaHqBadge: "HQ · master",
   personaHqLede:
-    "You are on Nexus Demo (master operator): full CRM, team with password, billing, diagnostics and AI reply suggest (stub).",
+    "Nexus Demo · master: CRM, team, billing, diagnostics and AI suggest.",
   personaAgentBadge: "Partner · agent",
   personaAgentLede:
     "You are on Nexus Partner (common agent): ticket queues and read-only accounts. Team, billing and AI live in HQ.",
@@ -1864,6 +1861,7 @@ const en: Messages = {
   emailOpened: "Mail client opened.",
   demoBadge: "Demo data",
   dashboardLoadFail: "Failed to load analytics.",
+  dashboardLoadTimeout: "Analytics took too long (timeout). Try again.",
   dashboardLoadHint:
     "The demo user already has access (owner/admin on tenants). Browser failures are usually CORS or Analytics down — retry.",
   dashboardRetry: "Try again",
@@ -1939,11 +1937,9 @@ const en: Messages = {
   accountsTouches: "Touches",
   accountsContactEmail: "Contact (email)",
   ticketsTitle: "Tickets",
-  ticketsLede:
-    "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
+  ticketsLede: "Open tickets, reply on the thread, export the queue.",
   kanbanTitle: "Kanban",
-  kanbanLede:
-    "Work board with columns and KB-YYYY-NNNN cards. Drag between columns; distinct from ticket status.",
+  kanbanLede: "KB-YYYY-NNNN cards across columns — separate from ticket status.",
   kanbanBoardLabel: "Board",
   kanbanNewBoard: "New board",
   kanbanBoardNamePlaceholder: "Board name",
@@ -2069,7 +2065,7 @@ const en: Messages = {
   orgGroupMembersCount: "{n} members",
   orgGroupDeleteConfirm: "Delete this record?",
   ticketsScopeNote:
-    "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv, PDF/DOCX/XLSX, and images with OCR.",
+    "Active-tenant queue. Chat and AI (owner/admin) in the workspace; Knowledge feeds citations.",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
   ticketsLoadFail: "Failed to load tickets.",
   ticketsSubject: "Subject",
@@ -2159,10 +2155,9 @@ const en: Messages = {
   billingLoadFail: "Failed to load billing.",
   billingForbidden: "Only owners/admins can change the subscription.",
   knowledgeTitle: "Knowledge base",
-  knowledgeLede:
-    "Governed library: publish documents and test retrieve with ranked citations.",
+  knowledgeLede: "Publish documents and test retrieve with citations.",
   knowledgeScopeNote:
-    "Role: corpus and ingest. Not the Agent (ticket flow) and not free-form AI chat — both only consume this Knowledge base.",
+    "Knowledge ≠ Agent (ticket) ≠ AI chat — both only consume what you publish here.",
   knowledgeSearch: "Search knowledge",
   knowledgeSearchPlaceholder: "e.g. overdue boleto, SLA, onboarding",
   knowledgeSearchFail: "Failed to query the Knowledge base.",
@@ -2678,10 +2673,10 @@ const es: Messages = {
   copied: "Copiado",
   dashboardTitle: "Dashboard",
   dashboardLede:
-    "KPIs del servicio Analytics para el tenant activo. Cambia la organización en la topbar para ver otro portafolio.",
+    "KPIs de Analytics del tenant activo (cambia la org en la topbar).",
   personaHqBadge: "HQ · master",
   personaHqLede:
-    "Estás en Nexus Demo (operador master): CRM completo, equipo con contraseña, billing, diagnóstico y sugerencia IA (stub).",
+    "Nexus Demo · master: CRM, equipo, billing, diagnóstico y sugerencia IA.",
   personaAgentBadge: "Partner · agente",
   personaAgentLede:
     "Estás en Nexus Partner (agente común): colas de tickets y cuentas en lectura. Equipo, billing e IA viven en el HQ.",
@@ -2736,6 +2731,7 @@ const es: Messages = {
   emailOpened: "Cliente de email abierto.",
   demoBadge: "Datos demo",
   dashboardLoadFail: "Error al cargar analytics.",
+  dashboardLoadTimeout: "Analytics tardó demasiado (timeout). Reintenta.",
   dashboardLoadHint:
     "El usuario demo ya tiene acceso (owner/admin). Si falla en el navegador, suele ser CORS o Analytics caído — reintenta.",
   dashboardRetry: "Reintentar",
@@ -2811,11 +2807,9 @@ const es: Messages = {
   accountsTouches: "Touches",
   accountsContactEmail: "Contacto (email)",
   ticketsTitle: "Tickets",
-  ticketsLede:
-    "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
+  ticketsLede: "Abrir tickets, responder en el hilo y exportar la cola.",
   kanbanTitle: "Kanban",
-  kanbanLede:
-    "Tablero de trabajo con columnas y cards KB-YYYY-NNNN. Arrastra entre columnas; distinto del estado del ticket.",
+  kanbanLede: "Cards KB-YYYY-NNNN entre columnas — distinto del estado del ticket.",
   kanbanBoardLabel: "Tablero",
   kanbanNewBoard: "Nuevo tablero",
   kanbanBoardNamePlaceholder: "Nombre del tablero",
@@ -2941,7 +2935,7 @@ const es: Messages = {
   orgGroupMembersCount: "{n} miembros",
   orgGroupDeleteConfirm: "¿Eliminar este registro?",
   ticketsScopeNote:
-    "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv, PDF/DOCX/XLSX e imágenes con OCR.",
+    "Cola del tenant activo. Chat e IA (owner/admin) en el workspace; la Base alimenta citas.",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
   ticketsLoadFail: "Error al cargar tickets.",
   ticketsSubject: "Asunto",
@@ -3031,10 +3025,9 @@ const es: Messages = {
   billingLoadFail: "Error al cargar billing.",
   billingForbidden: "Solo owner/admin cambian la suscripción.",
   knowledgeTitle: "Base de conocimiento",
-  knowledgeLede:
-    "Biblioteca gobernada: publicar documentos y probar retrieve con citas ranqueadas.",
+  knowledgeLede: "Publica documentos y prueba retrieve con citas.",
   knowledgeScopeNote:
-    "Rol: acervo e ingesta. No es el Agente (flujo de ticket) ni el chat libre de IA — ambos solo consumen esta Base.",
+    "Base ≠ Agente (ticket) ≠ chat IA — ambos solo consumen lo publicado aquí.",
   knowledgeSearch: "Buscar en la base",
   knowledgeSearchPlaceholder: "ej.: boleto vencido, SLA, onboarding",
   knowledgeSearchFail: "Error al consultar la Base de conocimiento.",

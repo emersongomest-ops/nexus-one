@@ -302,6 +302,8 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
       tenantSlug: activeTenantSlug(tenantId),
       correlationId,
     }),
+    signal: AbortSignal.timeout(12_000),
+  });
   });
 
   const body = (await parseJson(res)) as ApiErrorBody & {

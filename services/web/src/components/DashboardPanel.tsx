@@ -219,6 +219,11 @@ export function DashboardPanel() {
           } else {
             setLoadError(err.code ? `${err.message} (${err.code})` : err.message);
           }
+        } else if (
+          err instanceof DOMException &&
+          (err.name === "TimeoutError" || err.name === "AbortError")
+        ) {
+          setLoadError(t.dashboardLoadTimeout);
         } else {
           setLoadError(t.dashboardLoadFail);
         }
@@ -329,7 +334,17 @@ export function DashboardPanel() {
         </div>
       ) : null}
 
-      {loading && !snap ? <p className="nx-loading">{t.loadingContext}</p> : null}
+      {loading && !snap ? (
+        <div className="nx-skeleton" data-testid="dashboard-loading" aria-busy="true">
+          <p className="nx-loading">{t.loadingContext}</p>
+          <div className="nx-skeleton__bars" aria-hidden>
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        </div>
+      ) : null}
 
       {snap ? (
         <>
