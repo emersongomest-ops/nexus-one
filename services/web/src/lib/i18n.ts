@@ -127,6 +127,10 @@ export type Messages = {
   dashboardRetry: string;
   localeLabel: string;
   currencyLabel: string;
+  currencyNameBRL: string;
+  currencyNameUSD: string;
+  currencyNameEUR: string;
+  currencyConversionHint: string;
   themeLabel: string;
   themeLight: string;
   themeDark: string;
@@ -750,6 +754,11 @@ const ptBR: Messages = {
   dashboardRetry: "Tentar de novo",
   localeLabel: "Idioma",
   currencyLabel: "Moeda",
+  currencyNameBRL: "R$",
+  currencyNameUSD: "US$",
+  currencyNameEUR: "€",
+  currencyConversionHint:
+    "Salvo em {stored}, convertendo para {display}. Cotação atualizada em {when}.",
   themeLabel: "Tema",
   themeLight: "Claro",
   themeDark: "Escuro",
@@ -814,12 +823,12 @@ const ptBR: Messages = {
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
   kanbanTitle: "Kanban",
   kanbanLede:
-    "Board por status (open, GMUD, SLA, closed). Arraste cards ou use o seletor de status.",
+    "Board de trabalho com colunas e cards KB-YYYY-NNNN. Arraste entre colunas; distinto do status do ticket.",
   gmudTitle: "GMUD",
   gmudLede:
-    "Fila de mudanças em andamento e board para mover tickets para dentro/fora de GMUD.",
+    "Mudanças numeradas GM-YYYY-NNNN com aprovação e estágios sequenciais (ADR-NX-043).",
   gmudQueueTitle: "Fila GMUD",
-  gmudQueueEmpty: "Nenhuma mudança em GMUD agora.",
+  gmudQueueEmpty: "Nenhuma GMUD ativa agora.",
   gmudBoardTitle: "Board operacional",
   agentTitle: "Agente",
   agentLede:
@@ -1411,6 +1420,11 @@ const en: Messages = {
   dashboardRetry: "Try again",
   localeLabel: "Language",
   currencyLabel: "Currency",
+  currencyNameBRL: "R$",
+  currencyNameUSD: "US$",
+  currencyNameEUR: "€",
+  currencyConversionHint:
+    "Saved in {stored}, converting to {display}. Rate updated {when}.",
   themeLabel: "Theme",
   themeLight: "Light",
   themeDark: "Dark",
@@ -1475,12 +1489,12 @@ const en: Messages = {
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
   kanbanTitle: "Kanban",
   kanbanLede:
-    "Board by status (open, GMUD, SLA, closed). Drag cards or use the status selector.",
+    "Work board with columns and KB-YYYY-NNNN cards. Drag between columns; distinct from ticket status.",
   gmudTitle: "GMUD",
   gmudLede:
-    "Change queue in flight plus a board to move tickets into/out of GMUD.",
+    "Numbered GM-YYYY-NNNN changes with approval and sequential stages (ADR-NX-043).",
   gmudQueueTitle: "GMUD queue",
-  gmudQueueEmpty: "No changes in GMUD right now.",
+  gmudQueueEmpty: "No active GMUDs right now.",
   gmudBoardTitle: "Ops board",
   agentTitle: "Agent",
   agentLede:
@@ -2068,6 +2082,11 @@ const es: Messages = {
   dashboardRetry: "Reintentar",
   localeLabel: "Idioma",
   currencyLabel: "Moneda",
+  currencyNameBRL: "R$",
+  currencyNameUSD: "US$",
+  currencyNameEUR: "€",
+  currencyConversionHint:
+    "Guardado en {stored}, convirtiendo a {display}. Cotización actualizada el {when}.",
   themeLabel: "Tema",
   themeLight: "Claro",
   themeDark: "Oscuro",
@@ -2132,12 +2151,12 @@ const es: Messages = {
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
   kanbanTitle: "Kanban",
   kanbanLede:
-    "Tablero por estado (open, GMUD, SLA, closed). Arrastra tarjetas o usa el selector.",
+    "Tablero de trabajo con columnas y cards KB-YYYY-NNNN. Arrastra entre columnas; distinto del estado del ticket.",
   gmudTitle: "GMUD",
   gmudLede:
-    "Cola de cambios en curso y tablero para mover tickets dentro/fuera de GMUD.",
+    "Cambios numerados GM-YYYY-NNNN con aprobación y etapas secuenciales (ADR-NX-043).",
   gmudQueueTitle: "Cola GMUD",
-  gmudQueueEmpty: "No hay cambios en GMUD ahora.",
+  gmudQueueEmpty: "No hay GMUD activas ahora.",
   gmudBoardTitle: "Tablero operativo",
   agentTitle: "Agente",
   agentLede:

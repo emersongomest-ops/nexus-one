@@ -4,19 +4,12 @@ import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LegalDocModal, type LegalDocKind } from "@/components/LegalDocModal";
 import { usePrefs } from "@/components/PrefsProvider";
-import {
-  formatFxRate,
-  LAB_FX_QUOTES,
-  type FxQuote,
-  type FxQuotesPayload,
-} from "@/lib/fxQuotes";
+import { formatFxAsOfClock, formatFxRate } from "@/lib/fxQuotes";
 
 function parseLegal(raw: string | null): LegalDocKind | null {
   if (raw === "privacy" || raw === "terms") return raw;
   return null;
 }
-
-const FX_POLL_MS = 5 * 60_000;
 
 export function WorkspaceFooter({
   roomStatus,
@@ -25,37 +18,15 @@ export function WorkspaceFooter({
   roomStatus?: string;
   roomOk?: boolean;
 }) {
-  const { t, locale } = usePrefs();
+  const { t, locale, fxQuotes, fxSource } = usePrefs();
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const [doc, setDoc] = useState<LegalDocKind | null>(null);
-  const [quotes, setQuotes] = useState<FxQuote[]>(LAB_FX_QUOTES);
-  const [fxSource, setFxSource] = useState<"lab" | "live">("lab");
 
   useEffect(() => {
     setDoc(parseLegal(searchParams.get("legal")));
   }, [searchParams]);
-
-  const loadFx = useCallback(async () => {
-    try {
-      const res = await fetch("/api/fx/quotes", { cache: "no-store" });
-      if (!res.ok) return;
-      const body = (await res.json()) as FxQuotesPayload;
-      if (Array.isArray(body.quotes) && body.quotes.length > 0) {
-        setQuotes(body.quotes);
-        setFxSource(body.source === "live" ? "live" : "lab");
-      }
-    } catch {
-      /* keep last / lab */
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadFx();
-    const timer = window.setInterval(() => void loadFx(), FX_POLL_MS);
-    return () => window.clearInterval(timer);
-  }, [loadFx]);
 
   const closeDoc = useCallback(() => {
     setDoc(null);
@@ -79,9 +50,8 @@ export function WorkspaceFooter({
   }
 
   const year = new Date().getFullYear();
-  const asOf = quotes[0]?.as_of
-    ? new Date(quotes[0].as_of).toLocaleString(locale)
-    : "";
+  const asOfRaw = fxQuotes[0]?.as_of;
+  const asOf = asOfRaw ? formatFxAsOfClock(asOfRaw, locale) : "";
 
   return (
     <>
@@ -102,13 +72,13 @@ export function WorkspaceFooter({
           <span className="nx-footer__quotes-lab">
             {fxSource === "live" ? t.footerFxLive : t.footerFxLab}
           </span>
-          {quotes.map((q) => (
+          {fxQuotes.map((q) => (
             <span key={q.pair} className="nx-footer__quote" data-pair={q.pair}>
               <strong>{q.pair}</strong> {formatFxRate(q, locale)}
             </span>
           ))}
           {asOf ? (
-            <span className="nx-footer__quotes-asof">
+            <span className="nx-footer__quotes-asof" data-testid="footer-fx-asof">
               {t.footerFxAsOf.replace("{when}", asOf)}
             </span>
           ) : null}

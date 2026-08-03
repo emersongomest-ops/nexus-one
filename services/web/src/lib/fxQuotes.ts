@@ -1,5 +1,10 @@
 /** Lab + live FX quotes for footer (ADR-NX-018 / ADR-NX-030). Money int + decimals — ADR-NX-001. */
 
+import {
+  CURRENCY_SYMBOLS,
+  type CurrencyCode,
+} from "./prefs";
+
 export type FxQuote = {
   pair: string;
   /** Integer rate scaled by 10^decimals (e.g. 54200 + decimals 4 → 5.4200). */
@@ -29,6 +34,9 @@ export const LAB_FX_QUOTES: FxQuote[] = [
 ];
 
 export const FX_DECIMALS = 4;
+export const MONEY_DECIMALS = 2;
+/** Lab/API amounts that omit currency are treated as BRL (canonical store). */
+export const CANONICAL_STORE_CURRENCY: CurrencyCode = "BRL";
 
 /** Allowlisted live provider (ADR-NX-030) — never accept user-supplied URL. */
 export const FX_LIVE_ALLOWLIST_HOST = "economia.awesomeapi.com.br";
@@ -56,12 +64,94 @@ export function rateStringToMinor(raw: string, decimals: number = FX_DECIMALS): 
   return minor;
 }
 
+/** Footer FX: always BRL quote as `R$x,xx` (2 dp). */
 export function formatFxRate(quote: FxQuote, locale: string): string {
-  const value = quote.rate_minor / 10 ** quote.decimals;
-  return new Intl.NumberFormat(locale, {
-    minimumFractionDigits: Math.min(4, quote.decimals),
-    maximumFractionDigits: quote.decimals,
-  }).format(value);
+  const scale = 10 ** quote.decimals;
+  const cents = Math.round((quote.rate_minor * 100) / scale);
+  const negative = cents < 0;
+  const abs = Math.abs(cents);
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, "0");
+  const grouped = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(whole);
+  const sep = locale.startsWith("en") ? "." : ",";
+  return `${negative ? "-" : ""}${CURRENCY_SYMBOLS.BRL}${grouped}${sep}${frac}`;
+}
+
+/** Footer clock: only `hh:mm` (24h). */
+export function formatFxAsOfClock(iso: string, locale: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return new Intl.DateTimeFormat(locale, {
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).format(d);
+}
+
+/** Conversion notice stamp: `dd/mm/yyyy às hh:mm` (locale-aware date). */
+export function formatFxAsOfStamp(iso: string, locale: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  const date = new Intl.DateTimeFormat(locale, {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  }).format(d);
+  const time = formatFxAsOfClock(iso, locale);
+  if (locale.startsWith("en")) return `${date} at ${time}`;
+  if (locale.startsWith("es")) return `${date} a las ${time}`;
+  return `${date} às ${time}`;
+}
+
+function rateBrlPer(code: CurrencyCode, quotes: FxQuote[]): number | null {
+  if (code === "BRL") return 10 ** FX_DECIMALS; // 1.0000
+  const pair = code === "USD" ? "USD/BRL" : "EUR/BRL";
+  const q = quotes.find((row) => row.pair === pair);
+  if (!q || q.rate_minor <= 0) return null;
+  return q.rate_minor;
+}
+
+/**
+ * Convert money minor units via BRL anchor rates (integer-safe rounding).
+ * Big-O: O(1). Returns null if rate missing.
+ */
+export function convertMoneyMinor(
+  amountMinor: number,
+  from: CurrencyCode,
+  to: CurrencyCode,
+  quotes: FxQuote[],
+): number | null {
+  if (!Number.isSafeInteger(amountMinor)) return null;
+  if (from === to) return amountMinor;
+  const fromRate = rateBrlPer(from, quotes);
+  const toRate = rateBrlPer(to, quotes);
+  if (fromRate == null || toRate == null) return null;
+  // amount_brl_minor = amount_from * fromRate / SCALE
+  // amount_to_minor = amount_brl * SCALE / toRate
+  // → amount_to = amount_from * fromRate / toRate
+  const SCALE = 10 ** FX_DECIMALS;
+  const brlScaled = amountMinor * fromRate;
+  const converted = Math.round(brlScaled / toRate);
+  if (!Number.isSafeInteger(converted)) return null;
+  // Sanity: when going through BRL identity scales cancel;
+  // unused SCALE retained for documentation of rate units.
+  void SCALE;
+  return converted;
+}
+
+export function latestFxAsOf(quotes: FxQuote[]): string | null {
+  let best: string | null = null;
+  let bestTs = 0;
+  for (const q of quotes) {
+    const ts = Date.parse(q.as_of);
+    if (!Number.isNaN(ts) && ts >= bestTs) {
+      bestTs = ts;
+      best = q.as_of;
+    }
+  }
+  return best;
 }
 
 type AwesomeTicker = {

@@ -1749,6 +1749,28 @@ a {
   overflow: visible;
 }
 
+.nx-prefs-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.nx-prefs-wrap--compact {
+  align-items: flex-end;
+}
+
+.nx-currency-hint {
+  margin: 0;
+  max-width: min(28rem, 70vw);
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.68rem;
+  line-height: 1.35;
+  color: var(--nx-mute);
+  text-align: right;
+}
+
 .nx-prefs--compact .nx-prefs__label {
   display: none;
 }

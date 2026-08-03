@@ -194,6 +194,19 @@ function ThemePicker({
   const rootRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
+  // Bug: the hover-preview handlers below (onMouseLeave/onBlur/onClose) revert to "whatever
+  // `theme` was in the render that created the closure." Clicking an option unmounts this list
+  // (setOpen(false)), which can synchronously fire blur on the just-clicked, now-removed button
+  // in the SAME commit — before this component has re-rendered with the newly selected theme.
+  // That stale closure then calls applyTheme(oldTheme), silently reverting the DOM's
+  // data-theme right back to the previous value even though setTheme() already persisted the
+  // new one — "mixed" (or any non-default pick) visually never sticks. A ref always reflects
+  // the latest selection, sidestepping the stale-closure timing entirely.
+  const currentThemeRef = useRef(theme);
+  useEffect(() => {
+    currentThemeRef.current = theme;
+  }, [theme]);
+
   return (
     <PrefMenu
       label={t.themeLabel}
@@ -203,7 +216,7 @@ function ThemePicker({
       rootRef={rootRef}
       wide
       testId="pref-theme"
-      onClose={() => applyTheme(theme)}
+      onClose={() => applyTheme(currentThemeRef.current)}
       trigger={
         <>
           <ThemeSwatch mode={theme} />
@@ -222,9 +235,10 @@ function ThemePicker({
             data-theme={mode}
             onMouseEnter={() => applyTheme(mode)}
             onFocus={() => applyTheme(mode)}
-            onMouseLeave={() => applyTheme(theme)}
-            onBlur={() => applyTheme(theme)}
+            onMouseLeave={() => applyTheme(currentThemeRef.current)}
+            onBlur={() => applyTheme(currentThemeRef.current)}
             onClick={() => {
+              currentThemeRef.current = mode;
               setTheme(mode);
               setOpen(false);
             }}
@@ -339,6 +353,7 @@ function CurrencyPicker({
 
 export function PrefsControls({ compact = false }: { compact?: boolean }) {
   const [openMenu, setOpenMenu] = useState<PrefKey>(null);
+  const { currencyConversionHint } = usePrefs();
 
   const bind = (key: Exclude<PrefKey, null>) => ({
     open: openMenu === key,
@@ -346,10 +361,21 @@ export function PrefsControls({ compact = false }: { compact?: boolean }) {
   });
 
   return (
-    <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
-      <LocalePicker {...bind("locale")} />
-      <ThemePicker {...bind("theme")} />
-      <CurrencyPicker {...bind("currency")} />
+    <div className={compact ? "nx-prefs-wrap nx-prefs-wrap--compact" : "nx-prefs-wrap"}>
+      <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
+        <LocalePicker {...bind("locale")} />
+        <ThemePicker {...bind("theme")} />
+        <CurrencyPicker {...bind("currency")} />
+      </div>
+      {currencyConversionHint ? (
+        <p
+          className="nx-currency-hint"
+          data-testid="currency-conversion-hint"
+          role="status"
+        >
+          {currencyConversionHint}
+        </p>
+      ) : null}
     </div>
   );
 }

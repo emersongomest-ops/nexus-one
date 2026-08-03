@@ -74,7 +74,7 @@ export function BillingPanel() {
               <strong>{plan.name}</strong>
               <span className="nx-mute">
                 {" "}
-                · {money(plan.price_minor)} / {plan.interval}
+                · {money(plan.price_minor, plan.currency)} / {plan.interval}
               </span>
               {typeof plan.max_seats === "number" ? (
                 <p className="nx-mute" data-testid={`billing-plan-seats-${plan.code}`}>

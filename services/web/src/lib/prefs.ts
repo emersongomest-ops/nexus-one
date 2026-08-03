@@ -58,9 +58,20 @@ export function formatMoney(
   currency: CurrencyCode,
   locale: Locale,
 ): string {
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 2,
-  }).format(amountMinor / 100);
+  const negative = amountMinor < 0;
+  const abs = Math.abs(amountMinor);
+  const whole = Math.floor(abs / 100);
+  const frac = String(abs % 100).padStart(2, "0");
+  const grouped = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 0,
+  }).format(whole);
+  const sep = locale.startsWith("en") ? "." : ",";
+  return `${negative ? "-" : ""}${CURRENCY_SYMBOLS[currency]}${grouped}${sep}${frac}`;
+}
+
+export function parseCurrencyCode(raw: string | null | undefined): CurrencyCode {
+  if (raw && CURRENCIES.includes(raw as CurrencyCode)) {
+    return raw as CurrencyCode;
+  }
+  return "BRL";
 }
