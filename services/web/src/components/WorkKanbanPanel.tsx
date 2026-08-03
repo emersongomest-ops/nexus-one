@@ -9,6 +9,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
@@ -27,6 +28,10 @@ import {
   type WorkColumn,
 } from "@/lib/api";
 
+type PendingDelete =
+  | { kind: "column"; id: string; name: string; cardCount: number }
+  | { kind: "card"; id: string; name: string };
+
 /**
  * Work Kanban (ADR-NX-043) — boards/columns/cards with KB-YYYY-NNNN.
  * Distinct from ticket status columns (legacy ADR-NX-014).
@@ -42,6 +47,9 @@ export function WorkKanbanPanel() {
   const [pending, setPending] = useState(false);
   const [newTitle, setNewTitle] = useState("");
   const [newColName, setNewColName] = useState("");
+  const [newBoardName, setNewBoardName] = useState("");
+  const [targetColumnId, setTargetColumnId] = useState("");
+  const [pendingDelete, setPendingDelete] = useState<PendingDelete | null>(null);
   const [dragCardId, setDragCardId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<string | null>(null);
   const [editingColumnId, setEditingColumnId] = useState<string | null>(null);
@@ -98,20 +106,50 @@ export function WorkKanbanPanel() {
     }
   }, [editingCardId]);
 
+  useEffect(() => {
+    if (columns.length === 0) {
+      setTargetColumnId("");
+      return;
+    }
+    if (!columns.some((c) => c.id === targetColumnId)) {
+      setTargetColumnId(columns[0]!.id);
+    }
+  }, [columns, targetColumnId]);
+
   async function refreshDetail(id: string) {
     const detail = await fetchBoardDetail(id);
     setColumns(sortColumns(detail.columns));
     setCards(detail.cards);
   }
 
+  async function onCreateBoard(e: FormEvent) {
+    e.preventDefault();
+    const name = newBoardName.trim() || t.kanbanBoardNamePlaceholder;
+    setPending(true);
+    setError(null);
+    try {
+      const created = await createBoard({ name });
+      setNewBoardName("");
+      const list = await fetchBoards();
+      setBoards(list);
+      setBoardId(created.board.id);
+      await refreshDetail(created.board.id);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.ticketsCreateFail);
+    } finally {
+      setPending(false);
+    }
+  }
+
   async function onCreateCard(e: FormEvent) {
     e.preventDefault();
-    if (!boardId || !columns[0] || !newTitle.trim()) return;
+    const columnId = targetColumnId || columns[0]?.id;
+    if (!boardId || !columnId || !newTitle.trim()) return;
     setPending(true);
     setError(null);
     try {
       await createBoardCard(boardId, {
-        column_id: columns[0].id,
+        column_id: columnId,
         title: newTitle.trim(),
       });
       setNewTitle("");
@@ -179,17 +217,21 @@ export function WorkKanbanPanel() {
     }
   }
 
-  async function onDeleteColumn(columnId: string, name: string, cardCount: number) {
-    if (!boardId) return;
+  function requestDeleteColumn(columnId: string, name: string, cardCount: number) {
     if (cardCount > 0) {
       setError(`Mova ou exclua os cards da coluna "${name}" antes de removê-la.`);
       return;
     }
-    if (!window.confirm(`Excluir a coluna "${name}"?`)) return;
+    setPendingDelete({ kind: "column", id: columnId, name, cardCount });
+  }
+
+  async function onDeleteColumn(columnId: string) {
+    if (!boardId) return;
     setPending(true);
     setError(null);
     try {
       await deleteBoardColumn(boardId, columnId);
+      setPendingDelete(null);
       await refreshDetail(boardId);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
@@ -221,19 +263,32 @@ export function WorkKanbanPanel() {
     }
   }
 
-  async function onDeleteCard(cardId: string, title: string) {
+  function requestDeleteCard(cardId: string, title: string) {
+    setPendingDelete({ kind: "card", id: cardId, name: title });
+  }
+
+  async function onDeleteCard(cardId: string) {
     if (!boardId) return;
-    if (!window.confirm(`Excluir o card "${title}"?`)) return;
     setPending(true);
     setError(null);
     try {
       await deleteBoardCard(boardId, cardId);
+      setPendingDelete(null);
       setCards((prev) => prev.filter((c) => c.id !== cardId));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
     } finally {
       setPending(false);
     }
+  }
+
+  async function confirmPendingDelete() {
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "column") {
+      await onDeleteColumn(pendingDelete.id);
+      return;
+    }
+    await onDeleteCard(pendingDelete.id);
   }
 
   function onColumnKeyDown(e: KeyboardEvent<HTMLInputElement>, columnId: string) {
@@ -274,50 +329,84 @@ export function WorkKanbanPanel() {
 
       {!loading ? (
         <div className="nx-panel-toolbar nx-work-kanban__toolbar">
-          {boards.length > 1 ? (
-            <label className="nx-field">
-              <span>Board</span>
-              <select
-                value={boardId ?? ""}
-                onChange={(e) => {
-                  const next = e.target.value;
-                  setBoardId(next);
-                  void refreshDetail(next);
-                }}
-                data-testid="work-board-select"
-              >
-                {boards.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
+          <label className="nx-field">
+            <span>{t.kanbanBoardLabel}</span>
+            <select
+              value={boardId ?? ""}
+              onChange={(e) => {
+                const next = e.target.value;
+                setBoardId(next);
+                void refreshDetail(next);
+              }}
+              disabled={!boardId || boards.length === 0}
+              data-testid="work-board-select"
+            >
+              {boards.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <form className="nx-inline-form" onSubmit={onCreateBoard}>
+            <input
+              value={newBoardName}
+              onChange={(e) => setNewBoardName(e.target.value)}
+              placeholder={t.kanbanBoardNamePlaceholder}
+              maxLength={80}
+              data-testid="work-board-name"
+            />
+            <button
+              type="submit"
+              className="nx-btn"
+              disabled={pending}
+              data-testid="work-board-create"
+            >
+              {t.kanbanNewBoard}
+            </button>
+          </form>
 
           <form className="nx-inline-form" onSubmit={onCreateColumn}>
             <input
               value={newColName}
               onChange={(e) => setNewColName(e.target.value)}
-              placeholder="Nova coluna"
+              placeholder={t.kanbanColumnPlaceholder}
               maxLength={80}
               data-testid="work-column-name"
             />
             <button
               type="submit"
               className="nx-btn"
-              disabled={pending || !newColName.trim()}
+              disabled={pending || !newColName.trim() || !boardId}
               data-testid="work-column-create"
             >
-              Coluna
+              {t.kanbanNewColumn}
             </button>
           </form>
 
           <form className="nx-inline-form" onSubmit={onCreateCard}>
+            {columns.length > 0 ? (
+              <label className="nx-field nx-field--inline">
+                <span className="nx-visually-hidden">{t.kanbanTargetColumn}</span>
+                <select
+                  value={targetColumnId}
+                  onChange={(e) => setTargetColumnId(e.target.value)}
+                  data-testid="work-card-column"
+                  aria-label={t.kanbanTargetColumn}
+                >
+                  {columns.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <input
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={t.ticketsSubjectPlaceholder}
+              placeholder={t.kanbanCardPlaceholder}
               maxLength={255}
               data-testid="work-card-title"
             />
@@ -327,7 +416,7 @@ export function WorkKanbanPanel() {
               disabled={pending || !newTitle.trim() || columns.length === 0}
               data-testid="work-card-create"
             >
-              {t.ticketsCreate}
+              {t.kanbanNewCard}
             </button>
           </form>
         </div>
@@ -335,7 +424,7 @@ export function WorkKanbanPanel() {
 
       {!loading && columns.length === 0 ? (
         <p className="nx-work-kanban__empty" data-testid="work-kanban-no-columns">
-          Nenhuma coluna ainda. Adicione uma coluna acima para começar.
+          {t.kanbanNoColumnsHint}
         </p>
       ) : null}
 
@@ -408,7 +497,9 @@ export function WorkKanbanPanel() {
                           : `Excluir coluna ${col.name}`
                       }
                       data-testid={`work-column-delete-${col.id}`}
-                      onClick={() => void onDeleteColumn(col.id, col.name, colCards.length)}
+                      onClick={() =>
+                        requestDeleteColumn(col.id, col.name, colCards.length)
+                      }
                     >
                       ×
                     </button>
@@ -457,7 +548,9 @@ export function WorkKanbanPanel() {
                               disabled={pending}
                               aria-label={`Excluir ${card.title}`}
                               data-testid={`work-card-delete-${card.id}`}
-                              onClick={() => void onDeleteCard(card.id, card.title)}
+                              onClick={() =>
+                                requestDeleteCard(card.id, card.title)
+                              }
                             >
                               ×
                             </button>
@@ -508,6 +601,46 @@ export function WorkKanbanPanel() {
           })}
         </div>
       ) : null}
+
+      <NxModal
+        open={pendingDelete !== null}
+        title={
+          pendingDelete?.kind === "card"
+            ? t.kanbanDeleteCardTitle
+            : t.kanbanDeleteColumnTitle
+        }
+        description={
+          pendingDelete
+            ? `${pendingDelete.name}. ${t.kanbanDeleteConfirmBody}`
+            : undefined
+        }
+        onClose={() => {
+          if (!pending) setPendingDelete(null);
+        }}
+        size="sm"
+        testId="work-kanban-delete-modal"
+      >
+        <div className="nx-modal__footer">
+          <button
+            type="button"
+            className="nx-btn nx-btn-ghost"
+            disabled={pending}
+            onClick={() => setPendingDelete(null)}
+            data-testid="work-kanban-delete-cancel"
+          >
+            {t.kanbanCancel}
+          </button>
+          <button
+            type="button"
+            className="nx-btn nx-btn-primary"
+            disabled={pending}
+            onClick={() => void confirmPendingDelete()}
+            data-testid="work-kanban-delete-confirm"
+          >
+            {t.kanbanConfirmDelete}
+          </button>
+        </div>
+      </NxModal>
     </section>
   );
 }

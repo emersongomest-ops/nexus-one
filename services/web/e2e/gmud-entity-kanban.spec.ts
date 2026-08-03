@@ -42,11 +42,35 @@ test.describe("ADR-NX-043 numbers + GMUD entity", () => {
     await expect(page.getByTestId("work-kanban-panel")).toBeVisible({
       timeout: 45_000,
     });
+    await expect(page.getByTestId("work-board-create")).toBeVisible();
+    await expect(page.getByTestId("work-card-create")).toContainText(
+      /Novo card|New card|Nueva tarjeta/i,
+    );
+    const boardName = `E2E Board ${Date.now()}`;
+    await page.getByTestId("work-board-name").fill(boardName);
+    await page.getByTestId("work-board-create").click();
+    await expect(page.getByTestId("work-board-select")).toContainText(boardName, {
+      timeout: 30_000,
+    });
     const cardTitle = `E2E KB ${Date.now()}`;
     await page.getByTestId("work-card-title").fill(cardTitle);
     await page.getByTestId("work-card-create").click();
     await expect(page.getByText(cardTitle).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("body")).toContainText(/KB-\d{4}-\d+/);
+
+    const tempCol = `Temp ${Date.now()}`;
+    await page.getByTestId("work-column-name").fill(tempCol);
+    await page.getByTestId("work-column-create").click();
+    await expect(page.getByRole("heading", { name: tempCol })).toBeVisible({
+      timeout: 30_000,
+    });
+    await page.getByRole("button", { name: new RegExp(`Excluir coluna ${tempCol}|Delete column ${tempCol}|Eliminar columna ${tempCol}`, "i") }).click();
+    await expect(page.getByTestId("work-kanban-delete-modal")).toBeVisible();
+    await page.getByTestId("work-kanban-delete-confirm").click();
+    await expect(page.getByTestId("work-kanban-delete-modal")).toBeHidden({
+      timeout: 15_000,
+    });
+    await expect(page.getByRole("heading", { name: tempCol })).toHaveCount(0);
 
     await page.getByTestId("nav-gmud").click();
     await expect(page.getByTestId("gmud-entity-panel")).toBeVisible();

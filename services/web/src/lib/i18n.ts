@@ -196,6 +196,20 @@ export type Messages = {
   ticketsLede: string;
   kanbanTitle: string;
   kanbanLede: string;
+  kanbanBoardLabel: string;
+  kanbanNewBoard: string;
+  kanbanBoardNamePlaceholder: string;
+  kanbanNewColumn: string;
+  kanbanColumnPlaceholder: string;
+  kanbanNewCard: string;
+  kanbanCardPlaceholder: string;
+  kanbanTargetColumn: string;
+  kanbanDeleteColumnTitle: string;
+  kanbanDeleteCardTitle: string;
+  kanbanDeleteConfirmBody: string;
+  kanbanConfirmDelete: string;
+  kanbanCancel: string;
+  kanbanNoColumnsHint: string;
   gmudTitle: string;
   gmudLede: string;
   gmudQueueTitle: string;
@@ -932,6 +946,20 @@ const ptBR: Messages = {
   kanbanTitle: "Kanban",
   kanbanLede:
     "Board de trabalho com colunas e cards KB-YYYY-NNNN. Arraste entre colunas; distinto do status do ticket.",
+  kanbanBoardLabel: "Quadro",
+  kanbanNewBoard: "Novo quadro",
+  kanbanBoardNamePlaceholder: "Nome do quadro",
+  kanbanNewColumn: "Nova coluna",
+  kanbanColumnPlaceholder: "Ex.: Em progresso",
+  kanbanNewCard: "Novo card",
+  kanbanCardPlaceholder: "Ex.: POS fora do ar",
+  kanbanTargetColumn: "Coluna destino",
+  kanbanDeleteColumnTitle: "Excluir coluna",
+  kanbanDeleteCardTitle: "Excluir card",
+  kanbanDeleteConfirmBody: "Esta ação não pode ser desfeita.",
+  kanbanConfirmDelete: "Excluir",
+  kanbanCancel: "Cancelar",
+  kanbanNoColumnsHint: "Nenhuma coluna ainda. Adicione uma coluna acima para começar.",
   gmudTitle: "GMUD",
   gmudLede:
     "Mudanças numeradas GM-YYYY-NNNN com aprovação e estágios sequenciais (ADR-NX-043).",
@@ -1704,6 +1732,20 @@ const en: Messages = {
   kanbanTitle: "Kanban",
   kanbanLede:
     "Work board with columns and KB-YYYY-NNNN cards. Drag between columns; distinct from ticket status.",
+  kanbanBoardLabel: "Board",
+  kanbanNewBoard: "New board",
+  kanbanBoardNamePlaceholder: "Board name",
+  kanbanNewColumn: "New column",
+  kanbanColumnPlaceholder: "e.g. In progress",
+  kanbanNewCard: "New card",
+  kanbanCardPlaceholder: "e.g. POS outage",
+  kanbanTargetColumn: "Target column",
+  kanbanDeleteColumnTitle: "Delete column",
+  kanbanDeleteCardTitle: "Delete card",
+  kanbanDeleteConfirmBody: "This cannot be undone.",
+  kanbanConfirmDelete: "Delete",
+  kanbanCancel: "Cancel",
+  kanbanNoColumnsHint: "No columns yet. Add a column above to start.",
   gmudTitle: "GMUD",
   gmudLede:
     "Numbered GM-YYYY-NNNN changes with approval and sequential stages (ADR-NX-043).",
@@ -2472,6 +2514,20 @@ const es: Messages = {
   kanbanTitle: "Kanban",
   kanbanLede:
     "Tablero de trabajo con columnas y cards KB-YYYY-NNNN. Arrastra entre columnas; distinto del estado del ticket.",
+  kanbanBoardLabel: "Tablero",
+  kanbanNewBoard: "Nuevo tablero",
+  kanbanBoardNamePlaceholder: "Nombre del tablero",
+  kanbanNewColumn: "Nueva columna",
+  kanbanColumnPlaceholder: "Ej.: En progreso",
+  kanbanNewCard: "Nueva tarjeta",
+  kanbanCardPlaceholder: "Ej.: POS fuera de servicio",
+  kanbanTargetColumn: "Columna destino",
+  kanbanDeleteColumnTitle: "Eliminar columna",
+  kanbanDeleteCardTitle: "Eliminar tarjeta",
+  kanbanDeleteConfirmBody: "Esta acción no se puede deshacer.",
+  kanbanConfirmDelete: "Eliminar",
+  kanbanCancel: "Cancelar",
+  kanbanNoColumnsHint: "Aún no hay columnas. Añade una columna arriba para empezar.",
   gmudTitle: "GMUD",
   gmudLede:
     "Cambios numerados GM-YYYY-NNNN con aprobación y etapas secuenciales (ADR-NX-043).",
