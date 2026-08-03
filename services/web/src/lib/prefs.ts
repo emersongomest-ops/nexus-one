@@ -1,14 +1,17 @@
 export type Locale = "pt-BR" | "en" | "es";
 export type CurrencyCode = "BRL" | "USD" | "EUR";
 export type ThemeMode = "light" | "dark" | "mixed";
+export type NavLayout = "vertical" | "horizontal";
 
 const LOCALE_KEY = "nx_locale";
 const CURRENCY_KEY = "nx_currency";
 const THEME_KEY = "nx_theme";
+const NAV_LAYOUT_KEY = "nx_nav_layout";
 
 export const LOCALES: Locale[] = ["pt-BR", "en", "es"];
 export const CURRENCIES: CurrencyCode[] = ["BRL", "USD", "EUR"];
 export const THEMES: ThemeMode[] = ["mixed", "light", "dark"];
+export const NAV_LAYOUTS: NavLayout[] = ["vertical", "horizontal"];
 
 /** Símbolos de exibição (bandeira fica no SVG do picker). */
 export const CURRENCY_SYMBOLS: Record<CurrencyCode, string> = {
@@ -47,6 +50,16 @@ export function getTheme(): ThemeMode {
 
 export function setTheme(theme: ThemeMode): void {
   window.localStorage.setItem(THEME_KEY, theme);
+}
+
+export function getNavLayout(): NavLayout {
+  if (typeof window === "undefined") return "vertical";
+  const raw = window.localStorage.getItem(NAV_LAYOUT_KEY);
+  return NAV_LAYOUTS.includes(raw as NavLayout) ? (raw as NavLayout) : "vertical";
+}
+
+export function setNavLayout(layout: NavLayout): void {
+  window.localStorage.setItem(NAV_LAYOUT_KEY, layout);
 }
 
 export function applyTheme(theme: ThemeMode): void {

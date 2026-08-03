@@ -15,13 +15,18 @@ function initials(name: string, email: string): string {
 export function UserMenu({
   name,
   email,
+  avatarUrl,
   onAccount,
+  onDiagnostics,
   onLeave,
   leavePending,
 }: {
   name: string;
   email: string;
+  avatarUrl?: string | null;
   onAccount: () => void;
+  /** RN request: diagnostics lives in the account dropdown, not as its own nav tab. */
+  onDiagnostics?: () => void;
   onLeave: () => void;
   leavePending?: boolean;
 }) {
@@ -60,7 +65,12 @@ export function UserMenu({
         title={name || email}
         onClick={() => setOpen((v) => !v)}
       >
-        <span aria-hidden>{label}</span>
+        {avatarUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={avatarUrl} alt="" aria-hidden />
+        ) : (
+          <span aria-hidden>{label}</span>
+        )}
       </button>
       <div
         id={menuId}
@@ -83,8 +93,22 @@ export function UserMenu({
             onAccount();
           }}
         >
-          {t.navAccount}
+          {t.userMenuProfile}
         </button>
+        {onDiagnostics ? (
+          <button
+            type="button"
+            role="menuitem"
+            className="nx-user-menu__item"
+            data-testid="user-menu-diagnostics"
+            onClick={() => {
+              setOpen(false);
+              onDiagnostics();
+            }}
+          >
+            {t.navDiagnostics}
+          </button>
+        ) : null}
         <button
           type="button"
           role="menuitem"

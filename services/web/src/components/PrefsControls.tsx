@@ -7,9 +7,11 @@ import {
   CURRENCIES,
   CURRENCY_SYMBOLS,
   LOCALES,
+  NAV_LAYOUTS,
   THEMES,
   type CurrencyCode,
   type Locale,
+  type NavLayout,
   type ThemeMode,
 } from "@/lib/prefs";
 
@@ -19,7 +21,14 @@ const localeLabels: Record<Locale, string> = {
   es: "ES",
 };
 
-type PrefKey = "locale" | "theme" | "currency" | null;
+type PrefKey = "locale" | "theme" | "currency" | "navLayout" | null;
+
+function navLayoutLabel(
+  layout: NavLayout,
+  t: { navLayoutVertical: string; navLayoutHorizontal: string },
+): string {
+  return layout === "horizontal" ? t.navLayoutHorizontal : t.navLayoutVertical;
+}
 
 function themeLabel(
   mode: ThemeMode,
@@ -75,6 +84,28 @@ function FlagIcon({ kind }: { kind: Locale | CurrencyCode }) {
         <circle cx="6.2" cy="5.8" r="0.55" />
         <circle cx="7.6" cy="3.9" r="0.55" />
       </g>
+    </svg>
+  );
+}
+
+function NavLayoutIcon({ layout }: { layout: NavLayout }) {
+  if (layout === "horizontal") {
+    return (
+      <svg className="nx-nav-layout-icon" viewBox="0 0 20 14" aria-hidden>
+        <rect x="1" y="1" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+        <rect x="3" y="3" width="14" height="2.5" rx="0.5" fill="currentColor" opacity="0.85" />
+        <rect x="3" y="7.5" width="10" height="1.5" rx="0.4" fill="currentColor" opacity="0.35" />
+        <rect x="3" y="10" width="8" height="1.5" rx="0.4" fill="currentColor" opacity="0.35" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="nx-nav-layout-icon" viewBox="0 0 20 14" aria-hidden>
+      <rect x="1" y="1" width="18" height="12" rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+      <rect x="3" y="3" width="3.5" height="8" rx="0.5" fill="currentColor" opacity="0.85" />
+      <rect x="8" y="3" width="9" height="1.5" rx="0.4" fill="currentColor" opacity="0.35" />
+      <rect x="8" y="6" width="7" height="1.5" rx="0.4" fill="currentColor" opacity="0.35" />
+      <rect x="8" y="9" width="8" height="1.5" rx="0.4" fill="currentColor" opacity="0.35" />
     </svg>
   );
 }
@@ -303,6 +334,54 @@ function LocalePicker({
   );
 }
 
+function NavLayoutPicker({
+  open,
+  setOpen,
+}: {
+  open: boolean;
+  setOpen: (v: boolean) => void;
+}) {
+  const { navLayout, setNavLayout, t } = usePrefs();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const listId = useId();
+
+  return (
+    <PrefMenu
+      label={t.navLayoutLabel}
+      open={open}
+      setOpen={setOpen}
+      listId={listId}
+      rootRef={rootRef}
+      testId="pref-nav-layout"
+      trigger={
+        <>
+          <NavLayoutIcon layout={navLayout} />
+          <span>{navLayoutLabel(navLayout, t)}</span>
+        </>
+      }
+    >
+      {NAV_LAYOUTS.map((layout) => (
+        <li key={layout} role="presentation">
+          <button
+            type="button"
+            role="option"
+            aria-selected={navLayout === layout}
+            className="nx-pref-option"
+            data-active={navLayout === layout}
+            onClick={() => {
+              setNavLayout(layout);
+              setOpen(false);
+            }}
+          >
+            <NavLayoutIcon layout={layout} />
+            <span className="nx-pref-option__name">{navLayoutLabel(layout, t)}</span>
+          </button>
+        </li>
+      ))}
+    </PrefMenu>
+  );
+}
+
 function CurrencyPicker({
   open,
   setOpen,
@@ -364,6 +443,7 @@ export function PrefsControls({ compact = false }: { compact?: boolean }) {
     <div className={compact ? "nx-prefs-wrap nx-prefs-wrap--compact" : "nx-prefs-wrap"}>
       <div className={compact ? "nx-prefs nx-prefs--compact" : "nx-prefs"}>
         <LocalePicker {...bind("locale")} />
+        <NavLayoutPicker {...bind("navLayout")} />
         <ThemePicker {...bind("theme")} />
         <CurrencyPicker {...bind("currency")} />
       </div>

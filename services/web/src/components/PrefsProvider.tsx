@@ -24,12 +24,15 @@ import {
   getCurrency,
   getLocale,
   getTheme,
+  getNavLayout,
   parseCurrencyCode,
   setCurrency as persistCurrency,
   setLocale as persistLocale,
   setTheme as persistTheme,
+  setNavLayout as persistNavLayout,
   type CurrencyCode,
   type Locale,
+  type NavLayout,
   type ThemeMode,
 } from "@/lib/prefs";
 
@@ -37,10 +40,12 @@ type PrefsContextValue = {
   locale: Locale;
   currency: CurrencyCode;
   theme: ThemeMode;
+  navLayout: NavLayout;
   t: Messages;
   setLocale: (locale: Locale) => void;
   setCurrency: (code: CurrencyCode) => void;
   setTheme: (theme: ThemeMode) => void;
+  setNavLayout: (layout: NavLayout) => void;
   /** Display amount; converts from stored currency via FX when needed. */
   money: (amountMinor: number, storedCurrency?: CurrencyCode | string) => string;
   fxQuotes: FxQuote[];
@@ -57,6 +62,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [locale, setLocaleState] = useState<Locale>("pt-BR");
   const [currency, setCurrencyState] = useState<CurrencyCode>("BRL");
   const [theme, setThemeState] = useState<ThemeMode>("mixed");
+  const [navLayout, setNavLayoutState] = useState<NavLayout>("vertical");
   const [ready, setReady] = useState(false);
   const [fxQuotes, setFxQuotes] = useState<FxQuote[]>(LAB_FX_QUOTES);
   const [fxSource, setFxSource] = useState<"lab" | "live">("lab");
@@ -65,9 +71,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     const nextLocale = getLocale();
     const nextCurrency = getCurrency();
     const nextTheme = getTheme();
+    const nextNavLayout = getNavLayout();
     setLocaleState(nextLocale);
     setCurrencyState(nextCurrency);
     setThemeState(nextTheme);
+    setNavLayoutState(nextNavLayout);
     applyTheme(nextTheme);
     setReady(true);
   }, []);
@@ -117,6 +125,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     setThemeState(next);
   }, []);
 
+  const setNavLayout = useCallback((next: NavLayout) => {
+    persistNavLayout(next);
+    setNavLayoutState(next);
+  }, []);
+
   const money = useCallback(
     (amountMinor: number, storedCurrency?: CurrencyCode | string) => {
       const stored = parseCurrencyCode(
@@ -162,10 +175,12 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       locale,
       currency,
       theme,
+      navLayout,
       t: dictionaries[locale],
       setLocale,
       setCurrency,
       setTheme,
+      setNavLayout,
       money,
       fxQuotes,
       fxSource,
@@ -175,9 +190,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
       locale,
       currency,
       theme,
+      navLayout,
       setLocale,
       setCurrency,
       setTheme,
+      setNavLayout,
       money,
       fxQuotes,
       fxSource,

@@ -46,6 +46,7 @@ export type Messages = {
   navGmud: string;
   navAgent: string;
   navOpsTeams: string;
+  navOpsSectors: string;
   navApproverGroups: string;
   navTeam: string;
   navPermissions: string;
@@ -136,6 +137,11 @@ export type Messages = {
   themeDark: string;
   themeMixed: string;
   themePreviewHint: string;
+  navLayoutLabel: string;
+  navLayoutVertical: string;
+  navLayoutHorizontal: string;
+  userMenuAccount: string;
+  userMenuProfile: string;
   healthHealthy: string;
   healthWatch: string;
   healthRisk: string;
@@ -195,6 +201,64 @@ export type Messages = {
   gmudQueueTitle: string;
   gmudQueueEmpty: string;
   gmudBoardTitle: string;
+  gmudCreateTitle: string;
+  gmudCreateAction: string;
+  gmudSectionRequest: string;
+  gmudSectionPlanning: string;
+  gmudSectionPeople: string;
+  gmudSectionLinks: string;
+  gmudRequestingArea: string;
+  gmudRequestingSector: string;
+  gmudSectorPlaceholder: string;
+  gmudAreaManualHint: string;
+  gmudWhatWhy: string;
+  gmudScheduledAt: string;
+  gmudRiskLevel: string;
+  gmudRiskUnset: string;
+  gmudRiskLow: string;
+  gmudRiskMedium: string;
+  gmudRiskHigh: string;
+  gmudImplWindow: string;
+  gmudValidationWindow: string;
+  gmudRollbackPlan: string;
+  gmudPreTests: string;
+  gmudImpactedAreas: string;
+  gmudUserImpactDuring: string;
+  gmudUserImpactAfter: string;
+  gmudEndUsersImpacts: string;
+  gmudPostVerification: string;
+  gmudClosingNotes: string;
+  gmudApprovers: string;
+  gmudApproversHint: string;
+  gmudApproversPlaceholder: string;
+  gmudImplTeams: string;
+  gmudImplTeamsPlaceholder: string;
+  gmudImplUsers: string;
+  gmudImplUsersPlaceholder: string;
+  gmudStagesTitle: string;
+  gmudStageAwaiting: string;
+  gmudStageApproved: string;
+  gmudStageAnalysis: string;
+  gmudStageDevelopment: string;
+  gmudStageTesting: string;
+  gmudStageClosed: string;
+  gmudStageCancelled: string;
+  gmudApproverApproved: string;
+  gmudApproverPending: string;
+  gmudPlanningTitle: string;
+  gmudLinkedTickets: string;
+  gmudLinkedCards: string;
+  gmudLinkTicket: string;
+  gmudLinkCard: string;
+  gmudLinkTicketPlaceholder: string;
+  gmudLinkCardPlaceholder: string;
+  gmudApprove: string;
+  gmudAdvance: string;
+  gmudCancelAction: string;
+  gmudValidationAreaApprovers: string;
+  gmudMultiPickSearch: string;
+  gmudMultiPickEmpty: string;
+  gmudNoValue: string;
   agentTitle: string;
   agentLede: string;
   agentScopeNote: string;
@@ -216,10 +280,16 @@ export type Messages = {
   agentReplySend: string;
   agentReplySent: string;
   agentThreadCount: string;
+  agentEmptyTicketTitle: string;
+  agentEmptyTicketHint: string;
   opsTeamsTitle: string;
   opsTeamsLede: string;
   opsTeamsEmpty: string;
   opsTeamsCreate: string;
+  opsSectorsTitle: string;
+  opsSectorsLede: string;
+  opsSectorsEmpty: string;
+  opsSectorsCreate: string;
   approverGroupsTitle: string;
   approverGroupsLede: string;
   approverGroupsEmpty: string;
@@ -323,6 +393,7 @@ export type Messages = {
   knowledgeSearchPlaceholder: string;
   knowledgeSearchFail: string;
   knowledgeEmpty: string;
+  knowledgeEmptyHint: string;
   knowledgeCitationsTitle: string;
   knowledgeMode: string;
   knowledgeScore: string;
@@ -370,6 +441,21 @@ export type Messages = {
   workflowsEmpty: string;
   workflowsWhen: string;
   workflowsThen: string;
+  workflowsElse: string;
+  workflowsSe: string;
+  workflowsEntao: string;
+  workflowsSenao: string;
+  wfOpEq: string;
+  wfOpNeq: string;
+  wfOpGt: string;
+  wfOpGte: string;
+  wfOpLt: string;
+  wfOpLte: string;
+  wfActionNotifyOps: string;
+  wfActionRaisePriority: string;
+  wfActionEnqueueNotification: string;
+  wfActionAudit: string;
+  wfActionEscalateSupervisor: string;
   workflowsNotifyOk: string;
   workflowsBuilder: string;
   workflowsCanvas: string;
@@ -394,6 +480,7 @@ export type Messages = {
   workflowsTriggerHint: string;
   workflowsDropHintWhen: string;
   workflowsDropHintThen: string;
+  workflowsDropHintElse: string;
   workflowsRemoveNode: string;
   workflowsSave: string;
   workflowsSaving: string;
@@ -417,6 +504,8 @@ export type Messages = {
   notificationsEnqueueOk: string;
   notificationsEnqueueFail: string;
   notificationsChannel: string;
+  notificationsInAppOnly: string;
+  notificationsChannelInApp: string;
   notificationsTemplate: string;
   notificationsOutbox: string;
   notificationsEmpty: string;
@@ -486,6 +575,14 @@ export type Messages = {
   permissionsDelete: string;
   permissionsDeleteConfirm: string;
   permissionsDeleteFail: string;
+  capabilityTicketsManage: string;
+  capabilityTeamManage: string;
+  capabilityBillingManage: string;
+  capabilityWorkflowsManage: string;
+  capabilityAlertsSend: string;
+  capabilityKnowledgeManage: string;
+  capabilityDiagnosticsView: string;
+  capabilityPermissionsManage: string;
   chatTitle: string;
   chatLede: string;
   chatLedeShort: string;
@@ -520,6 +617,11 @@ export type Messages = {
   presencePickStatus: string;
   accountTitle: string;
   accountLede: string;
+  accountSectionProfile: string;
+  accountSectionSecurity: string;
+  accountSectionPrivacy: string;
+  accountSectionActivity: string;
+  accountMigrationHint: string;
   accountScopeNote: string;
   accountEmailHint: string;
   accountTeamHint: string;
@@ -667,6 +769,7 @@ const ptBR: Messages = {
   navGmud: "GMUD",
   navAgent: "Agente",
   navOpsTeams: "Equipes",
+  navOpsSectors: "Setores",
   navApproverGroups: "Grupos",
   navTeam: "Membros",
   navPermissions: "Permissões",
@@ -764,6 +867,11 @@ const ptBR: Messages = {
   themeDark: "Escuro",
   themeMixed: "Misto",
   themePreviewHint: "Chrome escuro + área clara",
+  navLayoutLabel: "Navegação",
+  navLayoutVertical: "Lateral",
+  navLayoutHorizontal: "Superior",
+  userMenuAccount: "Conta",
+  userMenuProfile: "Perfil",
   healthHealthy: "Saudável",
   healthWatch: "Atenção",
   healthRisk: "Risco",
@@ -830,6 +938,66 @@ const ptBR: Messages = {
   gmudQueueTitle: "Fila GMUD",
   gmudQueueEmpty: "Nenhuma GMUD ativa agora.",
   gmudBoardTitle: "Board operacional",
+  gmudCreateTitle: "Nova GMUD",
+  gmudCreateAction: "Abrir GMUD",
+  gmudSectionRequest: "Solicitação",
+  gmudSectionPlanning: "Planejamento",
+  gmudSectionPeople: "Pessoas e equipes",
+  gmudSectionLinks: "Vínculos",
+  gmudRequestingArea: "Área solicitante",
+  gmudRequestingSector: "Setor (diretório)",
+  gmudSectorPlaceholder: "Selecione um setor…",
+  gmudAreaManualHint: "Ou digite a área manualmente",
+  gmudWhatWhy: "O quê / por quê",
+  gmudScheduledAt: "Agendamento",
+  gmudRiskLevel: "Nível de risco",
+  gmudRiskUnset: "Não informado",
+  gmudRiskLow: "Baixo",
+  gmudRiskMedium: "Médio",
+  gmudRiskHigh: "Alto",
+  gmudImplWindow: "Janela de implantação",
+  gmudValidationWindow: "Janela de validação",
+  gmudRollbackPlan: "Plano de rollback",
+  gmudPreTests: "Pré-testes",
+  gmudImpactedAreas: "Áreas impactadas",
+  gmudUserImpactDuring: "Impacto ao usuário (durante)",
+  gmudUserImpactAfter: "Impacto ao usuário (após)",
+  gmudEndUsersImpacts: "Impacto a usuários finais",
+  gmudPostVerification: "Verificação pós-mudança",
+  gmudClosingNotes: "Notas de encerramento",
+  gmudApprovers: "Aprovadores",
+  gmudApproversHint:
+    "Selecione pessoas do diretório e/ou grupos CAB (expandidos no envio).",
+  gmudApproversPlaceholder: "Nenhum aprovador selecionado",
+  gmudImplTeams: "Equipes de implantação",
+  gmudImplTeamsPlaceholder: "Nenhuma equipe selecionada",
+  gmudImplUsers: "Responsáveis (usuários)",
+  gmudImplUsersPlaceholder: "Nenhum usuário selecionado",
+  gmudStagesTitle: "Estágios",
+  gmudStageAwaiting: "Aguardando aprovação",
+  gmudStageApproved: "Aprovado",
+  gmudStageAnalysis: "Análise",
+  gmudStageDevelopment: "Desenvolvimento",
+  gmudStageTesting: "Testes",
+  gmudStageClosed: "Encerrada",
+  gmudStageCancelled: "Cancelada",
+  gmudApproverApproved: "Aprovado",
+  gmudApproverPending: "Pendente",
+  gmudPlanningTitle: "Planejamento",
+  gmudLinkedTickets: "Tickets vinculados",
+  gmudLinkedCards: "Cards vinculados",
+  gmudLinkTicket: "Vincular ticket",
+  gmudLinkCard: "Vincular card",
+  gmudLinkTicketPlaceholder: "TK-… ou id",
+  gmudLinkCardPlaceholder: "id do card",
+  gmudApprove: "Aprovar",
+  gmudAdvance: "Avançar estágio",
+  gmudCancelAction: "Cancelar GMUD",
+  gmudValidationAreaApprovers:
+    "Área solicitante e ≥1 aprovador (pessoa ou grupo) são obrigatórios.",
+  gmudMultiPickSearch: "Buscar…",
+  gmudMultiPickEmpty: "Nenhum resultado",
+  gmudNoValue: "—",
   agentTitle: "Agente",
   agentLede:
     "Fluxo único: escolher ticket → recuperar na base → sugerir com IA → responder na thread.",
@@ -853,10 +1021,17 @@ const ptBR: Messages = {
   agentReplySend: "Enviar no ticket",
   agentReplySent: "Resposta enviada na thread do ticket.",
   agentThreadCount: "{n} mensagens na thread",
+  agentEmptyTicketTitle: "Nenhum chamado selecionado",
+  agentEmptyTicketHint:
+    "Escolha um ticket aberto acima para buscar contexto na base e redigir a resposta.",
   opsTeamsTitle: "Equipes",
   opsTeamsLede: "Equipes de implantação (N:N com membros). Usadas em GMUD e ops.",
   opsTeamsEmpty: "Nenhuma equipe ainda.",
   opsTeamsCreate: "Nova equipe",
+  opsSectorsTitle: "Setores",
+  opsSectorsLede: "Setores organizacionais (N:N com membros). Usados em tickets e GMUD.",
+  opsSectorsEmpty: "Nenhum setor ainda.",
+  opsSectorsCreate: "Novo setor",
   approverGroupsTitle: "Grupos aprovadores",
   approverGroupsLede: "Grupos CAB/aprovação (N:N). Expandem para usuários na GMUD.",
   approverGroupsEmpty: "Nenhum grupo ainda.",
@@ -965,6 +1140,7 @@ const ptBR: Messages = {
   knowledgeSearchPlaceholder: "ex.: boleto vencido, SLA, onboarding",
   knowledgeSearchFail: "Falha ao consultar o agente Knowledge.",
   knowledgeEmpty: "Nenhuma citação aprovada para esta pergunta.",
+  knowledgeEmptyHint: "Tente outra pergunta ou publique documentos aprovados em Conhecimento.",
   knowledgeCitationsTitle: "Citações",
   knowledgeMode: "modo",
   knowledgeScore: "score",
@@ -1018,6 +1194,21 @@ const ptBR: Messages = {
   workflowsEmpty: "Nenhuma execução ainda.",
   workflowsWhen: "quando",
   workflowsThen: "então",
+  workflowsElse: "senão",
+  workflowsSe: "SE",
+  workflowsEntao: "ENTÃO",
+  workflowsSenao: "SENÃO",
+  wfOpEq: "igual a",
+  wfOpNeq: "diferente de",
+  wfOpGt: "maior que",
+  wfOpGte: "maior ou igual",
+  wfOpLt: "menor que",
+  wfOpLte: "menor ou igual",
+  wfActionNotifyOps: "Notificar operações",
+  wfActionRaisePriority: "Elevar prioridade",
+  wfActionEnqueueNotification: "Enfileirar notificação",
+  wfActionAudit: "Auditar",
+  wfActionEscalateSupervisor: "Escalar supervisor",
   workflowsNotifyOk: "Notificação enfileirada ({template}) — veja Notificações.",
   workflowsBuilder: "Nova regra (SE / ENTÃO)",
   workflowsCanvas: "Canvas da regra",
@@ -1042,7 +1233,8 @@ const ptBR: Messages = {
   workflowsTrigger: "Evento",
   workflowsTriggerHint: "Regra avaliada continuamente",
   workflowsDropHintWhen: "Arraste um bloco de Condição aqui",
-  workflowsDropHintThen: "Arraste um bloco de Ação aqui",
+  workflowsDropHintThen: "Arraste um bloco de Ação aqui (ENTÃO)",
+  workflowsDropHintElse: "Arraste um bloco de Ação aqui (SENÃO)",
   workflowsRemoveNode: "Remover bloco",
   workflowsSave: "Salvar regra",
   workflowsSaving: "Salvando…",
@@ -1054,7 +1246,7 @@ const ptBR: Messages = {
   workflowsNamePlaceholder: "Nome da regra",
   notificationsTitle: "Notificações",
   notificationsLede:
-    "Chat entre membros (push `chat_dm`) + outbox manual. Rabbit quando disponível.",
+    "Alertas in-app para o time + chat entre membros. E-mail, SMS e push externo ficam fora desta tela por enquanto.",
   ticketsKbSearch: "Buscar na base",
   ticketsKbSearching: "Buscando…",
   ticketsKbEmpty: "Nada na base para este ticket — indexe em Conhecimento.",
@@ -1067,6 +1259,8 @@ const ptBR: Messages = {
   notificationsEnqueueOk: "Outbox {id} · {status}",
   notificationsEnqueueFail: "Falha ao enfileirar notificação.",
   notificationsChannel: "Canal",
+  notificationsInAppOnly: "Só no aplicativo neste momento.",
+  notificationsChannelInApp: "No aplicativo",
   notificationsTemplate: "Template",
   notificationsOutbox: "Outbox recente",
   notificationsEmpty: "Outbox vazio.",
@@ -1138,6 +1332,14 @@ const ptBR: Messages = {
   permissionsDelete: "Excluir",
   permissionsDeleteConfirm: "Excluir este perfil de permissão?",
   permissionsDeleteFail: "Falha ao excluir perfil.",
+  capabilityTicketsManage: "Gerenciar chamados",
+  capabilityTeamManage: "Gerenciar equipe",
+  capabilityBillingManage: "Gerenciar assinatura e cobrança",
+  capabilityWorkflowsManage: "Gerenciar automações",
+  capabilityAlertsSend: "Enviar alertas ao time",
+  capabilityKnowledgeManage: "Publicar e indexar conhecimento",
+  capabilityDiagnosticsView: "Ver diagnóstico e observabilidade",
+  capabilityPermissionsManage: "Gerenciar perfis de permissão",
   chatTitle: "Chat entre usuários",
   chatLede:
     "Envie mensagem a outro membro do tenant: grava o thread e enfileira push `chat_dm` no outbox (teste real do Notification).",
@@ -1175,9 +1377,15 @@ const ptBR: Messages = {
   presenceUnavailable: "Indisponível",
   presencePickStatus: "Definir status",
   accountTitle: "Conta",
-  accountLede: "Seu perfil neste workspace. Preferências de idioma/tema ficam na topbar.",
+  accountLede: "Perfil, segurança, privacidade e atividade neste workspace.",
+  accountSectionProfile: "Perfil",
+  accountSectionSecurity: "Segurança",
+  accountSectionPrivacy: "Privacidade",
+  accountSectionActivity: "Atividade",
+  accountMigrationHint:
+    "Se avatar, CPF ou atividade falharem, rode as migrations pendentes no Core: 2026_08_02_160000_add_avatar_and_cpf_to_users_table e 2026_08_02_160100_create_user_activity_events_table (php artisan migrate — não use migrate:fresh em ambiente com dados).",
   accountScopeNote:
-    "Aqui você edita só o nome. Email é fixo. Novos usuários: aba Equipe (convidar membership).",
+    "Nome, foto e CPF são editáveis aqui. Email é fixo. Para incluir colegas, use Equipe.",
   accountEmailHint: "Email não é editável nesta tela.",
   accountTeamHint: "Para cadastrar colegas, use Equipe (owner/admin).",
   accountSave: "Salvar nome",
@@ -1333,6 +1541,7 @@ const en: Messages = {
   navGmud: "GMUD",
   navAgent: "Agent",
   navOpsTeams: "Teams",
+  navOpsSectors: "Sectors",
   navApproverGroups: "Approver groups",
   navTeam: "Members",
   navPermissions: "Permissions",
@@ -1430,6 +1639,11 @@ const en: Messages = {
   themeDark: "Dark",
   themeMixed: "Mixed",
   themePreviewHint: "Dark chrome + light workspace",
+  navLayoutLabel: "Navigation",
+  navLayoutVertical: "Side rail",
+  navLayoutHorizontal: "Top bar",
+  userMenuAccount: "Account",
+  userMenuProfile: "Profile",
   healthHealthy: "Healthy",
   healthWatch: "Watch",
   healthRisk: "Risk",
@@ -1496,6 +1710,66 @@ const en: Messages = {
   gmudQueueTitle: "GMUD queue",
   gmudQueueEmpty: "No active GMUDs right now.",
   gmudBoardTitle: "Ops board",
+  gmudCreateTitle: "New GMUD",
+  gmudCreateAction: "Open GMUD",
+  gmudSectionRequest: "Request",
+  gmudSectionPlanning: "Planning",
+  gmudSectionPeople: "People and teams",
+  gmudSectionLinks: "Links",
+  gmudRequestingArea: "Requesting area",
+  gmudRequestingSector: "Sector (directory)",
+  gmudSectorPlaceholder: "Select a sector…",
+  gmudAreaManualHint: "Or type the area manually",
+  gmudWhatWhy: "What / why",
+  gmudScheduledAt: "Scheduled at",
+  gmudRiskLevel: "Risk level",
+  gmudRiskUnset: "Not set",
+  gmudRiskLow: "Low",
+  gmudRiskMedium: "Medium",
+  gmudRiskHigh: "High",
+  gmudImplWindow: "Implementation window",
+  gmudValidationWindow: "Validation window",
+  gmudRollbackPlan: "Rollback plan",
+  gmudPreTests: "Pre-tests",
+  gmudImpactedAreas: "Impacted areas",
+  gmudUserImpactDuring: "User impact (during)",
+  gmudUserImpactAfter: "User impact (after)",
+  gmudEndUsersImpacts: "End-user impacts",
+  gmudPostVerification: "Post-change verification",
+  gmudClosingNotes: "Closing notes",
+  gmudApprovers: "Approvers",
+  gmudApproversHint:
+    "Pick directory people and/or CAB groups (expanded on submit).",
+  gmudApproversPlaceholder: "No approvers selected",
+  gmudImplTeams: "Implementation teams",
+  gmudImplTeamsPlaceholder: "No teams selected",
+  gmudImplUsers: "Owners (users)",
+  gmudImplUsersPlaceholder: "No users selected",
+  gmudStagesTitle: "Stages",
+  gmudStageAwaiting: "Awaiting approval",
+  gmudStageApproved: "Approved",
+  gmudStageAnalysis: "Analysis",
+  gmudStageDevelopment: "Development",
+  gmudStageTesting: "Testing",
+  gmudStageClosed: "Closed",
+  gmudStageCancelled: "Cancelled",
+  gmudApproverApproved: "Approved",
+  gmudApproverPending: "Pending",
+  gmudPlanningTitle: "Planning",
+  gmudLinkedTickets: "Linked tickets",
+  gmudLinkedCards: "Linked cards",
+  gmudLinkTicket: "Link ticket",
+  gmudLinkCard: "Link card",
+  gmudLinkTicketPlaceholder: "TK-… or id",
+  gmudLinkCardPlaceholder: "card id",
+  gmudApprove: "Approve",
+  gmudAdvance: "Advance stage",
+  gmudCancelAction: "Cancel GMUD",
+  gmudValidationAreaApprovers:
+    "Requesting area and ≥1 approver (person or group) are required.",
+  gmudMultiPickSearch: "Search…",
+  gmudMultiPickEmpty: "No results",
+  gmudNoValue: "—",
   agentTitle: "Agent",
   agentLede:
     "One flow: pick a ticket → retrieve from knowledge → AI draft → reply on the thread.",
@@ -1519,10 +1793,17 @@ const en: Messages = {
   agentReplySend: "Send on ticket",
   agentReplySent: "Reply sent on the ticket thread.",
   agentThreadCount: "{n} messages in the thread",
+  agentEmptyTicketTitle: "No ticket selected",
+  agentEmptyTicketHint:
+    "Pick an open ticket above to retrieve knowledge context and draft a reply.",
   opsTeamsTitle: "Teams",
   opsTeamsLede: "Implementation teams (N:N with members). Used in GMUD and ops.",
   opsTeamsEmpty: "No teams yet.",
   opsTeamsCreate: "New team",
+  opsSectorsTitle: "Sectors",
+  opsSectorsLede: "Organizational sectors (N:N with members). Used in tickets and GMUD.",
+  opsSectorsEmpty: "No sectors yet.",
+  opsSectorsCreate: "New sector",
   approverGroupsTitle: "Approver groups",
   approverGroupsLede: "CAB/approver groups (N:N). Expand to users on GMUD.",
   approverGroupsEmpty: "No groups yet.",
@@ -1629,6 +1910,7 @@ const en: Messages = {
   knowledgeSearchPlaceholder: "e.g. overdue boleto, SLA, onboarding",
   knowledgeSearchFail: "Knowledge agent query failed.",
   knowledgeEmpty: "No approved citations for this question.",
+  knowledgeEmptyHint: "Try another question or publish approved docs in Knowledge.",
   knowledgeCitationsTitle: "Citations",
   knowledgeMode: "mode",
   knowledgeScore: "score",
@@ -1682,6 +1964,21 @@ const en: Messages = {
   workflowsEmpty: "No executions yet.",
   workflowsWhen: "when",
   workflowsThen: "then",
+  workflowsElse: "else",
+  workflowsSe: "IF",
+  workflowsEntao: "THEN",
+  workflowsSenao: "ELSE",
+  wfOpEq: "equals",
+  wfOpNeq: "not equal to",
+  wfOpGt: "greater than",
+  wfOpGte: "greater than or equal",
+  wfOpLt: "less than",
+  wfOpLte: "less than or equal",
+  wfActionNotifyOps: "Notify operations",
+  wfActionRaisePriority: "Raise priority",
+  wfActionEnqueueNotification: "Enqueue notification",
+  wfActionAudit: "Audit",
+  wfActionEscalateSupervisor: "Escalate supervisor",
   workflowsNotifyOk: "Notification enqueued ({template}) — see Notifications.",
   workflowsBuilder: "New rule (IF / THEN)",
   workflowsCanvas: "Rule canvas",
@@ -1706,7 +2003,8 @@ const en: Messages = {
   workflowsTrigger: "Trigger",
   workflowsTriggerHint: "Rule evaluated continuously",
   workflowsDropHintWhen: "Drag a Condition block here",
-  workflowsDropHintThen: "Drag an Action block here",
+  workflowsDropHintThen: "Drag an Action block here (THEN)",
+  workflowsDropHintElse: "Drag an Action block here (ELSE)",
   workflowsRemoveNode: "Remove block",
   workflowsSave: "Save rule",
   workflowsSaving: "Saving…",
@@ -1718,7 +2016,7 @@ const en: Messages = {
   workflowsNamePlaceholder: "Rule name",
   notificationsTitle: "Notifications",
   notificationsLede:
-    "User chat (push `chat_dm`) + manual outbox. Rabbit when available.",
+    "In-app alerts for the team + member chat. Email, SMS and external push are not on this screen yet.",
   ticketsKbSearch: "Search knowledge",
   ticketsKbSearching: "Searching…",
   ticketsKbEmpty: "Nothing in the base for this ticket — index under Knowledge.",
@@ -1731,6 +2029,8 @@ const en: Messages = {
   notificationsEnqueueOk: "Outbox {id} · {status}",
   notificationsEnqueueFail: "Failed to enqueue notification.",
   notificationsChannel: "Channel",
+  notificationsInAppOnly: "In-app only for now.",
+  notificationsChannelInApp: "In-app",
   notificationsTemplate: "Template",
   notificationsOutbox: "Recent outbox",
   notificationsEmpty: "Outbox empty.",
@@ -1802,6 +2102,14 @@ const en: Messages = {
   permissionsDelete: "Delete",
   permissionsDeleteConfirm: "Delete this permission profile?",
   permissionsDeleteFail: "Failed to delete profile.",
+  capabilityTicketsManage: "Manage tickets",
+  capabilityTeamManage: "Manage team",
+  capabilityBillingManage: "Manage subscription and billing",
+  capabilityWorkflowsManage: "Manage automations",
+  capabilityAlertsSend: "Send team alerts",
+  capabilityKnowledgeManage: "Publish and index knowledge",
+  capabilityDiagnosticsView: "View diagnostics and observability",
+  capabilityPermissionsManage: "Manage permission profiles",
   chatTitle: "User chat",
   chatLede:
     "Message another tenant member: stores the thread and enqueues push `chat_dm` in the outbox (real Notification test).",
@@ -1839,9 +2147,15 @@ const en: Messages = {
   presenceUnavailable: "Unavailable",
   presencePickStatus: "Set status",
   accountTitle: "Account",
-  accountLede: "Your profile in this workspace. Locale/theme prefs stay in the topbar.",
+  accountLede: "Profile, security, privacy, and activity in this workspace.",
+  accountSectionProfile: "Profile",
+  accountSectionSecurity: "Security",
+  accountSectionPrivacy: "Privacy",
+  accountSectionActivity: "Activity",
+  accountMigrationHint:
+    "If avatar, CPF or activity fail, run pending Core migrations: 2026_08_02_160000_add_avatar_and_cpf_to_users_table and 2026_08_02_160100_create_user_activity_events_table (php artisan migrate — do not use migrate:fresh on data-bearing envs).",
   accountScopeNote:
-    "You can edit the name only. Email is fixed. New users: Team tab (invite membership).",
+    "Name, photo and CPF are editable here. Email is fixed. To add teammates, use Team.",
   accountEmailHint: "Email cannot be edited on this screen.",
   accountTeamHint: "To add teammates, use Team (owner/admin).",
   accountSave: "Save name",
@@ -1995,6 +2309,7 @@ const es: Messages = {
   navGmud: "GMUD",
   navAgent: "Agente",
   navOpsTeams: "Equipos",
+  navOpsSectors: "Sectores",
   navApproverGroups: "Grupos aprobadores",
   navTeam: "Miembros",
   navPermissions: "Permisos",
@@ -2092,6 +2407,11 @@ const es: Messages = {
   themeDark: "Oscuro",
   themeMixed: "Mixto",
   themePreviewHint: "Chrome oscuro + área clara",
+  navLayoutLabel: "Navegación",
+  navLayoutVertical: "Lateral",
+  navLayoutHorizontal: "Superior",
+  userMenuAccount: "Cuenta",
+  userMenuProfile: "Perfil",
   healthHealthy: "Saludable",
   healthWatch: "Atención",
   healthRisk: "Riesgo",
@@ -2158,6 +2478,66 @@ const es: Messages = {
   gmudQueueTitle: "Cola GMUD",
   gmudQueueEmpty: "No hay GMUD activas ahora.",
   gmudBoardTitle: "Tablero operativo",
+  gmudCreateTitle: "Nueva GMUD",
+  gmudCreateAction: "Abrir GMUD",
+  gmudSectionRequest: "Solicitud",
+  gmudSectionPlanning: "Planificación",
+  gmudSectionPeople: "Personas y equipos",
+  gmudSectionLinks: "Vínculos",
+  gmudRequestingArea: "Área solicitante",
+  gmudRequestingSector: "Sector (directorio)",
+  gmudSectorPlaceholder: "Selecciona un sector…",
+  gmudAreaManualHint: "O escribe el área manualmente",
+  gmudWhatWhy: "Qué / por qué",
+  gmudScheduledAt: "Programación",
+  gmudRiskLevel: "Nivel de riesgo",
+  gmudRiskUnset: "Sin definir",
+  gmudRiskLow: "Bajo",
+  gmudRiskMedium: "Medio",
+  gmudRiskHigh: "Alto",
+  gmudImplWindow: "Ventana de implantación",
+  gmudValidationWindow: "Ventana de validación",
+  gmudRollbackPlan: "Plan de rollback",
+  gmudPreTests: "Pre-pruebas",
+  gmudImpactedAreas: "Áreas impactadas",
+  gmudUserImpactDuring: "Impacto al usuario (durante)",
+  gmudUserImpactAfter: "Impacto al usuario (después)",
+  gmudEndUsersImpacts: "Impacto a usuarios finales",
+  gmudPostVerification: "Verificación post-cambio",
+  gmudClosingNotes: "Notas de cierre",
+  gmudApprovers: "Aprobadores",
+  gmudApproversHint:
+    "Elige personas del directorio y/o grupos CAB (expandidos al enviar).",
+  gmudApproversPlaceholder: "Ningún aprobador seleccionado",
+  gmudImplTeams: "Equipos de implantación",
+  gmudImplTeamsPlaceholder: "Ningún equipo seleccionado",
+  gmudImplUsers: "Responsables (usuarios)",
+  gmudImplUsersPlaceholder: "Ningún usuario seleccionado",
+  gmudStagesTitle: "Etapas",
+  gmudStageAwaiting: "Esperando aprobación",
+  gmudStageApproved: "Aprobado",
+  gmudStageAnalysis: "Análisis",
+  gmudStageDevelopment: "Desarrollo",
+  gmudStageTesting: "Pruebas",
+  gmudStageClosed: "Cerrada",
+  gmudStageCancelled: "Cancelada",
+  gmudApproverApproved: "Aprobado",
+  gmudApproverPending: "Pendiente",
+  gmudPlanningTitle: "Planificación",
+  gmudLinkedTickets: "Tickets vinculados",
+  gmudLinkedCards: "Cards vinculados",
+  gmudLinkTicket: "Vincular ticket",
+  gmudLinkCard: "Vincular card",
+  gmudLinkTicketPlaceholder: "TK-… o id",
+  gmudLinkCardPlaceholder: "id del card",
+  gmudApprove: "Aprobar",
+  gmudAdvance: "Avanzar etapa",
+  gmudCancelAction: "Cancelar GMUD",
+  gmudValidationAreaApprovers:
+    "Área solicitante y ≥1 aprobador (persona o grupo) son obligatorios.",
+  gmudMultiPickSearch: "Buscar…",
+  gmudMultiPickEmpty: "Sin resultados",
+  gmudNoValue: "—",
   agentTitle: "Agente",
   agentLede:
     "Un solo flujo: elegir ticket → recuperar en la base → IA → responder en el hilo.",
@@ -2181,10 +2561,17 @@ const es: Messages = {
   agentReplySend: "Enviar en el ticket",
   agentReplySent: "Respuesta enviada en el hilo del ticket.",
   agentThreadCount: "{n} mensajes en el hilo",
+  agentEmptyTicketTitle: "Ningún ticket seleccionado",
+  agentEmptyTicketHint:
+    "Elige un ticket abierto arriba para buscar contexto en la base y redactar la respuesta.",
   opsTeamsTitle: "Equipos",
   opsTeamsLede: "Equipos de implantación (N:N). Usados en GMUD y ops.",
   opsTeamsEmpty: "Aún no hay equipos.",
   opsTeamsCreate: "Nuevo equipo",
+  opsSectorsTitle: "Sectores",
+  opsSectorsLede: "Sectores organizacionales (N:N). Usados en tickets y GMUD.",
+  opsSectorsEmpty: "Aún no hay sectores.",
+  opsSectorsCreate: "Nuevo sector",
   approverGroupsTitle: "Grupos aprobadores",
   approverGroupsLede: "Grupos CAB/aprobación (N:N). Se expanden a usuarios en GMUD.",
   approverGroupsEmpty: "Aún no hay grupos.",
@@ -2291,6 +2678,7 @@ const es: Messages = {
   knowledgeSearchPlaceholder: "ej.: boleto vencido, SLA, onboarding",
   knowledgeSearchFail: "Error al consultar el agente Knowledge.",
   knowledgeEmpty: "No hay citas aprobadas para esta pregunta.",
+  knowledgeEmptyHint: "Prueba otra pregunta o publica documentos aprobados en Conocimiento.",
   knowledgeCitationsTitle: "Citas",
   knowledgeMode: "modo",
   knowledgeScore: "score",
@@ -2344,6 +2732,21 @@ const es: Messages = {
   workflowsEmpty: "Aún no hay ejecuciones.",
   workflowsWhen: "cuando",
   workflowsThen: "entonces",
+  workflowsElse: "si no",
+  workflowsSe: "SI",
+  workflowsEntao: "ENTONCES",
+  workflowsSenao: "SI NO",
+  wfOpEq: "igual a",
+  wfOpNeq: "distinto de",
+  wfOpGt: "mayor que",
+  wfOpGte: "mayor o igual",
+  wfOpLt: "menor que",
+  wfOpLte: "menor o igual",
+  wfActionNotifyOps: "Notificar operaciones",
+  wfActionRaisePriority: "Elevar prioridad",
+  wfActionEnqueueNotification: "Encolar notificación",
+  wfActionAudit: "Auditar",
+  wfActionEscalateSupervisor: "Escalar supervisor",
   workflowsNotifyOk: "Notificación encolada ({template}) — ver Notificaciones.",
   workflowsBuilder: "Nueva regla (SI / ENTONCES)",
   workflowsCanvas: "Canvas de la regla",
@@ -2368,7 +2771,8 @@ const es: Messages = {
   workflowsTrigger: "Evento",
   workflowsTriggerHint: "Regla evaluada continuamente",
   workflowsDropHintWhen: "Arrastra un bloque de Condición aquí",
-  workflowsDropHintThen: "Arrastra un bloque de Acción aquí",
+  workflowsDropHintThen: "Arrastra un bloque de Acción aquí (ENTONCES)",
+  workflowsDropHintElse: "Arrastra un bloque de Acción aquí (SI NO)",
   workflowsRemoveNode: "Quitar bloque",
   workflowsSave: "Guardar regla",
   workflowsSaving: "Guardando…",
@@ -2380,7 +2784,7 @@ const es: Messages = {
   workflowsNamePlaceholder: "Nombre de la regla",
   notificationsTitle: "Notificaciones",
   notificationsLede:
-    "Chat entre miembros (push `chat_dm`) + outbox manual. Rabbit si está disponible.",
+    "Alertas in-app para el equipo + chat entre miembros. Email, SMS y push externo no están en esta pantalla por ahora.",
   ticketsKbSearch: "Buscar en la base",
   ticketsKbSearching: "Buscando…",
   ticketsKbEmpty: "Nada en la base para este ticket — indexa en Conocimiento.",
@@ -2393,6 +2797,8 @@ const es: Messages = {
   notificationsEnqueueOk: "Outbox {id} · {status}",
   notificationsEnqueueFail: "Error al encolar notificación.",
   notificationsChannel: "Canal",
+  notificationsInAppOnly: "Solo en la aplicación por ahora.",
+  notificationsChannelInApp: "En la aplicación",
   notificationsTemplate: "Template",
   notificationsOutbox: "Outbox reciente",
   notificationsEmpty: "Outbox vacío.",
@@ -2464,6 +2870,14 @@ const es: Messages = {
   permissionsDelete: "Eliminar",
   permissionsDeleteConfirm: "¿Eliminar este perfil de permisos?",
   permissionsDeleteFail: "Error al eliminar el perfil.",
+  capabilityTicketsManage: "Gestionar tickets",
+  capabilityTeamManage: "Gestionar equipo",
+  capabilityBillingManage: "Gestionar suscripción y facturación",
+  capabilityWorkflowsManage: "Gestionar automatizaciones",
+  capabilityAlertsSend: "Enviar alertas al equipo",
+  capabilityKnowledgeManage: "Publicar e indexar conocimiento",
+  capabilityDiagnosticsView: "Ver diagnóstico y observabilidad",
+  capabilityPermissionsManage: "Gestionar perfiles de permisos",
   chatTitle: "Chat entre usuarios",
   chatLede:
     "Envía mensaje a otro miembro del tenant: guarda el hilo y encola push `chat_dm` en el outbox (prueba real de Notification).",
@@ -2501,9 +2915,15 @@ const es: Messages = {
   presenceUnavailable: "No disponible",
   presencePickStatus: "Definir estado",
   accountTitle: "Cuenta",
-  accountLede: "Tu perfil en este workspace. Preferencias de idioma/tema quedan en la topbar.",
+  accountLede: "Perfil, seguridad, privacidad y actividad en este workspace.",
+  accountSectionProfile: "Perfil",
+  accountSectionSecurity: "Seguridad",
+  accountSectionPrivacy: "Privacidad",
+  accountSectionActivity: "Actividad",
+  accountMigrationHint:
+    "Si avatar, CPF o actividad fallan, ejecuta las migrations pendientes en Core: 2026_08_02_160000_add_avatar_and_cpf_to_users_table y 2026_08_02_160100_create_user_activity_events_table (php artisan migrate — no uses migrate:fresh con datos).",
   accountScopeNote:
-    "Aquí solo editas el nombre. El email es fijo. Nuevos usuarios: pestaña Equipo (invitar).",
+    "Nombre, foto y CPF se editan aquí. El email es fijo. Para incluir colegas, usa Equipo.",
   accountEmailHint: "El email no se edita en esta pantalla.",
   accountTeamHint: "Para dar de alta colegas, usa Equipo (owner/admin).",
   accountSave: "Guardar nombre",

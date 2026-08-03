@@ -61,6 +61,7 @@ type Tab =
   | "knowledge"
   | "team"
   | "ops-teams"
+  | "ops-sectors"
   | "approver-groups"
   | "permissions"
   | "billing"
@@ -74,7 +75,7 @@ type NavItem = { id: Tab; label: string };
 
 export default function WorkspacePage() {
   const router = useRouter();
-  const { t } = usePrefs();
+  const { t, navLayout } = usePrefs();
   const [pending, startTransition] = useTransition();
   const [tab, setTab] = useState<Tab>("dashboard");
   const [tenantId, setTenantIdState] = useState<string | null>(null);
@@ -253,6 +254,7 @@ export default function WorkspacePage() {
 
   const moreNav: NavItem[] = [
     { id: "ops-teams", label: t.navOpsTeams },
+    { id: "ops-sectors", label: t.navOpsSectors },
     { id: "approver-groups", label: t.navApproverGroups },
     ...(showAdmin ? [{ id: "team" as const, label: t.navTeam }] : []),
     ...(showAdmin ? [{ id: "permissions" as const, label: t.navPermissions }] : []),
@@ -261,19 +263,39 @@ export default function WorkspacePage() {
     ...(showAdmin
       ? [{ id: "notifications" as const, label: t.navNotifications }]
       : []),
-    { id: "account", label: t.navAccount },
   ];
 
   const moreActive = moreNav.some((item) => item.id === tab);
+  const shellClass =
+    navLayout === "horizontal" ? "nx-shell nx-shell--top nx-fade" : "nx-shell nx-shell--rail nx-fade";
+
+  const moreMenu = (
+    <>
+      {moreNav.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          role="menuitem"
+          className="nx-nav__item"
+          data-active={tab === item.id}
+          data-testid={`nav-${item.id}`}
+          onClick={() => goTab(item.id)}
+        >
+          {item.label}
+        </button>
+      ))}
+    </>
+  );
 
   return (
-    <div className="nx-shell nx-shell--rail nx-fade">
+    <div className={shellClass}>
       <div className="nx-shell__atmosphere" aria-hidden>
         <div className="nx-shell__noise" />
         <div className="nx-shell__glow" />
         <BrandMesh className="nx-shell__mesh" />
       </div>
 
+      {navLayout === "vertical" ? (
       <aside className="nx-rail" aria-label={t.navWorkspace}>
         <nav className="nx-rail__nav">
           {primaryNav.map((item) => (
@@ -308,22 +330,11 @@ export default function WorkspacePage() {
             role="menu"
             hidden={!moreOpen}
           >
-            {moreNav.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                role="menuitem"
-                className="nx-nav__item"
-                data-active={tab === item.id}
-                data-testid={`nav-${item.id}`}
-                onClick={() => goTab(item.id)}
-              >
-                {item.label}
-              </button>
-            ))}
+            {moreMenu}
           </div>
         </div>
       </aside>
+      ) : null}
 
       <div className="nx-shell__column">
         <header className="nx-topbar">
@@ -363,6 +374,46 @@ export default function WorkspacePage() {
               />
             </div>
           </div>
+          {navLayout === "horizontal" ? (
+            <nav className="nx-topnav" aria-label={t.navWorkspace}>
+              <div className="nx-topnav__nav">
+                {primaryNav.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="nx-topnav__item"
+                    data-active={tab === item.id}
+                    data-testid={`nav-${item.id}`}
+                    onClick={() => goTab(item.id)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <div className="nx-topnav__more" ref={moreWrapRef}>
+                <button
+                  type="button"
+                  className="nx-topnav__item nx-topnav__more-btn"
+                  data-testid="nav-more"
+                  aria-expanded={moreOpen}
+                  aria-controls={moreMenuId}
+                  aria-haspopup="menu"
+                  data-active={moreActive}
+                  onClick={() => setMoreOpen((v) => !v)}
+                >
+                  {t.navMore}
+                </button>
+                <div
+                  id={moreMenuId}
+                  className="nx-topnav__menu"
+                  role="menu"
+                  hidden={!moreOpen}
+                >
+                  {moreMenu}
+                </div>
+              </div>
+            </nav>
+          ) : null}
         </header>
 
         <main
@@ -379,6 +430,7 @@ export default function WorkspacePage() {
             {tab === "knowledge" ? <KnowledgePanel /> : null}
             {tab === "team" ? <TeamPanel /> : null}
             {tab === "ops-teams" ? <NamedOrgGroupPanel kind="teams" /> : null}
+            {tab === "ops-sectors" ? <NamedOrgGroupPanel kind="sectors" /> : null}
             {tab === "approver-groups" ? (
               <NamedOrgGroupPanel kind="groups" />
             ) : null}
