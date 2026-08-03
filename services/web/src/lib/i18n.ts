@@ -117,6 +117,13 @@ export type Messages = {
   accountsReadOnlyNote: string;
   teamPassword: string;
   teamPasswordConfirm: string;
+  teamFullName: string;
+  teamCpf: string;
+  teamJobTitle: string;
+  teamSelectTeam: string;
+  teamSelectProfile: string;
+  teamNewUserHint: string;
+  teamPasswordMismatch: string;
   ticketsStatusFail: string;
   ticketsAiSuggest: string;
   ticketsAiSuggesting: string;
@@ -908,6 +915,13 @@ const ptBR: Messages = {
   accountsReadOnlyNote: "Neste tenant você só consulta contas — mutações são do HQ.",
   teamPassword: "Senha",
   teamPasswordConfirm: "Confirmar senha",
+  teamFullName: "Nome completo",
+  teamCpf: "CPF",
+  teamJobTitle: "Cargo",
+  teamSelectTeam: "Equipe (ops)",
+  teamSelectProfile: "Perfil de permissão",
+  teamNewUserHint: "Nome, CPF e senha são obrigatórios para contas novas. Em emails já existentes só cria membership.",
+  teamPasswordMismatch: "Senha e confirmação não conferem.",
   ticketsStatusFail: "Falha ao atualizar status do ticket.",
   ticketsAiSuggest: "Sugerir resposta (IA)",
   ticketsAiSuggesting: "Gerando…",
@@ -1748,6 +1762,13 @@ const en: Messages = {
   accountsReadOnlyNote: "On this tenant you can only view accounts — mutations belong to HQ.",
   teamPassword: "Password",
   teamPasswordConfirm: "Confirm password",
+  teamFullName: "Full name",
+  teamCpf: "CPF",
+  teamJobTitle: "Job title",
+  teamSelectTeam: "Ops team",
+  teamSelectProfile: "Permission profile",
+  teamNewUserHint: "Name, CPF and password are required for new accounts. Existing emails only create a membership.",
+  teamPasswordMismatch: "Password and confirmation do not match.",
   ticketsStatusFail: "Failed to update ticket status.",
   ticketsAiSuggest: "Suggest reply (AI)",
   ticketsAiSuggesting: "Generating…",
@@ -2584,6 +2605,13 @@ const es: Messages = {
   accountsReadOnlyNote: "En este tenant solo consultas cuentas — las mutaciones son del HQ.",
   teamPassword: "Contraseña",
   teamPasswordConfirm: "Confirmar contraseña",
+  teamFullName: "Nombre completo",
+  teamCpf: "CPF",
+  teamJobTitle: "Cargo",
+  teamSelectTeam: "Equipo (ops)",
+  teamSelectProfile: "Perfil de permisos",
+  teamNewUserHint: "Nombre, CPF y contraseña son obligatorios para cuentas nuevas. Emails existentes solo crean membership.",
+  teamPasswordMismatch: "La contraseña y la confirmación no coinciden.",
   ticketsStatusFail: "Error al actualizar el estado del ticket.",
   ticketsAiSuggest: "Sugerir respuesta (IA)",
   ticketsAiSuggesting: "Generando…",

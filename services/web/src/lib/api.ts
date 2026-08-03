@@ -351,8 +351,11 @@ export type MembershipRow = {
   user_id: number;
   email: string | null;
   name: string | null;
+  job_title?: string | null;
   role: string;
   status: string;
+  permission_profile_id?: string | null;
+  permission_profile_name?: string | null;
   tags?: string[];
 };
 
@@ -966,18 +969,28 @@ export function deleteOpsSector(id: string): Promise<void> {
 export async function inviteMembership(input: {
   email: string;
   role: string;
-  password: string;
-  password_confirmation: string;
+  password?: string;
+  password_confirmation?: string;
+  name?: string;
+  cpf?: string;
+  job_title?: string;
+  team_id?: string | null;
+  permission_profile_id?: string | null;
 }): Promise<MembershipRow> {
   return includeMembership(input);
 }
 
-/** Include member on tenant (RN-BILL-003) — preferred name vs invite. */
+/** Include member on tenant (RN-BILL-003 / USR-01) — preferred name vs invite. */
 export async function includeMembership(input: {
   email: string;
   role: string;
-  password: string;
-  password_confirmation: string;
+  password?: string;
+  password_confirmation?: string;
+  name?: string;
+  cpf?: string;
+  job_title?: string;
+  team_id?: string | null;
+  permission_profile_id?: string | null;
 }): Promise<MembershipRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`${coreBase()}/api/v1/memberships`, {

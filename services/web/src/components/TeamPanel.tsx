@@ -7,10 +7,14 @@ import {
   ApiError,
   canManageTenant,
   fetchMemberships,
+  fetchOpsTeams,
+  fetchPermissionProfiles,
   includeMembership,
   revokeMembership,
   updateMembership,
   type MembershipRow,
+  type NamedOrgGroup,
+  type PermissionProfileRow,
 } from "@/lib/api";
 
 const ROLES = ["owner", "admin", "member", "agent"] as const;
@@ -71,11 +75,18 @@ function statusLabel(
 export function TeamPanel() {
   const { t } = usePrefs();
   const [rows, setRows] = useState<MembershipRow[]>([]);
+  const [teams, setTeams] = useState<NamedOrgGroup[]>([]);
+  const [profiles, setProfiles] = useState<PermissionProfileRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [email, setEmail] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [jobTitle, setJobTitle] = useState("");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [role, setRole] = useState<string>("member");
+  const [teamId, setTeamId] = useState("");
+  const [profileId, setProfileId] = useState("");
   const [pending, setPending] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const manage = canManageTenant();
@@ -87,8 +98,14 @@ export function TeamPanel() {
       return;
     }
     try {
-      const list = await fetchMemberships();
+      const [list, opsTeams, perms] = await Promise.all([
+        fetchMemberships(),
+        fetchOpsTeams().catch(() => [] as NamedOrgGroup[]),
+        fetchPermissionProfiles().catch(() => [] as PermissionProfileRow[]),
+      ]);
       setRows(list);
+      setTeams(opsTeams);
+      setProfiles(perms);
       setError(null);
     } catch (err) {
       if (err instanceof ApiError && (err.status === 403 || err.status === 401)) {
@@ -106,15 +123,20 @@ export function TeamPanel() {
   function closeModal() {
     setModalOpen(false);
     setEmail("");
+    setFullName("");
+    setCpf("");
+    setJobTitle("");
     setPassword("");
     setPasswordConfirm("");
     setRole("member");
+    setTeamId("");
+    setProfileId("");
   }
 
   async function onInclude(e: FormEvent) {
     e.preventDefault();
     if (password !== passwordConfirm) {
-      setError(t.teamLoadFail);
+      setError(t.teamPasswordMismatch);
       return;
     }
     setPending(true);
@@ -122,8 +144,13 @@ export function TeamPanel() {
       await includeMembership({
         email: email.trim(),
         role,
-        password,
-        password_confirmation: passwordConfirm,
+        name: fullName.trim() || undefined,
+        cpf: cpf.trim() || undefined,
+        job_title: jobTitle.trim() || undefined,
+        password: password || undefined,
+        password_confirmation: passwordConfirm || undefined,
+        team_id: teamId || null,
+        permission_profile_id: profileId || null,
       });
       closeModal();
       await reload();
@@ -171,7 +198,9 @@ export function TeamPanel() {
               <tr>
                 <th>{t.teamEmail}</th>
                 <th>{t.userLabel}</th>
+                <th>{t.teamJobTitle}</th>
                 <th>{t.teamRole}</th>
+                <th>{t.teamSelectProfile}</th>
                 <th>{t.teamTags}</th>
                 <th>{t.teamStatus}</th>
                 <th />
@@ -182,6 +211,7 @@ export function TeamPanel() {
                 <tr key={row.id}>
                   <td>{row.email ?? "—"}</td>
                   <td>{row.name ?? "—"}</td>
+                  <td>{row.job_title ?? "—"}</td>
                   <td>
                     {manage ? (
                       <select
@@ -212,6 +242,7 @@ export function TeamPanel() {
                       roleLabel(row.role, t)
                     )}
                   </td>
+                  <td>{row.permission_profile_name ?? "—"}</td>
                   <td>
                     {manage ? (
                       <select
@@ -281,10 +312,11 @@ export function TeamPanel() {
         open={modalOpen}
         title={t.teamInvite}
         onClose={closeModal}
-        size="sm"
+        size="md"
         testId="team-invite-modal"
       >
         <form className="nx-modal-form" onSubmit={onInclude}>
+          <p className="nx-lede nx-lede--soft">{t.teamNewUserHint}</p>
           <div className="nx-modal-grid">
             <label className="nx-modal-grid__full">
               <span>{t.teamEmail}</span>
@@ -298,6 +330,37 @@ export function TeamPanel() {
               />
             </label>
             <label className="nx-modal-grid__full">
+              <span>{t.teamFullName}</span>
+              <input
+                className="nx-input-plain"
+                required
+                minLength={3}
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                data-testid="team-invite-name"
+              />
+            </label>
+            <label>
+              <span>{t.teamCpf}</span>
+              <input
+                className="nx-input-plain"
+                required
+                value={cpf}
+                onChange={(e) => setCpf(e.target.value)}
+                data-testid="team-invite-cpf"
+                placeholder="000.000.000-00"
+              />
+            </label>
+            <label>
+              <span>{t.teamJobTitle}</span>
+              <input
+                className="nx-input-plain"
+                value={jobTitle}
+                onChange={(e) => setJobTitle(e.target.value)}
+                data-testid="team-invite-job"
+              />
+            </label>
+            <label className="nx-modal-grid__full">
               <span>{t.teamRole}</span>
               <select
                 className="nx-select"
@@ -308,6 +371,38 @@ export function TeamPanel() {
                 {ROLES.map((r) => (
                   <option key={r} value={r}>
                     {roleLabel(r, t)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t.teamSelectTeam}</span>
+              <select
+                className="nx-select"
+                value={teamId}
+                onChange={(e) => setTeamId(e.target.value)}
+                data-testid="team-invite-team"
+              >
+                <option value="">—</option>
+                {teams.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>{t.teamSelectProfile}</span>
+              <select
+                className="nx-select"
+                value={profileId}
+                onChange={(e) => setProfileId(e.target.value)}
+                data-testid="team-invite-profile"
+              >
+                <option value="">—</option>
+                {profiles.map((row) => (
+                  <option key={row.id} value={row.id}>
+                    {row.name}
                   </option>
                 ))}
               </select>
