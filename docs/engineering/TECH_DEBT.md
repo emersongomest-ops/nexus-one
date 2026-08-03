@@ -39,7 +39,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-CHAT-02 | Broadcast “características” = só papel | ADR-NX-036; ChatTag + audience=tag | **mitigado** 2026-08-02 — attrs taxonomia livre residual |
 | D-PERF-01 | Saga multi-serviço | MICRO_PERF_MATRIX #2 | Onde RN exigir |
 | D-TEST-01 | Pact formal não adotado | MICRO_FAILURES | Contratos Zod OK |
-| D-PROC-TDD | Fatias code-first vs TESTING_GUIDE | regra `11-tdd-security-load.mdc` | **pago** 2026-08-03 — `scripts/quality-baseline.sh` + `QUALITY_BASELINE.md` (T9) |
+| D-PROC-TDD | Fatias code-first vs TESTING_GUIDE | regra `11-tdd-security-load.mdc` | **pago** 2026-08-03 — `tools/quality-baseline.sh` + `QUALITY_BASELINE.md` (T9) |
 | D-LOAD-10K | Profile `scale-10k` só executou até 2k VUs | `scale-ramp-2k-last-report.json` + AUDIT PERF-01 | **mitigado** rótulo honesto; residual: 5k/10k Linux nativo |
 | D-LOG-SVC | Label `service` + kit logger unificado | satellite-kit + OBSERVABILITY_GUIDE | **pago** 2026-08-01 (analytics/TI → kit; notif contrato espelhado) |
 
