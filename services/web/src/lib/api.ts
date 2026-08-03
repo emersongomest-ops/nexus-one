@@ -2926,6 +2926,11 @@ export async function ensureDemoCxAccountsForTenant(
     return fetchCxAccounts();
   } catch (err) {
     if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(flagKey);
-    throw err;
+    // Seed/create failure must not hide a healthy list (empty or partial).
+    try {
+      return await fetchCxAccounts();
+    } catch {
+      throw err;
+    }
   }
 }

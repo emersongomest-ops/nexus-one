@@ -96,11 +96,16 @@ export function AccountsPanel() {
       try {
         const list = await fetchCxAccounts();
         setRows(list);
-        setError(err instanceof ApiError ? err.message : t.accountsLoadFail);
+        // List OK: never surface seed/create noise as blocking 500.
+        setError(null);
       } catch (listErr) {
         setRows([]);
         setError(
-          listErr instanceof ApiError ? listErr.message : t.accountsLoadFail,
+          listErr instanceof ApiError
+            ? listErr.message
+            : err instanceof ApiError
+              ? err.message
+              : t.accountsLoadFail,
         );
       }
     } finally {
