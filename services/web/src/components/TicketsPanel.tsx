@@ -18,6 +18,8 @@ import {
   ensureDemoTicketsForTenant,
   fetchChatDirectory,
   fetchGmuds,
+  fetchOpsSectors,
+  fetchOpsTeams,
   fetchTicketDashboard,
   fetchTicketDetail,
   fetchTickets,
@@ -31,6 +33,7 @@ import {
   type AiCitation,
   type DirectoryPerson,
   type GmudRow,
+  type NamedOrgGroup,
   type TicketDashboard,
   type TicketMessage,
   type TicketRow,
@@ -112,6 +115,8 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
   const [theme, setTheme] = useState<TicketTheme>("general");
   const [team, setTeam] = useState("");
   const [area, setArea] = useState("");
+  const [composeTeamId, setComposeTeamId] = useState("");
+  const [composeSectorId, setComposeSectorId] = useState("");
   const [composeOpen, setComposeOpen] = useState(false);
   const [statusFilter, setStatusFilter] = useState<
     "all" | (typeof STATUSES)[number]
@@ -133,12 +138,24 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
   const [citations, setCitations] = useState<AiCitation[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [directory, setDirectory] = useState<DirectoryPerson[]>([]);
+  const [opsTeams, setOpsTeams] = useState<NamedOrgGroup[]>([]);
+  const [opsSectors, setOpsSectors] = useState<NamedOrgGroup[]>([]);
   const [draggedTicketId, setDraggedTicketId] = useState<string | null>(null);
   const [dragOverCol, setDragOverCol] = useState<(typeof STATUSES)[number] | null>(null);
   const [presenceCount, setPresenceCount] = useState<number | null>(null);
   const [presenceLabel, setPresenceLabel] = useState<string>("");
   const [linkedGmuds, setLinkedGmuds] = useState<GmudRow[]>([]);
   const showAi = canUseAiAssist();
+
+  useEffect(() => {
+    void Promise.all([
+      fetchOpsTeams().catch(() => [] as NamedOrgGroup[]),
+      fetchOpsSectors().catch(() => [] as NamedOrgGroup[]),
+    ]).then(([teams, sectors]) => {
+      setOpsTeams(teams);
+      setOpsSectors(sectors);
+    });
+  }, []);
 
   useEffect(() => {
     if (!selectedId) {
@@ -379,6 +396,8 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
     setTheme("general");
     setTeam("");
     setArea("");
+    setComposeTeamId("");
+    setComposeSectorId("");
     setComposeOpen(false);
   }
 
@@ -717,23 +736,67 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
           </label>
           <label>
             <span>{t.ticketsTeam}</span>
-            <input
-              className="nx-input-plain"
-              value={teamFilter}
-              onChange={(e) => setTeamFilter(e.target.value)}
-              placeholder={t.ticketsTeamPlaceholder}
-              data-testid="tickets-filter-team"
-            />
+            {opsTeams.length > 0 ? (
+              <select
+                className="nx-select"
+                value={
+                  opsTeams.find((tm) => tm.name === teamFilter)?.id ?? ""
+                }
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const tm = opsTeams.find((row) => row.id === id);
+                  setTeamFilter(tm?.name ?? "");
+                }}
+                data-testid="tickets-filter-team"
+              >
+                <option value="">{t.ticketsTeamPlaceholder}</option>
+                {opsTeams.map((tm) => (
+                  <option key={tm.id} value={tm.id}>
+                    {tm.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className="nx-input-plain"
+                value={teamFilter}
+                onChange={(e) => setTeamFilter(e.target.value)}
+                placeholder={t.ticketsTeamPlaceholder}
+                data-testid="tickets-filter-team"
+              />
+            )}
           </label>
           <label>
             <span>{t.ticketsArea}</span>
-            <input
-              className="nx-input-plain"
-              value={areaFilter}
-              onChange={(e) => setAreaFilter(e.target.value)}
-              placeholder={t.ticketsAreaPlaceholder}
-              data-testid="tickets-filter-area"
-            />
+            {opsSectors.length > 0 ? (
+              <select
+                className="nx-select"
+                value={
+                  opsSectors.find((sec) => sec.name === areaFilter)?.id ?? ""
+                }
+                onChange={(e) => {
+                  const id = e.target.value;
+                  const sec = opsSectors.find((row) => row.id === id);
+                  setAreaFilter(sec?.name ?? "");
+                }}
+                data-testid="tickets-filter-area"
+              >
+                <option value="">{t.ticketsAreaPlaceholder}</option>
+                {opsSectors.map((sec) => (
+                  <option key={sec.id} value={sec.id}>
+                    {sec.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                className="nx-input-plain"
+                value={areaFilter}
+                onChange={(e) => setAreaFilter(e.target.value)}
+                placeholder={t.ticketsAreaPlaceholder}
+                data-testid="tickets-filter-area"
+              />
+            )}
           </label>
           <label className="nx-filters__search">
             <span>{t.ticketsSearchLabel}</span>
@@ -795,24 +858,82 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                 ))}
               </select>
             </label>
+            {opsTeams.length > 0 ? (
+              <label>
+                <span>{t.opsTeamsTitle}</span>
+                <select
+                  className="nx-select"
+                  value={composeTeamId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setComposeTeamId(id);
+                    const tm = opsTeams.find((row) => row.id === id);
+                    if (tm) setTeam(tm.name);
+                  }}
+                  data-testid="ticket-team-pick"
+                >
+                  <option value="">{t.ticketsTeamPlaceholder}</option>
+                  {opsTeams.map((tm) => (
+                    <option key={tm.id} value={tm.id}>
+                      {tm.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label>
               <span>{t.ticketsTeam}</span>
               <input
                 className="nx-input-plain"
                 value={team}
                 maxLength={64}
-                onChange={(e) => setTeam(e.target.value)}
+                onChange={(e) => {
+                  setTeam(e.target.value);
+                  const match = opsTeams.find(
+                    (row) => row.name === e.target.value,
+                  );
+                  setComposeTeamId(match?.id ?? "");
+                }}
                 placeholder={t.ticketsTeamPlaceholder}
                 data-testid="ticket-team"
               />
             </label>
+            {opsSectors.length > 0 ? (
+              <label>
+                <span>{t.gmudRequestingSector}</span>
+                <select
+                  className="nx-select"
+                  value={composeSectorId}
+                  onChange={(e) => {
+                    const id = e.target.value;
+                    setComposeSectorId(id);
+                    const sec = opsSectors.find((row) => row.id === id);
+                    if (sec) setArea(sec.name);
+                  }}
+                  data-testid="ticket-sector-pick"
+                >
+                  <option value="">{t.gmudSectorPlaceholder}</option>
+                  {opsSectors.map((sec) => (
+                    <option key={sec.id} value={sec.id}>
+                      {sec.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : null}
             <label>
               <span>{t.ticketsArea}</span>
               <input
                 className="nx-input-plain"
                 value={area}
                 maxLength={64}
-                onChange={(e) => setArea(e.target.value)}
+                onChange={(e) => {
+                  setArea(e.target.value);
+                  const match = opsSectors.find(
+                    (row) => row.name === e.target.value,
+                  );
+                  setComposeSectorId(match?.id ?? "");
+                }}
                 placeholder={t.ticketsAreaPlaceholder}
                 data-testid="ticket-area"
               />
@@ -1257,6 +1378,31 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                   onBlur={(e) => void onAssigneeChange(e.target.value)}
                 />
               </label>
+              {opsTeams.length > 0 ? (
+                <label className="nx-ticket-status-field">
+                  <span>{t.opsTeamsTitle}</span>
+                  <select
+                    className="nx-select"
+                    key={`team-pick-${detail.id}-${detail.team ?? "none"}`}
+                    defaultValue={
+                      opsTeams.find((tm) => tm.name === detail.team)?.id ?? ""
+                    }
+                    disabled={statusPending}
+                    data-testid="ticket-team-pick-detail"
+                    onChange={(e) => {
+                      const tm = opsTeams.find((row) => row.id === e.target.value);
+                      void onTeamAreaChange("team", tm?.name ?? "");
+                    }}
+                  >
+                    <option value="">{t.ticketsTeamPlaceholder}</option>
+                    {opsTeams.map((tm) => (
+                      <option key={tm.id} value={tm.id}>
+                        {tm.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <label className="nx-ticket-status-field">
                 <span>{t.ticketsTeam}</span>
                 <input
@@ -1270,6 +1416,34 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                   onBlur={(e) => void onTeamAreaChange("team", e.target.value)}
                 />
               </label>
+              {opsSectors.length > 0 ? (
+                <label className="nx-ticket-status-field">
+                  <span>{t.gmudRequestingSector}</span>
+                  <select
+                    className="nx-select"
+                    key={`sector-pick-${detail.id}-${detail.area ?? "none"}`}
+                    defaultValue={
+                      opsSectors.find((sec) => sec.name === detail.area)?.id ??
+                      ""
+                    }
+                    disabled={statusPending}
+                    data-testid="ticket-sector-pick-detail"
+                    onChange={(e) => {
+                      const sec = opsSectors.find(
+                        (row) => row.id === e.target.value,
+                      );
+                      void onTeamAreaChange("area", sec?.name ?? "");
+                    }}
+                  >
+                    <option value="">{t.gmudSectorPlaceholder}</option>
+                    {opsSectors.map((sec) => (
+                      <option key={sec.id} value={sec.id}>
+                        {sec.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : null}
               <label className="nx-ticket-status-field">
                 <span>{t.ticketsArea}</span>
                 <input
