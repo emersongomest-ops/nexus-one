@@ -175,6 +175,8 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
 
         Route::get('/v1/audit/activity', [\App\Http\Controllers\Api\V1\TenantAuditController::class, 'index'])
             ->middleware('throttle:60,1');
+        Route::get('/v1/audit/activity/types', [\App\Http\Controllers\Api\V1\TenantAuditController::class, 'types'])
+            ->middleware('throttle:60,1');
 
         Route::get('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'index']);
         Route::post('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'store'])

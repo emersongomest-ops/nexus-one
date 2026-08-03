@@ -74,4 +74,44 @@ final class TenantAuditController extends Controller
             ],
         ]);
     }
+
+    /** LOG-01 — discover distinct activity types for this tenant (filter UI). */
+    public function types(): JsonResponse
+    {
+        $tenantId = TenantContext::id();
+        abort_if($tenantId === null || $tenantId === '', 400, 'Tenant context required.');
+
+        $tenant = Tenant::query()->whereKey($tenantId)->firstOrFail();
+        Gate::authorize('manageMembers', $tenant);
+
+        $memberIds = TenantMembership::query()
+            ->where('tenant_id', $tenant->id)
+            ->pluck('user_id')
+            ->all();
+
+        $types = UserActivityEvent::query()
+            ->where(function ($q) use ($tenant, $memberIds): void {
+                $q->where('tenant_id', $tenant->id);
+                if ($memberIds !== []) {
+                    $q->orWhere(function ($inner) use ($memberIds): void {
+                        $inner->whereNull('tenant_id')->whereIn('user_id', $memberIds);
+                    });
+                }
+            })
+            ->distinct()
+            ->orderBy('type')
+            ->pluck('type')
+            ->values()
+            ->all();
+
+        return response()->json([
+            'data' => $types,
+            'catalog' => [
+                'auth.login',
+                'auth.logout',
+                'membership.invited',
+                'membership.revoked',
+            ],
+        ]);
+    }
 }

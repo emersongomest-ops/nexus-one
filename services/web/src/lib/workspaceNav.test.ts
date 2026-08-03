@@ -23,6 +23,7 @@ const t = {
   navWorkflows: "Workflows",
   navNotifications: "Notifications",
   navAudit: "Audit",
+  navAppLogs: "App logs",
   navDiagnostics: "Diagnostics",
   navTenants: "Environments",
   navMoreOps: "Ops",
@@ -63,6 +64,7 @@ describe("workspaceNav (T5 Mais)", () => {
     });
     expect(admin.map((s) => s.id)).toEqual(["ops", "admin", "system"]);
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("diagnostics");
+    expect(flattenMoreNav(admin).map((i) => i.id)).toContain("app-logs");
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("tenants");
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("billing");
     expect(flattenMoreNav(admin).map((i) => i.id)).toContain("audit");

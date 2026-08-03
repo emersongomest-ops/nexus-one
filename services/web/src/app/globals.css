@@ -6206,3 +6206,56 @@ body.nx-dragging * {
   font-size: 0.75rem;
   white-space: nowrap;
 }
+
+/* LOG-01 — application logs (Loki BFF) */
+.nx-app-logs__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin: 0.75rem 0 1rem;
+}
+
+.nx-app-logs__filters .nx-field {
+  margin: 0;
+  min-width: 10rem;
+}
+
+.nx-app-logs-list {
+  list-style: none;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--radius);
+  max-height: 28rem;
+  overflow: auto;
+  background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
+}
+
+.nx-app-logs-list__item {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  gap: 0.45rem 0.65rem;
+  align-items: start;
+  padding: 0.55rem 0.75rem;
+  border-bottom: 1px solid var(--nx-line);
+  font-size: 0.8rem;
+}
+
+.nx-app-logs-list__item:last-child {
+  border-bottom: 0;
+}
+
+.nx-app-logs-list__when {
+  color: var(--nx-mute);
+  white-space: nowrap;
+}
+
+.nx-app-logs-list__line {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.75rem;
+}
+

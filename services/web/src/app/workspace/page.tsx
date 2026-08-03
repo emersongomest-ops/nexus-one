@@ -15,6 +15,7 @@ import { AgentHubPanel } from "@/components/AgentHubPanel";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AccountsPanel } from "@/components/AccountsPanel";
 import { AiAssistPanel } from "@/components/AiAssistPanel";
+import { AppLogsPanel } from "@/components/AppLogsPanel";
 import { AuditLogsPanel } from "@/components/AuditLogsPanel";
 import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
@@ -196,6 +197,10 @@ export default function WorkspacePage() {
       setTab("dashboard");
       return;
     }
+    if (tab === "app-logs" && !showDiag) {
+      setTab("dashboard");
+      return;
+    }
     if (
       (tab === "team" ||
         tab === "permissions" ||
@@ -244,6 +249,7 @@ export default function WorkspacePage() {
     showAdmin,
     showDiagnostics,
     showPlatformSuper: platformSuper,
+    showAppLogs: showDiagnostics,
   });
   const moreNav = flattenMoreNav(moreSections);
 
@@ -444,7 +450,15 @@ export default function WorkspacePage() {
             {tab === "billing" ? <BillingPanel /> : null}
             {tab === "workflows" ? <WorkflowsPanel /> : null}
             {tab === "notifications" ? <NotificationsPanel role={role} /> : null}
-            {tab === "audit" ? <AuditLogsPanel /> : null}
+            {tab === "audit" ? (
+              <AuditLogsPanel
+                showAppLogsCta={showDiagnostics}
+                onOpenAppLogs={() => goTab("app-logs")}
+              />
+            ) : null}
+            {tab === "app-logs" ? (
+              <AppLogsPanel onOpenAudit={() => goTab("audit")} />
+            ) : null}
             {tab === "ai" ? <AiAssistPanel /> : null}
             {tab === "account" ? <AccountPanel /> : null}
             {tab === "diagnostics" ? (

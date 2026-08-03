@@ -76,6 +76,25 @@ final class TenantAuditActivityTest extends TestCase
             ->assertJsonCount(1, 'data');
     }
 
+    public function test_types_discovers_distinct_activity_types(): void
+    {
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        UserActivityEvent::record($owner->id, $tenant->id, 'membership.invited', ['role' => 'member']);
+        UserActivityEvent::record($owner->id, null, 'auth.login', ['ip' => '1.1.1.1']);
+        UserActivityEvent::record($owner->id, $tenant->id, 'membership.invited', ['role' => 'admin']);
+
+        Sanctum::actingAs($owner);
+
+        $res = $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/audit/activity/types')
+            ->assertOk();
+
+        $types = $res->json('data');
+        $this->assertContains('auth.login', $types);
+        $this->assertContains('membership.invited', $types);
+        $this->assertContains('auth.login', $res->json('catalog'));
+    }
+
     /**
      * @return array{0: Tenant, 1: User}
      */

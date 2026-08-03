@@ -794,6 +794,75 @@ export async function fetchTenantAuditActivity(opts?: {
   return { data: body.data ?? [], meta: { has_more: Boolean(body.meta?.has_more) } };
 }
 
+/** LOG-01 — discover distinct audit activity types for filter UI. */
+export async function fetchAuditActivityTypes(): Promise<{
+  data: string[];
+  catalog: string[];
+}> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/audit/activity/types`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: string[];
+    catalog?: string[];
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    data: body.data ?? [],
+    catalog: body.catalog ?? [],
+  };
+}
+
+export type AppLogLine = {
+  ts: string;
+  line: string;
+  service: string;
+};
+
+/** LOG-01 — BFF Loki allowlist proxy. */
+export async function fetchAppLogs(opts: {
+  service: string;
+  contains?: string;
+  correlationId?: string;
+  limit?: number;
+}): Promise<{
+  query: string;
+  service: string;
+  data: AppLogLine[];
+  meta: { limit: number; count: number };
+}> {
+  const { token, tenantId } = await authTenant();
+  const params = new URLSearchParams();
+  params.set('service', opts.service);
+  if (opts.contains) params.set('contains', opts.contains);
+  if (opts.correlationId) params.set('correlation_id', opts.correlationId);
+  if (opts.limit) params.set('limit', String(opts.limit));
+  const res = await fetch(`/api/obs/logs?${params}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    query?: string;
+    service?: string;
+    data?: AppLogLine[];
+    meta?: { limit?: number; count?: number };
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return {
+    query: body.query ?? '',
+    service: body.service ?? opts.service,
+    data: body.data ?? [],
+    meta: {
+      limit: body.meta?.limit ?? opts.limit ?? 50,
+      count: body.meta?.count ?? body.data?.length ?? 0,
+    },
+  };
+}
+
 export async function changePassword(input: {
   password: string;
   password_confirmation: string;

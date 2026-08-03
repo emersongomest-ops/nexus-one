@@ -13,6 +13,7 @@ export type WorkspaceTab =
   | "workflows"
   | "notifications"
   | "audit"
+  | "app-logs"
   | "agent"
   | "knowledge"
   | "ai"
@@ -46,6 +47,7 @@ type NavCopy = {
   navWorkflows: string;
   navNotifications: string;
   navAudit: string;
+  navAppLogs: string;
   navDiagnostics: string;
   navTenants: string;
   navMoreOps: string;
@@ -78,6 +80,7 @@ export function buildMoreNavSections(
     showAdmin: boolean;
     showDiagnostics: boolean;
     showPlatformSuper?: boolean;
+    showAppLogs?: boolean;
   },
 ): MoreNavSection[] {
   const sections: MoreNavSection[] = [
@@ -117,6 +120,13 @@ export function buildMoreNavSections(
       id: "diagnostics",
       label: t.navDiagnostics,
       icon: "diagnostics",
+    });
+  }
+  if (opts.showAppLogs ?? opts.showDiagnostics) {
+    systemItems.push({
+      id: "app-logs",
+      label: t.navAppLogs,
+      icon: "app-logs",
     });
   }
   if (opts.showPlatformSuper) {

@@ -4,12 +4,28 @@ import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
+  fetchAuditActivityTypes,
   fetchTenantAuditActivity,
   type TenantAuditEvent,
 } from "@/lib/api";
 import { activityTypeLabel } from "@/lib/activityLabels";
 
-export function AuditLogsPanel() {
+type AuditLogsPanelProps = {
+  onOpenAppLogs?: () => void;
+  showAppLogsCta?: boolean;
+};
+
+const FALLBACK_TYPES = [
+  "auth.login",
+  "auth.logout",
+  "membership.invited",
+  "membership.revoked",
+];
+
+export function AuditLogsPanel({
+  onOpenAppLogs,
+  showAppLogsCta = false,
+}: AuditLogsPanelProps) {
   const { t } = usePrefs();
   const [rows, setRows] = useState<TenantAuditEvent[]>([]);
   const [offset, setOffset] = useState(0);
@@ -17,6 +33,21 @@ export function AuditLogsPanel() {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [typeFilter, setTypeFilter] = useState("");
+  const [discoveredTypes, setDiscoveredTypes] = useState<string[]>(FALLBACK_TYPES);
+
+  useEffect(() => {
+    void (async () => {
+      try {
+        const res = await fetchAuditActivityTypes();
+        const merged = [
+          ...new Set([...(res.catalog ?? []), ...(res.data ?? []), ...FALLBACK_TYPES]),
+        ].sort();
+        setDiscoveredTypes(merged);
+      } catch {
+        setDiscoveredTypes(FALLBACK_TYPES);
+      }
+    })();
+  }, []);
 
   const load = useCallback(
     async (nextOffset: number, replace: boolean) => {
@@ -56,6 +87,16 @@ export function AuditLogsPanel() {
           <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
             {t.auditScopeNote}
           </p>
+          {showAppLogsCta && onOpenAppLogs ? (
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              data-testid="audit-open-app-logs"
+              onClick={onOpenAppLogs}
+            >
+              {t.auditOpenAppLogs}
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -69,14 +110,11 @@ export function AuditLogsPanel() {
             onChange={(e) => setTypeFilter(e.target.value)}
           >
             <option value="">{t.auditFilterAll}</option>
-            <option value="auth.login">{t.activityTypeAuthLogin}</option>
-            <option value="auth.logout">{t.activityTypeAuthLogout}</option>
-            <option value="membership.invited">
-              {t.activityTypeMembershipInvited}
-            </option>
-            <option value="membership.revoked">
-              {t.activityTypeMembershipRevoked}
-            </option>
+            {discoveredTypes.map((type) => (
+              <option key={type} value={type}>
+                {activityTypeLabel(t, type)}
+              </option>
+            ))}
           </select>
         </label>
         <button

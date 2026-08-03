@@ -70,6 +70,7 @@ export type Messages = {
   navAi: string;
   navAccount: string;
   navDiagnostics: string;
+  navAppLogs: string;
   navTenants: string;
   tenantsTitle: string;
   tenantsLede: string;
@@ -742,6 +743,18 @@ export type Messages = {
   auditEmptyHint: string;
   auditLoadFail: string;
   auditLoadMore: string;
+  auditOpenAppLogs: string;
+  appLogsTitle: string;
+  appLogsLede: string;
+  appLogsScopeNote: string;
+  appLogsService: string;
+  appLogsContains: string;
+  appLogsCorrelation: string;
+  appLogsRefresh: string;
+  appLogsEmpty: string;
+  appLogsEmptyHint: string;
+  appLogsLoadFail: string;
+  appLogsOpenAudit: string;
   kpiSubscription: string;
   servicesBadge: string;
   servicesTitle: string;
@@ -875,6 +888,7 @@ const ptBR: Messages = {
   navAi: "IA",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
+  navAppLogs: "Logs app",
   navTenants: "Ambientes",
   tenantsTitle: "Ambientes (tenants)",
   tenantsLede: "Crie e administre organizações da plataforma. Soft-archive nunca apaga memberships.",
@@ -1596,6 +1610,20 @@ const ptBR: Messages = {
   auditEmptyHint: "Ações de membership e auth dos membros aparecem aqui.",
   auditLoadFail: "Falha ao carregar auditoria.",
   auditLoadMore: "Carregar mais",
+  auditOpenAppLogs: "Ver logs de aplicação (Loki)",
+  appLogsTitle: "Logs de aplicação",
+  appLogsLede:
+    "Erros e requests dos serviços via Loki (lab). Distinto da Auditoria de negócio.",
+  appLogsScopeNote:
+    "Só consultas allowlisted (service + host). Suba compose --profile obs. Sem URL livre (SSRF).",
+  appLogsService: "Serviço",
+  appLogsContains: "Contém",
+  appLogsCorrelation: "correlation_id",
+  appLogsRefresh: "Consultar",
+  appLogsEmpty: "Nenhuma linha no período (1h) para este filtro.",
+  appLogsEmptyHint: "Confirme Promtail/Loki e label service; tente outro serviço.",
+  appLogsLoadFail: "Falha ao consultar Loki (offline ou filtro inválido).",
+  appLogsOpenAudit: "Ir para Auditoria (negócio)",
   kpiSubscription: "Assinatura",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
@@ -1736,6 +1764,7 @@ const en: Messages = {
   navAi: "AI",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
+  navAppLogs: "App logs",
   navTenants: "Environments",
   tenantsTitle: "Environments (tenants)",
   tenantsLede: "Create and administer platform organizations. Soft-archive never wipes memberships.",
@@ -2454,6 +2483,20 @@ const en: Messages = {
   auditEmptyHint: "Membership and auth actions from members show up here.",
   auditLoadFail: "Failed to load audit log.",
   auditLoadMore: "Load more",
+  auditOpenAppLogs: "View application logs (Loki)",
+  appLogsTitle: "Application logs",
+  appLogsLede:
+    "Service errors and requests via Loki (lab). Distinct from business Audit.",
+  appLogsScopeNote:
+    "Allowlisted queries only (service + host). Start compose --profile obs. No free-form URL (SSRF).",
+  appLogsService: "Service",
+  appLogsContains: "Contains",
+  appLogsCorrelation: "correlation_id",
+  appLogsRefresh: "Query",
+  appLogsEmpty: "No lines in the last hour for this filter.",
+  appLogsEmptyHint: "Confirm Promtail/Loki and the service label; try another service.",
+  appLogsLoadFail: "Failed to query Loki (offline or invalid filter).",
+  appLogsOpenAudit: "Go to Audit (business)",
   kpiSubscription: "Subscription",
   servicesBadge: "SSO diagnostics",
   servicesTitle: "Diagnostics",
@@ -2593,6 +2636,7 @@ const es: Messages = {
   navAi: "IA",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
+  navAppLogs: "Logs app",
   navTenants: "Entornos",
   tenantsTitle: "Entornos (tenants)",
   tenantsLede: "Cree y administre organizaciones de la plataforma. Soft-archive nunca borra memberships.",
@@ -3312,6 +3356,20 @@ const es: Messages = {
   auditEmptyHint: "Las acciones de membership y auth de los miembros aparecen aquí.",
   auditLoadFail: "Error al cargar la auditoría.",
   auditLoadMore: "Cargar más",
+  auditOpenAppLogs: "Ver logs de aplicación (Loki)",
+  appLogsTitle: "Logs de aplicación",
+  appLogsLede:
+    "Errores y requests de servicios vía Loki (lab). Distinto de la Auditoría de negocio.",
+  appLogsScopeNote:
+    "Solo consultas allowlisted (service + host). Sube compose --profile obs. Sin URL libre (SSRF).",
+  appLogsService: "Servicio",
+  appLogsContains: "Contiene",
+  appLogsCorrelation: "correlation_id",
+  appLogsRefresh: "Consultar",
+  appLogsEmpty: "Ninguna línea en la última hora para este filtro.",
+  appLogsEmptyHint: "Confirma Promtail/Loki y el label service; prueba otro servicio.",
+  appLogsLoadFail: "Error al consultar Loki (offline o filtro inválido).",
+  appLogsOpenAudit: "Ir a Auditoría (negocio)",
   kpiSubscription: "Suscripción",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
