@@ -38,6 +38,9 @@ describe("workspaceNav (T5 Mais)", () => {
     expect(buildPrimaryNav(t, { showAi: true }).map((i) => i.id)).toContain(
       "knowledge",
     );
+    expect(
+      buildPrimaryNav(t, { showAi: true }).every((i) => typeof i.icon === "string"),
+    ).toBe(true);
   });
 
   it("Mais groups ops / admin / diagnostics", () => {

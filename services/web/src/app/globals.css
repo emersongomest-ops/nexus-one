@@ -1224,6 +1224,13 @@ a {
     color var(--motion) var(--ease);
 }
 
+.nx-nav-icon {
+  flex: 0 0 auto;
+  width: 1.05rem;
+  height: 1.05rem;
+  opacity: 0.88;
+}
+
 .nx-rail__item:hover,
 .nx-rail__more-btn:hover {
   background: color-mix(in oklab, var(--nx-chrome-ink) 8%, transparent);
@@ -1367,6 +1374,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.35rem;
   min-height: 2.15rem;
   padding: 0.32rem 0.72rem;
   border: 0;

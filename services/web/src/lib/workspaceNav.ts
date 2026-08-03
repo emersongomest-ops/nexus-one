@@ -19,7 +19,7 @@ export type WorkspaceTab =
   | "account"
   | "diagnostics";
 
-export type NavItem = { id: WorkspaceTab; label: string };
+export type NavItem = { id: WorkspaceTab; label: string; icon: string };
 
 export type MoreNavSection = {
   id: "ops" | "admin" | "system";
@@ -59,14 +59,14 @@ export function buildPrimaryNav(
   opts: { showAi: boolean },
 ): NavItem[] {
   return [
-    { id: "dashboard", label: t.navDashboard },
-    { id: "accounts", label: t.navAccounts },
-    { id: "tickets", label: t.navTickets },
-    { id: "kanban", label: t.navKanban },
-    { id: "gmud", label: t.navGmud },
-    { id: "agent", label: t.navAgent },
-    { id: "knowledge", label: t.navKnowledge },
-    ...(opts.showAi ? [{ id: "ai" as const, label: t.navAi }] : []),
+    { id: "dashboard", label: t.navDashboard, icon: "dashboard" },
+    { id: "accounts", label: t.navAccounts, icon: "accounts" },
+    { id: "tickets", label: t.navTickets, icon: "tickets" },
+    { id: "kanban", label: t.navKanban, icon: "kanban" },
+    { id: "gmud", label: t.navGmud, icon: "gmud" },
+    { id: "agent", label: t.navAgent, icon: "agent" },
+    { id: "knowledge", label: t.navKnowledge, icon: "knowledge" },
+    ...(opts.showAi ? [{ id: "ai" as const, label: t.navAi, icon: "ai" }] : []),
   ];
 }
 
@@ -79,9 +79,13 @@ export function buildMoreNavSections(
       id: "ops",
       label: t.navMoreOps,
       items: [
-        { id: "ops-teams", label: t.navOpsTeams },
-        { id: "ops-sectors", label: t.navOpsSectors },
-        { id: "approver-groups", label: t.navApproverGroups },
+        { id: "ops-teams", label: t.navOpsTeams, icon: "ops-teams" },
+        { id: "ops-sectors", label: t.navOpsSectors, icon: "ops-sectors" },
+        {
+          id: "approver-groups",
+          label: t.navApproverGroups,
+          icon: "approver-groups",
+        },
       ],
     },
   ];
@@ -91,12 +95,12 @@ export function buildMoreNavSections(
       id: "admin",
       label: t.navMoreAdmin,
       items: [
-        { id: "team", label: t.navTeam },
-        { id: "permissions", label: t.navPermissions },
-        { id: "billing", label: t.navBilling },
-        { id: "workflows", label: t.navWorkflows },
-        { id: "notifications", label: t.navNotifications },
-        { id: "audit", label: t.navAudit },
+        { id: "team", label: t.navTeam, icon: "team" },
+        { id: "permissions", label: t.navPermissions, icon: "permissions" },
+        { id: "billing", label: t.navBilling, icon: "billing" },
+        { id: "workflows", label: t.navWorkflows, icon: "workflows" },
+        { id: "notifications", label: t.navNotifications, icon: "notifications" },
+        { id: "audit", label: t.navAudit, icon: "audit" },
       ],
     });
   }
@@ -105,7 +109,7 @@ export function buildMoreNavSections(
     sections.push({
       id: "system",
       label: t.navMoreSystem,
-      items: [{ id: "diagnostics", label: t.navDiagnostics }],
+      items: [{ id: "diagnostics", label: t.navDiagnostics, icon: "diagnostics" }],
     });
   }
 

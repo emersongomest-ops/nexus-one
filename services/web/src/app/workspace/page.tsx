@@ -32,6 +32,7 @@ import { TicketsPanel } from "@/components/TicketsPanel";
 import { WorkKanbanPanel } from "@/components/WorkKanbanPanel";
 import { GmudEntityPanel } from "@/components/GmudEntityPanel";
 import { UserMenu } from "@/components/UserMenu";
+import { NavIcon, type NavIconId } from "@/components/NavIcon";
 import { WorkflowsPanel } from "@/components/WorkflowsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
 import {
@@ -265,7 +266,8 @@ export default function WorkspacePage() {
               data-testid={`nav-${item.id}`}
               onClick={() => goTab(item.id)}
             >
-              {item.label}
+              <NavIcon id={item.icon as NavIconId} />
+              <span>{item.label}</span>
             </button>
           ))}
         </div>
@@ -293,7 +295,8 @@ export default function WorkspacePage() {
               data-testid={`nav-${item.id}`}
               onClick={() => goTab(item.id)}
             >
-              {item.label}
+              <NavIcon id={item.icon as NavIconId} />
+              <span>{item.label}</span>
             </button>
           ))}
         </nav>
@@ -308,7 +311,8 @@ export default function WorkspacePage() {
             data-active={moreActive}
             onClick={() => setMoreOpen((v) => !v)}
           >
-            {t.navMore}
+            <NavIcon id="more" />
+            <span>{t.navMore}</span>
           </button>
           <div
             id={moreMenuId}
@@ -373,7 +377,8 @@ export default function WorkspacePage() {
                     data-testid={`nav-${item.id}`}
                     onClick={() => goTab(item.id)}
                   >
-                    {item.label}
+                    <NavIcon id={item.icon as NavIconId} />
+                    <span>{item.label}</span>
                   </button>
                 ))}
               </div>
@@ -388,7 +393,8 @@ export default function WorkspacePage() {
                   data-active={moreActive}
                   onClick={() => setMoreOpen((v) => !v)}
                 >
-                  {t.navMore}
+                  <NavIcon id="more" />
+                  <span>{t.navMore}</span>
                 </button>
                 <div
                   id={moreMenuId}
