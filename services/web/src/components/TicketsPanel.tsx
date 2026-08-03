@@ -34,6 +34,10 @@ import {
   type TicketRow,
   type TicketTheme,
 } from "@/lib/api";
+import {
+  buildKnowledgeQuery,
+  buildSuggestReplyPrompt,
+} from "@/lib/agentHub";
 import { createEchoClient, ticketChannel } from "@/lib/echo";
 import { getAccessToken, getTenantId, getTenants } from "@/lib/session";
 
@@ -541,12 +545,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
     if (!detail) return;
     setAiPending(true);
     try {
-      const prompt = [
-        `Assunto: ${detail.subject ?? ""}`,
-        `Tema: ${detail.theme ?? "general"}`,
-        `Status: ${detail.status}`,
-        `Descrição: ${detail.description ?? ""}`,
-      ].join("\n");
+      const prompt = buildSuggestReplyPrompt(detail);
       const completion = await suggestTicketReply(prompt, locale);
       setReply(completion.answer);
       setCitations(completion.citations ?? []);
@@ -561,11 +560,8 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
     if (!detail) return;
     setKbPending(true);
     try {
-      const q = [detail.subject, detail.theme, detail.description]
-        .filter(Boolean)
-        .join(" ")
-        .slice(0, 200);
-      const res = await searchKnowledge(q || "boleto");
+      const q = buildKnowledgeQuery(detail) || "boleto";
+      const res = await searchKnowledge(q);
       if (res.data.length === 0) {
         setError(t.ticketsKbEmpty);
         setCitations([]);

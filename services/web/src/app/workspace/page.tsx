@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import type Echo from "laravel-echo";
+import { AgentHubPanel } from "@/components/AgentHubPanel";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AccountsPanel } from "@/components/AccountsPanel";
 import { AiAssistPanel } from "@/components/AiAssistPanel";
@@ -53,6 +54,7 @@ type Tab =
   | "tickets"
   | "kanban"
   | "gmud"
+  | "agent"
   | "knowledge"
   | "team"
   | "permissions"
@@ -239,6 +241,7 @@ export default function WorkspacePage() {
     { id: "tickets", label: t.navTickets },
     { id: "kanban", label: t.navKanban },
     { id: "gmud", label: t.navGmud },
+    { id: "agent", label: t.navAgent },
     { id: "knowledge", label: t.navKnowledge },
     ...(showAi ? [{ id: "ai" as const, label: t.navAi }] : []),
   ];
@@ -365,6 +368,7 @@ export default function WorkspacePage() {
             {tab === "tickets" ? <TicketsPanel mode="list" /> : null}
             {tab === "kanban" ? <TicketsPanel mode="kanban" /> : null}
             {tab === "gmud" ? <TicketsPanel mode="gmud" /> : null}
+            {tab === "agent" ? <AgentHubPanel /> : null}
             {tab === "knowledge" ? <KnowledgePanel /> : null}
             {tab === "team" ? <TeamPanel /> : null}
             {tab === "permissions" ? <PermissionsPanel /> : null}

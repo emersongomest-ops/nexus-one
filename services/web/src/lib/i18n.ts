@@ -44,6 +44,7 @@ export type Messages = {
   navTickets: string;
   navKanban: string;
   navGmud: string;
+  navAgent: string;
   navTeam: string;
   navPermissions: string;
   navBilling: string;
@@ -188,6 +189,27 @@ export type Messages = {
   gmudQueueTitle: string;
   gmudQueueEmpty: string;
   gmudBoardTitle: string;
+  agentTitle: string;
+  agentLede: string;
+  agentScopeNote: string;
+  agentStepTicket: string;
+  agentStepKb: string;
+  agentStepAi: string;
+  agentPickTicket: string;
+  agentPickPlaceholder: string;
+  agentNeedTicket: string;
+  agentKbHint: string;
+  agentKbAction: string;
+  agentKbPending: string;
+  agentKbFail: string;
+  agentKbEmpty: string;
+  agentCitationCount: string;
+  agentAiAction: string;
+  agentAiLocked: string;
+  agentDraftPlaceholder: string;
+  agentReplySend: string;
+  agentReplySent: string;
+  agentThreadCount: string;
   ticketsDashOpen: string;
   ticketsDashAwaiting: string;
   ticketsDashAtRisk: string;
@@ -624,6 +646,7 @@ const ptBR: Messages = {
   navTickets: "Tickets",
   navKanban: "Kanban",
   navGmud: "GMUD",
+  navAgent: "Agente",
   navTeam: "Equipe",
   navPermissions: "Permissões",
   navBilling: "Plano",
@@ -781,6 +804,29 @@ const ptBR: Messages = {
   gmudQueueTitle: "Fila GMUD",
   gmudQueueEmpty: "Nenhuma mudança em GMUD agora.",
   gmudBoardTitle: "Board operacional",
+  agentTitle: "Agente",
+  agentLede:
+    "Fluxo único: escolher ticket → recuperar na base → sugerir com IA → responder na thread.",
+  agentScopeNote:
+    "O agente une Ticket Intelligence, Knowledge (retrieve/citations) e AI Gateway. Base ≠ CRUD de documentos.",
+  agentStepTicket: "1. Ticket",
+  agentStepKb: "2. Base",
+  agentStepAi: "3. IA e resposta",
+  agentPickTicket: "Chamado",
+  agentPickPlaceholder: "Selecione um ticket…",
+  agentNeedTicket: "Selecione um ticket com assunto ou descrição.",
+  agentKbHint: "Retrieve no agente de conhecimento a partir do contexto do chamado.",
+  agentKbAction: "Buscar na base",
+  agentKbPending: "Buscando…",
+  agentKbFail: "Falha ao consultar a base de conhecimento.",
+  agentKbEmpty: "Nenhuma citation para este contexto.",
+  agentCitationCount: "{n} citations",
+  agentAiAction: "Sugerir com IA",
+  agentAiLocked: "Sugestão IA disponível para owner/admin do tenant.",
+  agentDraftPlaceholder: "Rascunho da resposta ao cliente…",
+  agentReplySend: "Enviar no ticket",
+  agentReplySent: "Resposta enviada na thread do ticket.",
+  agentThreadCount: "{n} mensagens na thread",
   ticketsScopeNote:
     "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv, PDF/DOCX/XLSX e imagens com OCR.",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
@@ -1246,6 +1292,7 @@ const en: Messages = {
   navTickets: "Tickets",
   navKanban: "Kanban",
   navGmud: "GMUD",
+  navAgent: "Agent",
   navTeam: "Team",
   navPermissions: "Permissions",
   navBilling: "Plan",
@@ -1403,6 +1450,29 @@ const en: Messages = {
   gmudQueueTitle: "GMUD queue",
   gmudQueueEmpty: "No changes in GMUD right now.",
   gmudBoardTitle: "Ops board",
+  agentTitle: "Agent",
+  agentLede:
+    "One flow: pick a ticket → retrieve from knowledge → AI draft → reply on the thread.",
+  agentScopeNote:
+    "The agent joins Ticket Intelligence, Knowledge (retrieve/citations), and AI Gateway. Knowledge ≠ document CRUD.",
+  agentStepTicket: "1. Ticket",
+  agentStepKb: "2. Knowledge",
+  agentStepAi: "3. AI and reply",
+  agentPickTicket: "Ticket",
+  agentPickPlaceholder: "Select a ticket…",
+  agentNeedTicket: "Select a ticket with a subject or description.",
+  agentKbHint: "Retrieve from the knowledge agent using the ticket context.",
+  agentKbAction: "Search knowledge",
+  agentKbPending: "Searching…",
+  agentKbFail: "Failed to query the knowledge base.",
+  agentKbEmpty: "No citations for this context.",
+  agentCitationCount: "{n} citations",
+  agentAiAction: "Suggest with AI",
+  agentAiLocked: "AI suggestions are available to tenant owner/admin.",
+  agentDraftPlaceholder: "Draft reply to the customer…",
+  agentReplySend: "Send on ticket",
+  agentReplySent: "Reply sent on the ticket thread.",
+  agentThreadCount: "{n} messages in the thread",
   ticketsScopeNote:
     "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv, PDF/DOCX/XLSX, and images with OCR.",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
@@ -1864,6 +1934,7 @@ const es: Messages = {
   navTickets: "Tickets",
   navKanban: "Kanban",
   navGmud: "GMUD",
+  navAgent: "Agente",
   navTeam: "Equipo",
   navPermissions: "Permisos",
   navBilling: "Plan",
@@ -2021,6 +2092,29 @@ const es: Messages = {
   gmudQueueTitle: "Cola GMUD",
   gmudQueueEmpty: "No hay cambios en GMUD ahora.",
   gmudBoardTitle: "Tablero operativo",
+  agentTitle: "Agente",
+  agentLede:
+    "Un solo flujo: elegir ticket → recuperar en la base → IA → responder en el hilo.",
+  agentScopeNote:
+    "El agente une Ticket Intelligence, Knowledge (retrieve/citations) y AI Gateway. Base ≠ CRUD de documentos.",
+  agentStepTicket: "1. Ticket",
+  agentStepKb: "2. Base",
+  agentStepAi: "3. IA y respuesta",
+  agentPickTicket: "Ticket",
+  agentPickPlaceholder: "Selecciona un ticket…",
+  agentNeedTicket: "Selecciona un ticket con asunto o descripción.",
+  agentKbHint: "Retrieve en el agente de conocimiento a partir del contexto del ticket.",
+  agentKbAction: "Buscar en la base",
+  agentKbPending: "Buscando…",
+  agentKbFail: "Error al consultar la base de conocimiento.",
+  agentKbEmpty: "Sin citations para este contexto.",
+  agentCitationCount: "{n} citations",
+  agentAiAction: "Sugerir con IA",
+  agentAiLocked: "Sugerencia IA disponible para owner/admin del tenant.",
+  agentDraftPlaceholder: "Borrador de la respuesta al cliente…",
+  agentReplySend: "Enviar en el ticket",
+  agentReplySent: "Respuesta enviada en el hilo del ticket.",
+  agentThreadCount: "{n} mensajes en el hilo",
   ticketsScopeNote:
     "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv, PDF/DOCX/XLSX e imágenes con OCR.",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
