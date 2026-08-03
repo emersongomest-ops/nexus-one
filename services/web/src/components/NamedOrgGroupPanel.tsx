@@ -7,19 +7,23 @@ import {
   ApiError,
   canManageTenant,
   createApproverGroup,
+  createOpsSector,
   createOpsTeam,
   deleteApproverGroup,
+  deleteOpsSector,
   deleteOpsTeam,
   fetchApproverGroups,
   fetchChatDirectory,
+  fetchOpsSectors,
   fetchOpsTeams,
   updateApproverGroup,
+  updateOpsSector,
   updateOpsTeam,
   type DirectoryPerson,
   type NamedOrgGroup,
 } from "@/lib/api";
 
-type Kind = "teams" | "groups";
+type Kind = "teams" | "groups" | "sectors";
 
 /**
  * Shared CRUD for Ops Teams / Approver Groups (ADR-NX-043 Fatia 1).
@@ -48,6 +52,15 @@ export function NamedOrgGroupPanel({ kind }: { kind: Kind }) {
         create: t.opsTeamsCreate,
       };
     }
+    if (kind === "sectors") {
+      return {
+        badge: t.navOpsSectors,
+        title: t.opsSectorsTitle,
+        lede: t.opsSectorsLede,
+        empty: t.opsSectorsEmpty,
+        create: t.opsSectorsCreate,
+      };
+    }
     return {
       badge: t.navApproverGroups,
       title: t.approverGroupsTitle,
@@ -61,7 +74,11 @@ export function NamedOrgGroupPanel({ kind }: { kind: Kind }) {
     setLoading(true);
     try {
       const [list, dir] = await Promise.all([
-        kind === "teams" ? fetchOpsTeams() : fetchApproverGroups(),
+        kind === "teams"
+          ? fetchOpsTeams()
+          : kind === "sectors"
+            ? fetchOpsSectors()
+            : fetchApproverGroups(),
         fetchChatDirectory().catch(() => [] as DirectoryPerson[]),
       ]);
       setRows(list);
@@ -112,9 +129,12 @@ export function NamedOrgGroupPanel({ kind }: { kind: Kind }) {
       };
       if (editing) {
         if (kind === "teams") await updateOpsTeam(editing.id, payload);
+        else if (kind === "sectors") await updateOpsSector(editing.id, payload);
         else await updateApproverGroup(editing.id, payload);
       } else if (kind === "teams") {
         await createOpsTeam(payload);
+      } else if (kind === "sectors") {
+        await createOpsSector(payload);
       } else {
         await createApproverGroup(payload);
       }
@@ -132,6 +152,7 @@ export function NamedOrgGroupPanel({ kind }: { kind: Kind }) {
     if (!window.confirm(t.orgGroupDeleteConfirm)) return;
     try {
       if (kind === "teams") await deleteOpsTeam(row.id);
+      else if (kind === "sectors") await deleteOpsSector(row.id);
       else await deleteApproverGroup(row.id);
       await reload();
     } catch (err) {

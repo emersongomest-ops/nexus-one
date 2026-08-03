@@ -52,14 +52,16 @@ test.describe("ADR-NX-043 numbers + GMUD entity", () => {
     await expect(page.getByTestId("gmud-entity-panel")).toBeVisible();
     await page.getByTestId("gmud-create-open").click();
     await page.getByTestId("gmud-area").fill("TI Lab");
-    await page.getByTestId("gmud-description").fill("Mudanca e2e");
-    await page.getByTestId("gmud-approvers-input").fill("7");
+    await page.getByTestId("gmud-what-why").fill("Mudanca e2e");
+    const approverPick = page.getByTestId("gmud-approvers-pick");
+    await approverPick.getByRole("combobox").click();
+    await approverPick.locator(".nx-multi-pick__option").first().click();
     await page.getByTestId("gmud-create").click();
     await expect(page.getByTestId("gmud-drawer")).toBeVisible({ timeout: 30_000 });
     await expect(page.locator("body")).toContainText(/GM-\d{4}-\d+/);
     await page.getByTestId("gmud-approve").click();
     await page.getByTestId("gmud-advance").click();
-    await expect(page.getByTestId("gmud-stage")).toContainText(/aprovado|analise/i, {
+    await expect(page.getByTestId("gmud-stages")).toContainText(/aprovado|analise|Análise|Analysis/i, {
       timeout: 30_000,
     });
   });

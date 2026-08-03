@@ -25,9 +25,19 @@ export type GmudApprover = {
 };
 
 export type GmudPlanning = {
+  what_why?: string | null;
   scheduled_at?: string | null;
-  rollback_plan?: string | null;
   risk_level?: string | null;
+  impl_window?: string | null;
+  validation_window?: string | null;
+  rollback_plan?: string | null;
+  pre_tests?: string | null;
+  impacted_areas?: string | null;
+  user_impact_during?: string | null;
+  user_impact_after?: string | null;
+  end_users_impacts?: string | null;
+  post_verification?: string | null;
+  closing_notes?: string | null;
   notes?: string | null;
   [key: string]: unknown;
 };
