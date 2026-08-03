@@ -43,10 +43,14 @@ Screenshots locais (gitignored): `e2e/screenshots/*.png`.
 ## Segurança / carga
 
 ```bash
-bash scripts/security-vuln-suite.sh
+bash tools/quality-baseline.sh          # T9 offline/unit gates
+FULL=1 bash tools/quality-baseline.sh   # + local scripts/*-suite (lab)
+bash scripts/security-vuln-suite.sh     # lab copy sob /scripts/ (gitignored)
 node scripts/load/run-load.mjs --profile smoke
 node scripts/load/run-load.mjs --profile scale-10k   # ramp 500→10k; ver LOAD_TESTING.md
 ```
+
+Checklist vivo: `docs/engineering/QUALITY_BASELINE.md`.
 
 ## Demo seed
 
