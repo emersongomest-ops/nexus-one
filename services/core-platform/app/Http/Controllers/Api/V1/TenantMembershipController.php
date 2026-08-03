@@ -37,10 +37,18 @@ final class TenantMembershipController extends Controller
     public function index(): AnonymousResourceCollection|JsonResponse
     {
         $tenant = $this->authorizedTenant();
+        $limit = (int) request()->integer('limit', \App\Support\Tenant\TenantMembershipService::DEFAULT_PAGE_SIZE);
+        $offset = max(0, (int) request()->integer('offset', 0));
 
-        return TenantMembershipResource::collection(
-            $this->memberships->listForTenant($tenant->id),
-        );
+        $rows = $this->memberships->listForTenant($tenant->id, $limit, $offset);
+
+        return TenantMembershipResource::collection($rows)->additional([
+            'meta' => [
+                'limit' => min(max(1, $limit), \App\Support\Tenant\TenantMembershipService::MAX_PAGE_SIZE),
+                'offset' => $offset,
+                'has_more' => $rows->count() >= min(max(1, $limit), \App\Support\Tenant\TenantMembershipService::MAX_PAGE_SIZE),
+            ],
+        ]);
     }
 
     public function store(InviteMemberRequest $request): JsonResponse
@@ -55,8 +63,15 @@ final class TenantMembershipController extends Controller
                 tenantId: $tenant->id,
                 email: $request->string('email')->toString(),
                 role: MembershipRole::from($request->string('role')->toString()),
-                password: $request->string('password')->toString(),
+                password: $request->filled('password') ? $request->string('password')->toString() : null,
                 grantPlatformSuper: $request->boolean('is_platform_super'),
+                name: $request->filled('name') ? $request->string('name')->toString() : null,
+                cpf: $request->filled('cpf') ? $request->string('cpf')->toString() : null,
+                jobTitle: $request->filled('job_title') ? $request->string('job_title')->toString() : null,
+                teamId: $request->filled('team_id') ? $request->string('team_id')->toString() : null,
+                permissionProfileId: $request->filled('permission_profile_id')
+                    ? $request->string('permission_profile_id')->toString()
+                    : null,
             );
         } catch (MembershipAlreadyExistsException $e) {
             return response()->json([

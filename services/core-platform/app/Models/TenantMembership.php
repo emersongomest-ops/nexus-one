@@ -32,6 +32,7 @@ class TenantMembership extends Model
         'role',
         'status',
         'tags',
+        'permission_profile_id',
     ];
 
     protected function casts(): array
@@ -56,5 +57,10 @@ class TenantMembership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function permissionProfile(): BelongsTo
+    {
+        return $this->belongsTo(PermissionProfile::class);
     }
 }

@@ -101,6 +101,8 @@ final class PlatformSuperAbacTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'wanna-be-super@example.com',
                 'role' => 'member',
+                'name' => 'New Hire',
+                'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
                 'is_platform_super' => true,
@@ -120,6 +122,8 @@ final class PlatformSuperAbacTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'included@example.com',
                 'role' => 'admin',
+                'name' => 'New Hire',
+                'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
                 'is_platform_super' => true,

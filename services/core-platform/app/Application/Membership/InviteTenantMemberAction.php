@@ -11,16 +11,21 @@ use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
 use App\Events\MembershipInvited;
 use App\Models\Concerns\BelongsToTenantScope;
+use App\Models\PermissionProfile;
+use App\Models\Team;
+use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use App\Support\Authz\PlatformAbac;
 use App\Support\Billing\SeatQuotaResolver;
+use App\Support\Validation\Cpf;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
- * Include / provision user on tenant (RN-CORE-005 / RN-AUTH-004 / RN-BILL-003).
- * With password → active membership. Without → invited + random password.
+ * Include / provision user on tenant (RN-CORE-005 / RN-AUTH-004 / RN-BILL-003 / USR-01).
+ * New user → name/cpf/password required by FormRequest; existing → membership only.
  */
 final class InviteTenantMemberAction
 {
@@ -36,6 +41,11 @@ final class InviteTenantMemberAction
         MembershipRole $role,
         ?string $password = null,
         bool $grantPlatformSuper = false,
+        ?string $name = null,
+        ?string $cpf = null,
+        ?string $jobTitle = null,
+        ?string $teamId = null,
+        ?string $permissionProfileId = null,
     ): TenantMembership {
         if (! $this->abac->canAssignMembershipRole($actor, $role)) {
             throw new RoleCapExceededException('Role exceeds actor ceiling (ADR-NX-011).');
@@ -46,74 +56,126 @@ final class InviteTenantMemberAction
         }
 
         $email = Str::lower(trim($email));
-        $activate = is_string($password) && $password !== '';
+        $maxSeats = $this->seats->maxSeatsForTenant($tenantId);
 
-        $user = User::query()->where('email', $email)->first();
+        return DB::transaction(function () use (
+            $actor,
+            $tenantId,
+            $email,
+            $role,
+            $password,
+            $grantPlatformSuper,
+            $maxSeats,
+            $name,
+            $cpf,
+            $jobTitle,
+            $teamId,
+            $permissionProfileId,
+        ) {
+            Tenant::query()->whereKey($tenantId)->lockForUpdate()->firstOrFail();
 
-        $existing = null;
-        if ($user !== null) {
-            $existing = TenantMembership::query()
-                ->withoutGlobalScope(BelongsToTenantScope::class)
-                ->where('tenant_id', $tenantId)
-                ->where('user_id', $user->id)
-                ->first();
+            $user = User::query()->where('email', $email)->first();
+            $isNewUser = $user === null;
 
-            if ($existing !== null && $existing->status !== MembershipStatus::Suspended) {
-                throw new MembershipAlreadyExistsException('Membership already exists for this user.');
+            $existing = null;
+            if (! $isNewUser) {
+                $existing = TenantMembership::query()
+                    ->withoutGlobalScope(BelongsToTenantScope::class)
+                    ->where('tenant_id', $tenantId)
+                    ->where('user_id', $user->id)
+                    ->first();
+
+                if ($existing !== null && $existing->status !== MembershipStatus::Suspended) {
+                    throw new MembershipAlreadyExistsException('Membership already exists for this user.');
+                }
             }
-        }
 
-        if ($activate) {
-            $this->assertSeatAvailable($tenantId);
-        }
+            // Existing accounts: password in payload is ignored (P0 anti-hijack).
+            $activateNewUser = $isNewUser && is_string($password) && $password !== '';
+            $activate = $isNewUser ? $activateNewUser : true;
 
-        if ($user === null) {
-            $user = User::query()->create([
-                'name' => Str::before($email, '@') ?: 'member',
-                'email' => $email,
-                'password' => Hash::make($activate ? $password : Str::password(32)),
-                'is_platform_super' => $grantPlatformSuper,
-                'platform_diagnostics' => $grantPlatformSuper,
-            ]);
-        } else {
             if ($activate) {
-                $user->forceFill([
-                    'password' => Hash::make($password),
-                ])->save();
+                $this->assertSeatAvailable($tenantId, $maxSeats);
             }
-            if ($grantPlatformSuper) {
-                $user->forceFill([
-                    'is_platform_super' => true,
-                    'platform_diagnostics' => true,
-                ])->save();
+
+            if ($permissionProfileId !== null && $permissionProfileId !== '') {
+                $this->assertProfileInTenant($permissionProfileId, $tenantId);
             }
-        }
 
-        $status = $activate ? MembershipStatus::Active : MembershipStatus::Invited;
+            if ($teamId !== null && $teamId !== '') {
+                $this->assertTeamInTenant($teamId, $tenantId);
+            }
 
-        if ($existing !== null) {
-            $existing->role = $role;
-            $existing->status = $status;
-            $existing->save();
-            $membership = $existing->fresh(['user:id,name,email']) ?? $existing;
-        } else {
-            $membership = TenantMembership::query()->create([
-                'tenant_id' => $tenantId,
-                'user_id' => $user->id,
-                'role' => $role,
-                'status' => $status,
-            ]);
-            $membership->load('user:id,name,email');
-        }
+            if ($isNewUser) {
+                $normalizedCpf = is_string($cpf) && trim($cpf) !== ''
+                    ? Cpf::normalize($cpf)
+                    : null;
 
-        MembershipInvited::dispatch($membership);
+                $user = User::query()->create([
+                    'name' => trim((string) $name) !== ''
+                        ? trim((string) $name)
+                        : (Str::before($email, '@') ?: 'member'),
+                    'email' => $email,
+                    'password' => Hash::make($activateNewUser ? $password : Str::password(32)),
+                    'cpf' => $normalizedCpf,
+                    'job_title' => $jobTitle !== null && trim($jobTitle) !== '' ? trim($jobTitle) : null,
+                    'is_platform_super' => $grantPlatformSuper,
+                    'platform_diagnostics' => $grantPlatformSuper,
+                ]);
+            } else {
+                $patch = [];
+                if ($jobTitle !== null && trim($jobTitle) !== '') {
+                    $patch['job_title'] = trim($jobTitle);
+                }
+                if ($grantPlatformSuper) {
+                    $patch['is_platform_super'] = true;
+                    $patch['platform_diagnostics'] = true;
+                }
+                if ($patch !== []) {
+                    $user->forceFill($patch)->save();
+                }
+            }
 
-        return $membership;
+            $status = $activate ? MembershipStatus::Active : MembershipStatus::Invited;
+
+            if ($existing !== null) {
+                $existing->role = $role;
+                $existing->status = $status;
+                if ($permissionProfileId !== null) {
+                    $existing->permission_profile_id = $permissionProfileId !== ''
+                        ? $permissionProfileId
+                        : null;
+                }
+                $existing->save();
+                $membership = $existing->fresh(['user:id,name,email,job_title', 'permissionProfile:id,name'])
+                    ?? $existing;
+            } else {
+                $membership = TenantMembership::query()->create([
+                    'tenant_id' => $tenantId,
+                    'user_id' => $user->id,
+                    'role' => $role,
+                    'status' => $status,
+                    'permission_profile_id' => $permissionProfileId !== null && $permissionProfileId !== ''
+                        ? $permissionProfileId
+                        : null,
+                ]);
+                $membership->load(['user:id,name,email,job_title', 'permissionProfile:id,name']);
+            }
+
+            if ($teamId !== null && $teamId !== '') {
+                Team::query()->whereKey($teamId)->firstOrFail()
+                    ->users()
+                    ->syncWithoutDetaching([(int) $user->id]);
+            }
+
+            MembershipInvited::dispatch($membership);
+
+            return $membership;
+        });
     }
 
-    private function assertSeatAvailable(string $tenantId): void
+    private function assertSeatAvailable(string $tenantId, int $max): void
     {
-        $max = $this->seats->maxSeatsForTenant($tenantId);
         $active = TenantMembership::query()
             ->withoutGlobalScope(BelongsToTenantScope::class)
             ->where('tenant_id', $tenantId)
@@ -125,5 +187,26 @@ final class InviteTenantMemberAction
                 "Active seat limit reached ({$active}/{$max}).",
             );
         }
+    }
+
+    private function assertProfileInTenant(string $profileId, string $tenantId): void
+    {
+        $ok = PermissionProfile::query()
+            ->whereKey($profileId)
+            ->whereHas('tenants', fn ($q) => $q->where('tenants.id', $tenantId))
+            ->exists();
+
+        abort_unless($ok, 422, 'Permission profile not available in this tenant.');
+    }
+
+    private function assertTeamInTenant(string $teamId, string $tenantId): void
+    {
+        $ok = Team::query()
+            ->withoutGlobalScope(BelongsToTenantScope::class)
+            ->whereKey($teamId)
+            ->where('tenant_id', $tenantId)
+            ->exists();
+
+        abort_unless($ok, 422, 'Team not found in this tenant.');
     }
 }

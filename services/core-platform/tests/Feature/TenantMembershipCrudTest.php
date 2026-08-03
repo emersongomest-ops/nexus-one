@@ -42,6 +42,49 @@ final class TenantMembershipCrudTest extends TestCase
             ->assertJsonFragment(['email' => 'peer@example.com', 'role' => 'member']);
     }
 
+    /**
+     * Quality review finding: listForTenant used to be a plain unbounded get() — every
+     * listing now takes limit/offset so a growing tenant never triggers one giant query.
+     */
+    public function test_membership_listing_honors_limit_and_offset(): void
+    {
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        for ($i = 0; $i < 4; $i++) {
+            TenantMembership::factory()->create([
+                'tenant_id' => $tenant->id,
+                'user_id' => User::factory()->create()->id,
+                'role' => MembershipRole::Member,
+            ]);
+        }
+        // owner + 4 members = 5 total.
+
+        Sanctum::actingAs($owner);
+
+        $page1 = $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/memberships?limit=2&offset=0')
+            ->assertOk()
+            ->assertJsonCount(2, 'data')
+            ->assertJsonPath('meta.limit', 2)
+            ->assertJsonPath('meta.offset', 0)
+            ->assertJsonPath('meta.has_more', true);
+
+        $page1Ids = collect($page1->json('data'))->pluck('id')->all();
+
+        $page2 = $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/memberships?limit=2&offset=2')
+            ->assertOk()
+            ->assertJsonCount(2, 'data');
+        $page2Ids = collect($page2->json('data'))->pluck('id')->all();
+
+        $this->assertEmpty(array_intersect($page1Ids, $page2Ids), 'pages must not overlap');
+
+        $lastPage = $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/memberships?limit=2&offset=4')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('meta.has_more', false);
+    }
+
     public function test_member_cannot_list_memberships(): void
     {
         [$tenant, $owner] = $this->seedOwnerTenant();
@@ -76,6 +119,8 @@ final class TenantMembershipCrudTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'newhire@example.com',
                 'role' => 'member',
+                'name' => 'New Hire',
+                'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
             ])
@@ -247,6 +292,8 @@ final class TenantMembershipCrudTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'overflow@example.com',
                 'role' => 'member',
+                'name' => 'New Hire',
+                'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
             ])
@@ -280,10 +327,15 @@ final class TenantMembershipCrudTest extends TestCase
         Sanctum::actingAs($owner);
 
         // Owner alone already fills the 1-seat plan.
-        $this->withHeader('X-Tenant-Id', $tenant->id)
+        // BillingSeatQuotaResolver requires a Bearer token on the inbound request to call Billing.
+        $token = $owner->createToken('test')->plainTextToken;
+        $this->withToken($token)
+            ->withHeader('X-Tenant-Id', $tenant->id)
             ->postJson('/api/v1/memberships', [
                 'email' => 'second@example.com',
                 'role' => 'member',
+                'name' => 'New Hire',
+                'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
             ])

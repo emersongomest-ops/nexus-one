@@ -29,8 +29,13 @@ final class TenantMembershipResource extends JsonResource
             'user_id' => (int) $m->user_id,
             'email' => $m->user?->email,
             'name' => $m->user?->name,
+            'job_title' => $m->user?->job_title,
             'role' => $m->role->value,
             'status' => $m->status->value,
+            'permission_profile_id' => $m->permission_profile_id,
+            'permission_profile_name' => $m->relationLoaded('permissionProfile')
+                ? $m->permissionProfile?->name
+                : null,
             'tags' => \App\Domain\Shared\ChatTag::sanitize(
                 is_array($m->tags) ? $m->tags : [],
             ),
