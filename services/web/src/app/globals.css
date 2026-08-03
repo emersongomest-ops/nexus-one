@@ -5872,7 +5872,7 @@ body.nx-dragging * {
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
-  padding: 0.65rem 0.7rem;
+  padding: 0.65rem 0.7rem 0.65rem 2rem;
   border-left: 3px solid #3b82f6;
   border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
   background: var(--nx-surface);
@@ -5880,6 +5880,29 @@ body.nx-dragging * {
   cursor: grab;
   user-select: none;
   box-shadow: var(--nx-elev-1);
+  position: relative;
+}
+
+.nx-wf-node__step {
+  position: absolute;
+  left: 0.35rem;
+  top: 0.55rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  background: var(--nx-ink);
+  color: var(--nx-paper);
+  font-size: 0.65rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.nx-wf-lane-add {
+  align-self: stretch;
+  margin-bottom: 0.35rem;
 }
 
 .nx-wf-node:active {

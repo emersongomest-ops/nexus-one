@@ -26,6 +26,30 @@ describe('ruleStore ADR-NX-031/034', () => {
     store.close();
   });
 
+  it('seeds escalate with multi when/then/else nodes', () => {
+    const store = new RuleStore(':memory:');
+    const escalate = store.get('ten-multi', 'escalate_open_ticket');
+    expect(escalate).not.toBeNull();
+    expect(escalate!.when_all.length).toBeGreaterThanOrEqual(2);
+    expect(escalate!.then_actions.length).toBeGreaterThanOrEqual(2);
+    expect(escalate!.else_actions.length).toBeGreaterThanOrEqual(1);
+    store.close();
+  });
+
+  it('backfills empty else_actions on known seeds', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wf-seed-'));
+    const dbPath = join(dir, 'wf.sqlite');
+    const store = openRuleStore(dbPath);
+    const escalate = store.get('ten-bf', 'escalate_open_ticket')!;
+    store.update('ten-bf', escalate.id, { else_actions: [] });
+    store.close();
+
+    const reopened = openRuleStore(dbPath);
+    const refreshed = reopened.get('ten-bf', 'escalate_open_ticket')!;
+    expect(refreshed.else_actions.length).toBeGreaterThanOrEqual(1);
+    reopened.close();
+  });
+
   it('creates structured rule with derived when/then', () => {
     const store = new RuleStore(':memory:');
     const row = store.create('ten-x', {

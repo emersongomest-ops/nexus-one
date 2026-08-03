@@ -186,7 +186,7 @@ const SEED_TEMPLATES: Array<{
       { field: 'ticket.age_hours', op: 'gt', value: '24' },
     ],
     then_actions: [{ type: 'notify_ops' }, { type: 'raise_priority' }],
-    else_actions: [],
+    else_actions: [{ type: 'audit' }],
   },
   {
     id: 'billing_overdue_nudge',
@@ -196,7 +196,7 @@ const SEED_TEMPLATES: Array<{
       { type: 'enqueue_notification', channel: 'email' },
       { type: 'audit' },
     ],
-    else_actions: [],
+    else_actions: [{ type: 'notify_ops' }],
   },
 ];
 
@@ -323,28 +323,51 @@ export class RuleStore {
     const count = this.db
       .prepare(`SELECT COUNT(*) AS c FROM wf_rules WHERE tenant_id = ?`)
       .get(tenantId) as { c: number };
-    if (count.c > 0) return;
     const now = new Date().toISOString();
-    const insert = this.db.prepare(
-      `INSERT INTO wf_rules
-        (tenant_id, id, name, enabled, when_all_json, then_actions_json, else_actions_json, created_at, updated_at)
-       VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+    if (count.c === 0) {
+      const insert = this.db.prepare(
+        `INSERT INTO wf_rules
+          (tenant_id, id, name, enabled, when_all_json, then_actions_json, else_actions_json, created_at, updated_at)
+         VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)`,
+      );
+      const tx = this.db.transaction(() => {
+        for (const seed of SEED_TEMPLATES) {
+          insert.run(
+            tenantId,
+            seed.id,
+            seed.name,
+            JSON.stringify(seed.when_all),
+            JSON.stringify(seed.then_actions),
+            JSON.stringify(seed.else_actions),
+            now,
+            now,
+          );
+        }
+      });
+      tx();
+      return;
+    }
+    // Lab refresh: backfill else_actions on known seeds that still have [].
+    const patch = this.db.prepare(
+      `UPDATE wf_rules
+          SET else_actions_json = ?, when_all_json = ?, then_actions_json = ?, updated_at = ?
+        WHERE tenant_id = ? AND id = ?
+          AND (else_actions_json = '[]' OR else_actions_json IS NULL)`,
     );
-    const tx = this.db.transaction(() => {
+    const refresh = this.db.transaction(() => {
       for (const seed of SEED_TEMPLATES) {
-        insert.run(
-          tenantId,
-          seed.id,
-          seed.name,
+        if (seed.else_actions.length === 0) continue;
+        patch.run(
+          JSON.stringify(seed.else_actions),
           JSON.stringify(seed.when_all),
           JSON.stringify(seed.then_actions),
-          JSON.stringify(seed.else_actions),
           now,
-          now,
+          tenantId,
+          seed.id,
         );
       }
     });
-    tx();
+    refresh();
   }
 
   list(tenantId: string): WfRuleRecord[] {

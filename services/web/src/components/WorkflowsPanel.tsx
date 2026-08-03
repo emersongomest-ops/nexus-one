@@ -91,6 +91,24 @@ export function WorkflowsPanel() {
       setExecutions(execList);
       setCatalog(cat);
       setError(null);
+      // Auto-open richest seed so canvas never looks like "1 Evento nó" alone.
+      setDraft((current) => {
+        if (current.id || current.when_all.length > 0 || current.then_actions.length > 0) {
+          return current;
+        }
+        const preferred =
+          ruleList.find(
+            (r) => (r.when_all?.length ?? 0) + (r.then_actions?.length ?? 0) >= 2,
+          ) ?? ruleList[0];
+        if (!preferred) return current;
+        return {
+          id: preferred.id,
+          name: preferred.name ?? "",
+          when_all: preferred.when_all ?? [],
+          then_actions: preferred.then_actions ?? [],
+          else_actions: preferred.else_actions ?? [],
+        };
+      });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.workflowsLoadFail);
     }
@@ -121,6 +139,22 @@ export function WorkflowsPanel() {
     setDraft({ ...EMPTY_DRAFT });
     setNotice(null);
     setError(null);
+  }
+
+  function addCondition() {
+    setDraft((d) => ({
+      ...d,
+      when_all: [...d.when_all, { field: fields[0]!, op: ops[0]!, value: "" }],
+    }));
+  }
+
+  function addAction(lane: ActionLane) {
+    setDraft((d) => ({
+      ...d,
+      ...(lane === "then"
+        ? { then_actions: [...d.then_actions, { type: actionTypes[0]! }] }
+        : { else_actions: [...d.else_actions, { type: actionTypes[0]! }] }),
+    }));
   }
 
   function onPaletteDragStart(ev: DragEvent<HTMLDivElement>, kind: "condition" | "action") {
@@ -375,6 +409,15 @@ export function WorkflowsPanel() {
             draggable
             onDragStart={(ev) => onPaletteDragStart(ev, "condition")}
             onDragEnd={onDragCursorEnd}
+            onClick={addCondition}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(ev) => {
+              if (ev.key === "Enter" || ev.key === " ") {
+                ev.preventDefault();
+                addCondition();
+              }
+            }}
             data-testid="workflow-palette-condition"
           >
             + {t.workflowsPaletteCondition}
@@ -384,6 +427,15 @@ export function WorkflowsPanel() {
             draggable
             onDragStart={(ev) => onPaletteDragStart(ev, "action")}
             onDragEnd={onDragCursorEnd}
+            onClick={() => addAction("then")}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(ev) => {
+              if (ev.key === "Enter" || ev.key === " ") {
+                ev.preventDefault();
+                addAction("then");
+              }
+            }}
             data-testid="workflow-palette-action"
           >
             + {t.workflowsPaletteAction}
@@ -456,6 +508,14 @@ export function WorkflowsPanel() {
                 {draft.when_all.length === 0 ? (
                   <p className="nx-wf-drop-hint">{t.workflowsDropHintWhen}</p>
                 ) : null}
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-ghost nx-btn-xs nx-wf-lane-add"
+                  onClick={addCondition}
+                  data-testid="workflow-add-when"
+                >
+                  + {t.workflowsAddCondition}
+                </button>
                 {draft.when_all.map((c, i) => (
                   <div
                     key={`when-${i}`}
@@ -471,6 +531,9 @@ export function WorkflowsPanel() {
                     onDrop={(ev) => onNodeDrop("when", i, ev)}
                     data-testid={`workflow-canvas-when-${i}`}
                   >
+                    <span className="nx-wf-node__step" aria-hidden="true">
+                      {i + 1}
+                    </span>
                     <div className="nx-wf-node__row">
                       <select
                         value={c.field}
@@ -536,6 +599,14 @@ export function WorkflowsPanel() {
                 {draft.then_actions.length === 0 ? (
                   <p className="nx-wf-drop-hint">{t.workflowsDropHintThen}</p>
                 ) : null}
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-ghost nx-btn-xs nx-wf-lane-add"
+                  onClick={() => addAction("then")}
+                  data-testid="workflow-add-then"
+                >
+                  + {t.workflowsAddAction}
+                </button>
                 {draft.then_actions.map((a, i) => (
                   <div
                     key={`then-${i}`}
@@ -551,6 +622,9 @@ export function WorkflowsPanel() {
                     onDrop={(ev) => onNodeDrop("then", i, ev)}
                     data-testid={`workflow-canvas-then-${i}`}
                   >
+                    <span className="nx-wf-node__step" aria-hidden="true">
+                      {i + 1}
+                    </span>
                     <div className="nx-wf-node__row">
                       <select
                         value={a.type}
@@ -613,6 +687,14 @@ export function WorkflowsPanel() {
                 {draft.else_actions.length === 0 ? (
                   <p className="nx-wf-drop-hint">{t.workflowsDropHintElse}</p>
                 ) : null}
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-ghost nx-btn-xs nx-wf-lane-add"
+                  onClick={() => addAction("else")}
+                  data-testid="workflow-add-else"
+                >
+                  + {t.workflowsAddAction}
+                </button>
                 {draft.else_actions.map((a, i) => (
                   <div
                     key={`else-${i}`}
@@ -631,6 +713,9 @@ export function WorkflowsPanel() {
                     onDrop={(ev) => onNodeDrop("else", i, ev)}
                     data-testid={`workflow-canvas-else-${i}`}
                   >
+                    <span className="nx-wf-node__step" aria-hidden="true">
+                      {i + 1}
+                    </span>
                     <div className="nx-wf-node__row">
                       <select
                         value={a.type}
