@@ -1,13 +1,20 @@
 # =============================================================================
-# Nexus One — versionar APENAS o que é o sistema
+# Nexus One — versionar APENAS o sistema (runtime + docs do produto)
 # =============================================================================
 
-# --- NÃO É O SISTEMA ---
+# --- Tooling pessoal / Cursor / agentes (NÃO é o produto) ---
+.cursor/
+**/.cursor/
 /agents/
 /agent-runtime/
 **/.agents/
+/prompts/
+/_wip_alerts/
 /docs/engineering/AGENTS_LOCAL.md
 /summaries/current_iteration.summary.md
+
+# Scripts de lab/ops locais (não necessários para subir a stack)
+/scripts/
 
 # --- Build / deps ---
 **/node_modules/
@@ -36,7 +43,7 @@ Thumbs.db
 graphify-out/
 
 # =============================================================================
-# ENV — .env NUNCA no git; só .env.example
+# ENV — .env NUNCA no git; só *.example
 # =============================================================================
 .env
 **/.env
@@ -44,6 +51,7 @@ graphify-out/
 **/.env.*
 !.env.example
 !**/.env.example
+!.env.platform.example
 
 # Cintos extras (Vite / Next / backups)
 **/.env.local
