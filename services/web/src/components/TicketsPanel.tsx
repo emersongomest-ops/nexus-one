@@ -49,6 +49,8 @@ const STATUSES = ["open", "gmud", "sla_breached", "closed"] as const;
 const KANBAN_COLUMNS = ["open", "gmud", "sla_breached", "closed"] as const;
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
+export type TicketsPanelMode = "list" | "kanban" | "gmud";
+
 function ticketNumber(row: TicketRow): string {
   return row.number ?? `#${row.id.slice(-8).toUpperCase()}`;
 }
@@ -86,7 +88,7 @@ function exportTicketsCsv(rows: TicketRow[]): void {
   URL.revokeObjectURL(url);
 }
 
-export function TicketsPanel() {
+export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
   const { t, locale } = usePrefs();
   const [rows, setRows] = useState<TicketRow[]>([]);
   const [dash, setDash] = useState<TicketDashboard | null>(null);
@@ -105,7 +107,6 @@ export function TicketsPanel() {
   const [teamFilter, setTeamFilter] = useState("");
   const [areaFilter, setAreaFilter] = useState("");
   const [query, setQuery] = useState("");
-  const [viewMode, setViewMode] = useState<"list" | "kanban">("list");
   const [pending, setPending] = useState(false);
   const [slaPending, setSlaPending] = useState<string | null>(null);
   const [statusPending, setStatusPending] = useState(false);
@@ -299,6 +300,21 @@ export function TicketsPanel() {
       return hay.includes(q);
     });
   }, [rows, statusFilter, themeFilter, teamFilter, areaFilter, query]);
+
+  const gmudQueue = useMemo(
+    () => filtered.filter((row) => row.status === "gmud"),
+    [filtered],
+  );
+
+  const panelMeta = useMemo(() => {
+    if (mode === "kanban") {
+      return { badge: t.navKanban, title: t.kanbanTitle, lede: t.kanbanLede };
+    }
+    if (mode === "gmud") {
+      return { badge: t.navGmud, title: t.gmudTitle, lede: t.gmudLede };
+    }
+    return { badge: t.navTickets, title: t.ticketsTitle, lede: t.ticketsLede };
+  }, [mode, t]);
 
   const openDetail = useCallback(
     async (ticketId: string) => {
@@ -576,24 +592,26 @@ export function TicketsPanel() {
   }
 
   return (
-    <section data-testid="tickets-panel">
+    <section data-testid="tickets-panel" data-mode={mode}>
       <div className="nx-dash-head">
         <div>
-          <p className="nx-dash-badge">{t.navTickets}</p>
-          <h1>{t.ticketsTitle}</h1>
-          <p className="nx-lede">{t.ticketsLede}</p>
+          <p className="nx-dash-badge">{panelMeta.badge}</p>
+          <h1>{panelMeta.title}</h1>
+          <p className="nx-lede">{panelMeta.lede}</p>
           <p className="nx-lede nx-lede--soft">{t.ticketsScopeNote}</p>
         </div>
         <div className="nx-dash-actions">
-          <button
-            type="button"
-            className="nx-btn nx-btn-ghost"
-            disabled={filtered.length === 0}
-            data-testid="tickets-export"
-            onClick={() => exportTicketsCsv(filtered)}
-          >
-            {t.ticketsExport}
-          </button>
+          {mode === "list" ? (
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost"
+              disabled={filtered.length === 0}
+              data-testid="tickets-export"
+              onClick={() => exportTicketsCsv(filtered)}
+            >
+              {t.ticketsExport}
+            </button>
+          ) : null}
           <button
             type="button"
             className="nx-btn nx-btn-primary"
@@ -637,46 +655,28 @@ export function TicketsPanel() {
 
       <div className="nx-panel-toolbar" data-testid="tickets-toolbar">
         <div className="nx-filters">
-          <div className="nx-view-toggle" data-testid="tickets-view-toggle">
-            <button
-              type="button"
-              className="nx-btn nx-btn-ghost"
-              data-active={viewMode === "list" ? "true" : "false"}
-              data-testid="tickets-view-list"
-              onClick={() => setViewMode("list")}
-            >
-              {t.ticketsViewList}
-            </button>
-            <button
-              type="button"
-              className="nx-btn nx-btn-ghost"
-              data-active={viewMode === "kanban" ? "true" : "false"}
-              data-testid="tickets-view-kanban"
-              onClick={() => setViewMode("kanban")}
-            >
-              {t.ticketsViewKanban}
-            </button>
-          </div>
-          <label>
-            <span>{t.filterStatus}</span>
-            <select
-              className="nx-select"
-              value={statusFilter}
-              onChange={(e) =>
-                setStatusFilter(
-                  e.target.value as "all" | (typeof STATUSES)[number],
-                )
-              }
-              data-testid="tickets-filter-status"
-            >
-              <option value="all">{t.statusAll}</option>
-              {STATUSES.map((value) => (
-                <option key={value} value={value}>
-                  {statusLabel(value)}
-                </option>
-              ))}
-            </select>
-          </label>
+          {mode === "list" ? (
+            <label>
+              <span>{t.filterStatus}</span>
+              <select
+                className="nx-select"
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as "all" | (typeof STATUSES)[number],
+                  )
+                }
+                data-testid="tickets-filter-status"
+              >
+                <option value="all">{t.statusAll}</option>
+                {STATUSES.map((value) => (
+                  <option key={value} value={value}>
+                    {statusLabel(value)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ) : null}
           <label>
             <span>{t.ticketsTheme}</span>
             <select
@@ -727,7 +727,10 @@ export function TicketsPanel() {
           </label>
         </div>
         <p className="nx-panel-meta" data-testid="tickets-count">
-          {t.resultsCount.replace("{n}", String(filtered.length))}
+          {t.resultsCount.replace(
+            "{n}",
+            String(mode === "gmud" ? gmudQueue.length : filtered.length),
+          )}
         </p>
       </div>
 
@@ -830,18 +833,56 @@ export function TicketsPanel() {
 
       <div className="nx-ticket-desk nx-ticket-desk--list-only">
         <div className="nx-ticket-desk__list">
-          {!selectedId && !loading && filtered.length > 0 ? (
+          {mode === "list" && !selectedId && !loading && filtered.length > 0 ? (
             <p className="nx-lede nx-ticket-desk__hint" data-testid="tickets-detail-hint">
               {t.ticketsDetailHint}
             </p>
           ) : null}
           {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
-          {!loading && filtered.length === 0 ? (
+          {!loading && mode === "list" && filtered.length === 0 ? (
             <p className="nx-lede" data-testid="tickets-empty">
               {t.ticketsEmpty}
             </p>
           ) : null}
-          {viewMode === "list" && filtered.length > 0 ? (
+          {mode === "gmud" && !loading ? (
+            <section
+              className="nx-gmud-queue"
+              data-testid="gmud-queue"
+              aria-label={t.gmudQueueTitle}
+            >
+              <header className="nx-gmud-queue__head">
+                <h2>{t.gmudQueueTitle}</h2>
+                <span className="nx-mute">{gmudQueue.length}</span>
+              </header>
+              {gmudQueue.length === 0 ? (
+                <p className="nx-lede" data-testid="gmud-queue-empty">
+                  {t.gmudQueueEmpty}
+                </p>
+              ) : (
+                <ul className="nx-gmud-queue__list">
+                  {gmudQueue.map((row) => (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        className="nx-gmud-queue__item"
+                        data-testid={`gmud-queue-${row.id}`}
+                        data-selected={selectedId === row.id ? "true" : "false"}
+                        onClick={() => void openDetail(row.id)}
+                      >
+                        <strong>{ticketNumber(row)}</strong>
+                        <span>{row.subject ?? row.title ?? "—"}</span>
+                        <em>
+                          {themeLabel(String(row.theme ?? "general"))}
+                          {row.team ? ` · ${row.team}` : ""}
+                        </em>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : null}
+          {mode === "list" && filtered.length > 0 ? (
             <ul className="nx-ticket-inbox" data-testid="tickets-table">
               {filtered.map((row) => (
                 <li key={row.id}>
@@ -884,80 +925,98 @@ export function TicketsPanel() {
               ))}
             </ul>
           ) : null}
-          {viewMode === "kanban" && filtered.length > 0 ? (
-            <div className="nx-ticket-kanban" data-testid="tickets-kanban">
-              {KANBAN_COLUMNS.map((col) => {
-                const cards = filtered.filter((row) => row.status === col);
-                return (
-                  <section
-                    key={col}
-                    className="nx-ticket-kanban__col"
-                    data-testid={`kanban-col-${col}`}
-                    data-status={col}
-                    data-drag-over={dragOverCol === col ? "true" : "false"}
-                    onDragOver={(e) => onColumnDragOver(e, col)}
-                    onDragLeave={() => onColumnDragLeave(col)}
-                    onDrop={(e) => onColumnDrop(e, col)}
-                  >
-                    <header>
-                      <h3>{statusLabel(col)}</h3>
-                      <span className="nx-mute">{cards.length}</span>
-                    </header>
-                    <ul>
-                      {cards.map((row) => (
-                        <li key={row.id}>
-                          <article
-                            className="nx-ticket-kanban__card"
-                            data-testid={`kanban-card-${row.id}`}
-                            data-selected={
-                              selectedId === row.id ? "true" : "false"
-                            }
-                            data-dragging={
-                              draggedTicketId === row.id ? "true" : "false"
-                            }
-                            draggable={!statusPending}
-                            onDragStart={(e) => onCardDragStart(e, row.id)}
-                            onDragEnd={onCardDragEnd}
-                          >
-                            <button
-                              type="button"
-                              className="nx-ticket-kanban__open"
-                              onClick={() => void openDetail(row.id)}
-                            >
-                              <strong>{ticketNumber(row)}</strong>
-                              <span>{row.subject ?? row.title ?? "—"}</span>
-                            </button>
-                            <label className="nx-ticket-kanban__move">
-                              <span className="nx-visually-hidden">
-                                {t.filterStatus}
-                              </span>
-                              <select
-                                className="nx-select"
-                                value={row.status}
-                                disabled={statusPending}
-                                data-testid={`kanban-move-${row.id}`}
-                                onChange={(e) => {
-                                  void onKanbanMove(
-                                    row.id,
-                                    e.target.value as (typeof STATUSES)[number],
-                                  );
-                                }}
+          {(mode === "kanban" || mode === "gmud") && !loading ? (
+            <>
+              {mode === "gmud" ? (
+                <h2 className="nx-gmud-board-title">{t.gmudBoardTitle}</h2>
+              ) : null}
+              {filtered.length === 0 ? (
+                <p className="nx-lede" data-testid="tickets-empty">
+                  {t.ticketsEmpty}
+                </p>
+              ) : (
+                <div
+                  className="nx-ticket-kanban"
+                  data-testid={mode === "gmud" ? "gmud-kanban" : "tickets-kanban"}
+                  data-gmud-focus={mode === "gmud" ? "true" : "false"}
+                >
+                  {KANBAN_COLUMNS.map((col) => {
+                    const cards = filtered.filter((row) => row.status === col);
+                    return (
+                      <section
+                        key={col}
+                        className="nx-ticket-kanban__col"
+                        data-testid={`kanban-col-${col}`}
+                        data-status={col}
+                        data-emphasis={
+                          mode === "gmud" && col === "gmud" ? "true" : "false"
+                        }
+                        data-drag-over={dragOverCol === col ? "true" : "false"}
+                        onDragOver={(e) => onColumnDragOver(e, col)}
+                        onDragLeave={() => onColumnDragLeave(col)}
+                        onDrop={(e) => onColumnDrop(e, col)}
+                      >
+                        <header>
+                          <h3>{statusLabel(col)}</h3>
+                          <span className="nx-mute">{cards.length}</span>
+                        </header>
+                        <ul>
+                          {cards.map((row) => (
+                            <li key={row.id}>
+                              <article
+                                className="nx-ticket-kanban__card"
+                                data-testid={`kanban-card-${row.id}`}
+                                data-selected={
+                                  selectedId === row.id ? "true" : "false"
+                                }
+                                data-dragging={
+                                  draggedTicketId === row.id ? "true" : "false"
+                                }
+                                draggable={!statusPending}
+                                onDragStart={(e) => onCardDragStart(e, row.id)}
+                                onDragEnd={onCardDragEnd}
                               >
-                                {STATUSES.map((value) => (
-                                  <option key={value} value={value}>
-                                    {statusLabel(value)}
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                          </article>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-            </div>
+                                <button
+                                  type="button"
+                                  className="nx-ticket-kanban__open"
+                                  onClick={() => void openDetail(row.id)}
+                                >
+                                  <strong>{ticketNumber(row)}</strong>
+                                  <span>{row.subject ?? row.title ?? "—"}</span>
+                                </button>
+                                <label className="nx-ticket-kanban__move">
+                                  <span className="nx-visually-hidden">
+                                    {t.filterStatus}
+                                  </span>
+                                  <select
+                                    className="nx-select"
+                                    value={row.status}
+                                    disabled={statusPending}
+                                    data-testid={`kanban-move-${row.id}`}
+                                    onChange={(e) => {
+                                      void onKanbanMove(
+                                        row.id,
+                                        e.target.value as (typeof STATUSES)[number],
+                                      );
+                                    }}
+                                  >
+                                    {STATUSES.map((value) => (
+                                      <option key={value} value={value}>
+                                        {statusLabel(value)}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </label>
+                              </article>
+                            </li>
+                          ))}
+                        </ul>
+                      </section>
+                    );
+                  })}
+                </div>
+              )}
+            </>
           ) : null}
         </div>
       </div>

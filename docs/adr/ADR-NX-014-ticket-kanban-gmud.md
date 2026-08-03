@@ -11,7 +11,7 @@ Epic C2: board operacional além da lista. GMUD (mudança) precisa coluna/status
 ## Decisão
 
 1. Novo status `gmud` no domínio TI (além de `open`, `sla_breached`, `closed`).  
-2. UI: toggle Lista / Kanban; colunas = statuses do board.  
+2. UI: nav separada **Tickets** (lista) | **Kanban** (board) | **GMUD** (fila compacta + board com coluna GMUD em destaque); detalhe abre em drawer.  
 3. Mover card = `PATCH /tickets/:id` `{ status }` (sem DnD lib).  
 4. Evaluate 1ª resposta continua só em `open` (ADR-NX-013).  
 5. Dashboard inclui contagem `gmud`.

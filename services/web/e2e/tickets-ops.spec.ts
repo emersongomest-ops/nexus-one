@@ -29,6 +29,27 @@ test.describe("ticket desk", () => {
 
     await page.getByTestId("nav-tickets").click();
     await expect(page.getByTestId("tickets-panel")).toBeVisible();
+    await expect(page.getByTestId("nav-kanban")).toBeVisible();
+    await expect(page.getByTestId("nav-gmud")).toBeVisible();
+    await page.getByTestId("nav-kanban").click();
+    await expect(page.getByTestId("tickets-panel")).toHaveAttribute(
+      "data-mode",
+      "kanban",
+    );
+    await expect(page.getByTestId("tickets-kanban")).toBeVisible({
+      timeout: 45_000,
+    });
+    await page.getByTestId("nav-gmud").click();
+    await expect(page.getByTestId("tickets-panel")).toHaveAttribute(
+      "data-mode",
+      "gmud",
+    );
+    await expect(page.getByTestId("gmud-queue")).toBeVisible();
+    await page.getByTestId("nav-tickets").click();
+    await expect(page.getByTestId("tickets-panel")).toHaveAttribute(
+      "data-mode",
+      "list",
+    );
     await page.getByTestId("tickets-new").click();
     await expect(page.getByTestId("ticket-create-modal")).toBeVisible();
     await expect(page.getByTestId("ticket-description")).toBeVisible();

@@ -20,6 +20,7 @@ import { ChatWidget } from "@/components/ChatWidget";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { KnowledgePanel } from "@/components/KnowledgePanel";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
+import { PermissionsPanel } from "@/components/PermissionsPanel";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
@@ -50,8 +51,11 @@ type Tab =
   | "dashboard"
   | "accounts"
   | "tickets"
+  | "kanban"
+  | "gmud"
   | "knowledge"
   | "team"
+  | "permissions"
   | "billing"
   | "workflows"
   | "notifications"
@@ -73,6 +77,7 @@ export default function WorkspacePage() {
   const [platformDiagnostics, setPlatformDiagnostics] = useState(false);
   const [userName, setUserName] = useState("");
   const [userEmail, setUserEmail] = useState("");
+  const [userAvatarUrl, setUserAvatarUrl] = useState<string | null>(null);
   const [roomStatus, setRoomStatus] = useState("idle");
   const [roomOk, setRoomOk] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -140,6 +145,7 @@ export default function WorkspacePage() {
         setPlatformDiagnostics(profile.platform_diagnostics);
         setUserName(profile.name ?? "");
         setUserEmail(profile.email ?? "");
+        setUserAvatarUrl(profile.avatar_url ?? null);
 
         if (!process.env.NEXT_PUBLIC_REVERB_KEY) {
           setRoomStatus(t.roomReverbMissing);
@@ -191,6 +197,7 @@ export default function WorkspacePage() {
     }
     if (
       (tab === "team" ||
+        tab === "permissions" ||
         tab === "billing" ||
         tab === "workflows" ||
         tab === "notifications" ||
@@ -230,21 +237,21 @@ export default function WorkspacePage() {
     { id: "dashboard", label: t.navDashboard },
     { id: "accounts", label: t.navAccounts },
     { id: "tickets", label: t.navTickets },
+    { id: "kanban", label: t.navKanban },
+    { id: "gmud", label: t.navGmud },
     { id: "knowledge", label: t.navKnowledge },
     ...(showAi ? [{ id: "ai" as const, label: t.navAi }] : []),
   ];
 
   const moreNav: NavItem[] = [
     ...(showAdmin ? [{ id: "team" as const, label: t.navTeam }] : []),
+    ...(showAdmin ? [{ id: "permissions" as const, label: t.navPermissions }] : []),
     ...(showAdmin ? [{ id: "billing" as const, label: t.navBilling }] : []),
     ...(showAdmin ? [{ id: "workflows" as const, label: t.navWorkflows }] : []),
     ...(showAdmin
       ? [{ id: "notifications" as const, label: t.navNotifications }]
       : []),
     { id: "account", label: t.navAccount },
-    ...(showDiagnostics
-      ? [{ id: "diagnostics" as const, label: t.navDiagnostics }]
-      : []),
   ];
 
   const moreActive = moreNav.some((item) => item.id === tab);
@@ -338,8 +345,10 @@ export default function WorkspacePage() {
               <UserMenu
                 name={userName}
                 email={userEmail}
+                avatarUrl={userAvatarUrl}
                 leavePending={pending}
                 onAccount={() => goTab("account")}
+                onDiagnostics={showDiagnostics ? () => goTab("diagnostics") : undefined}
                 onLeave={() => startTransition(() => leave())}
               />
             </div>
@@ -353,20 +362,17 @@ export default function WorkspacePage() {
           <div className="nx-main__frame">
             {tab === "dashboard" ? <DashboardPanel /> : null}
             {tab === "accounts" ? <AccountsPanel /> : null}
-            {tab === "tickets" ? <TicketsPanel /> : null}
+            {tab === "tickets" ? <TicketsPanel mode="list" /> : null}
+            {tab === "kanban" ? <TicketsPanel mode="kanban" /> : null}
+            {tab === "gmud" ? <TicketsPanel mode="gmud" /> : null}
             {tab === "knowledge" ? <KnowledgePanel /> : null}
             {tab === "team" ? <TeamPanel /> : null}
+            {tab === "permissions" ? <PermissionsPanel /> : null}
             {tab === "billing" ? <BillingPanel /> : null}
             {tab === "workflows" ? <WorkflowsPanel /> : null}
-            {tab === "notifications" ? <NotificationsPanel /> : null}
+            {tab === "notifications" ? <NotificationsPanel role={role} /> : null}
             {tab === "ai" ? <AiAssistPanel /> : null}
-            {tab === "account" ? (
-              <AccountPanel
-                onOpenDiagnostics={
-                  showDiagnostics ? () => goTab("diagnostics") : undefined
-                }
-              />
-            ) : null}
+            {tab === "account" ? <AccountPanel /> : null}
             {tab === "diagnostics" ? (
               <ServicesHubPanel
                 tenantId={tenantId}

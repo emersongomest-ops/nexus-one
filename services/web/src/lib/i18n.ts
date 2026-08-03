@@ -42,6 +42,8 @@ export type Messages = {
   navServices: string;
   navAccounts: string;
   navTickets: string;
+  navKanban: string;
+  navGmud: string;
   navTeam: string;
   navPermissions: string;
   navBilling: string;
@@ -179,6 +181,13 @@ export type Messages = {
   accountsContactEmail: string;
   ticketsTitle: string;
   ticketsLede: string;
+  kanbanTitle: string;
+  kanbanLede: string;
+  gmudTitle: string;
+  gmudLede: string;
+  gmudQueueTitle: string;
+  gmudQueueEmpty: string;
+  gmudBoardTitle: string;
   ticketsDashOpen: string;
   ticketsDashAwaiting: string;
   ticketsDashAtRisk: string;
@@ -223,6 +232,7 @@ export type Messages = {
   ticketsArea: string;
   ticketsTeamPlaceholder: string;
   ticketsAreaPlaceholder: string;
+  ticketsOpenedBy: string;
   priorityLow: string;
   priorityNormal: string;
   priorityHigh: string;
@@ -282,6 +292,7 @@ export type Messages = {
   knowledgeDocsFail: string;
   knowledgeDocsApproved: string;
   knowledgeDocsDraft: string;
+  knowledgeVisibleToUsers: string;
   knowledgeDocsVersion: string;
   knowledgePublishHint: string;
   knowledgeIngestTitle: string;
@@ -334,6 +345,23 @@ export type Messages = {
   workflowsDelete: string;
   workflowsValue: string;
   workflowsChannel: string;
+  workflowsPaletteTitle: string;
+  workflowsPaletteLede: string;
+  workflowsPaletteCondition: string;
+  workflowsPaletteAction: string;
+  workflowsTrigger: string;
+  workflowsTriggerHint: string;
+  workflowsDropHintWhen: string;
+  workflowsDropHintThen: string;
+  workflowsRemoveNode: string;
+  workflowsSave: string;
+  workflowsSaving: string;
+  workflowsSaveOk: string;
+  workflowsSaveFail: string;
+  workflowsNewRule: string;
+  workflowsEdit: string;
+  workflowsEditing: string;
+  workflowsNamePlaceholder: string;
   notificationsTitle: string;
   notificationsLede: string;
   ticketsKbSearch: string;
@@ -357,25 +385,37 @@ export type Messages = {
   notificationsAlertTitle: string;
   notificationsAlertBody: string;
   notificationsAlertClose: string;
-  notificationsLoadFail: string;
   alertsTitle: string;
   alertsLede: string;
-  alertsForbidden: string;
+  alertsCompose: string;
+  alertsComposeTitle: string;
   alertsFieldTitle: string;
   alertsFieldBody: string;
   alertsFieldPriority: string;
-  alertsFieldRecipients: string;
-  alertsRecipientsAll: string;
-  alertsRecipientsRole: string;
-  alertsRecipientsPeople: string;
+  alertsFieldAudience: string;
+  alertsAudienceTenant: string;
+  alertsAudienceRole: string;
+  alertsFieldRole: string;
   alertsFieldSchedule: string;
-  alertsScheduleNow: string;
+  alertsScheduleHint: string;
   alertsSend: string;
-  alertsSendPending: string;
+  alertsSending: string;
   alertsSendOk: string;
   alertsSendFail: string;
   alertsSentTitle: string;
   alertsSentEmpty: string;
+  alertsRecipients: string;
+  alertsPendingTitle: string;
+  alertsPendingAck: string;
+  alertsPendingCount: string;
+  notificationsLoadFail: string;
+  alertsForbidden: string;
+  alertsFieldRecipients: string;
+  alertsRecipientsAll: string;
+  alertsRecipientsRole: string;
+  alertsRecipientsPeople: string;
+  alertsScheduleNow: string;
+  alertsSendPending: string;
   alertsMoreQueued: string;
   alertPriority_low: string;
   alertPriority_normal: string;
@@ -464,6 +504,25 @@ export type Messages = {
   accountDsarErasePartial: string;
   accountDsarEraseFail: string;
   accountAdvanced: string;
+  accountAvatarTitle: string;
+  accountAvatarHint: string;
+  accountAvatarUpload: string;
+  accountAvatarUploading: string;
+  accountAvatarRemove: string;
+  accountAvatarSaved: string;
+  accountAvatarFail: string;
+  accountCpfLabel: string;
+  accountCpfHint: string;
+  accountCpfInvalid: string;
+  accountActivityTitle: string;
+  accountActivityLede: string;
+  accountActivityEmpty: string;
+  accountActivityLoadMore: string;
+  accountActivityFail: string;
+  activityTypeAuthLogin: string;
+  activityTypeAuthLogout: string;
+  activityTypeMembershipInvited: string;
+  activityTypeMembershipRevoked: string;
   kpiSubscription: string;
   servicesBadge: string;
   servicesTitle: string;
@@ -563,6 +622,8 @@ const ptBR: Messages = {
   navServices: "Diagnóstico",
   navAccounts: "Contas",
   navTickets: "Tickets",
+  navKanban: "Kanban",
+  navGmud: "GMUD",
   navTeam: "Equipe",
   navPermissions: "Permissões",
   navBilling: "Plano",
@@ -711,6 +772,15 @@ const ptBR: Messages = {
   ticketsTitle: "Tickets",
   ticketsLede:
     "Mesa operacional do tenant: abrir chamado, responder na thread e exportar a fila.",
+  kanbanTitle: "Kanban",
+  kanbanLede:
+    "Board por status (open, GMUD, SLA, closed). Arraste cards ou use o seletor de status.",
+  gmudTitle: "GMUD",
+  gmudLede:
+    "Fila de mudanças em andamento e board para mover tickets para dentro/fora de GMUD.",
+  gmudQueueTitle: "Fila GMUD",
+  gmudQueueEmpty: "Nenhuma mudança em GMUD agora.",
+  gmudBoardTitle: "Board operacional",
   ticketsScopeNote:
     "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv, PDF/DOCX/XLSX e imagens com OCR.",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
@@ -756,6 +826,7 @@ const ptBR: Messages = {
   ticketsArea: "Área",
   ticketsTeamPlaceholder: "ex.: support",
   ticketsAreaPlaceholder: "ex.: n1",
+  ticketsOpenedBy: "Aberto por {who} em {when}",
   priorityLow: "Baixa",
   priorityNormal: "Normal",
   priorityHigh: "Alta",
@@ -787,7 +858,9 @@ const ptBR: Messages = {
   roleMember: "Membro",
   roleAgent: "Agente",
   membershipActive: "Ativo",
-  membershipInvited: "Convidado",
+  // RN request: fluxo é inclusão direta, não convite por email — evitar linguagem de "convite"
+  // até no status badge, mesmo esse estado sendo raro na prática (form sempre envia senha).
+  membershipInvited: "Pendente",
   membershipSuspended: "Suspenso",
   membershipRevoked: "Revogado",
   billingTitle: "Assinatura",
@@ -817,6 +890,7 @@ const ptBR: Messages = {
   knowledgeDocsFail: "Falha ao listar documentos.",
   knowledgeDocsApproved: "aprovado",
   knowledgeDocsDraft: "rascunho",
+  knowledgeVisibleToUsers: "Visível para usuários comuns",
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta o pipeline (chunk → embed → grafo) — não é CRUD de tabela.",
@@ -876,6 +950,23 @@ const ptBR: Messages = {
   workflowsDelete: "Excluir",
   workflowsValue: "valor",
   workflowsChannel: "canal",
+  workflowsPaletteTitle: "Blocos",
+  workflowsPaletteLede: "Arraste um bloco para o canvas para montar a regra.",
+  workflowsPaletteCondition: "Condição",
+  workflowsPaletteAction: "Ação",
+  workflowsTrigger: "Evento",
+  workflowsTriggerHint: "Regra avaliada continuamente",
+  workflowsDropHintWhen: "Arraste um bloco de Condição aqui",
+  workflowsDropHintThen: "Arraste um bloco de Ação aqui",
+  workflowsRemoveNode: "Remover bloco",
+  workflowsSave: "Salvar regra",
+  workflowsSaving: "Salvando…",
+  workflowsSaveOk: "Regra salva.",
+  workflowsSaveFail: "Não foi possível salvar a regra.",
+  workflowsNewRule: "+ Nova regra",
+  workflowsEdit: "Editar",
+  workflowsEditing: "Editando",
+  workflowsNamePlaceholder: "Nome da regra",
   notificationsTitle: "Notificações",
   notificationsLede:
     "Chat entre membros (push `chat_dm`) + outbox manual. Rabbit quando disponível.",
@@ -901,26 +992,37 @@ const ptBR: Messages = {
   notificationsAlertTitle: "Notificação entregue",
   notificationsAlertBody: "O sink confirmou a entrega deste outbox.",
   notificationsAlertClose: "Fechar",
-  notificationsLoadFail: "Falha ao carregar outbox.",
   alertsTitle: "Alertas",
-  alertsLede:
-    "Envie um aviso para pessoas ou grupos escolhidos. Quem estiver offline vê ao entrar no sistema.",
-  alertsForbidden: "Só owner/admin/super podem enviar alertas.",
+  alertsLede: "Envie um alerta para o time — com título, texto, prioridade e grupo-alvo.",
+  alertsCompose: "Novo alerta",
+  alertsComposeTitle: "Compor alerta",
   alertsFieldTitle: "Título",
-  alertsFieldBody: "Mensagem",
+  alertsFieldBody: "Texto",
   alertsFieldPriority: "Prioridade",
+  alertsFieldAudience: "Grupo",
+  alertsAudienceTenant: "Todo o time",
+  alertsAudienceRole: "Um papel específico",
+  alertsFieldRole: "Papel",
+  alertsFieldSchedule: "Agendar para (opcional)",
+  alertsScheduleHint: "Deixe em branco para enviar agora.",
+  alertsSend: "Enviar alerta",
+  alertsSending: "Enviando…",
+  alertsSendOk: "Alerta enviado.",
+  alertsSendFail: "Não foi possível enviar o alerta.",
+  alertsSentTitle: "Alertas enviados",
+  alertsSentEmpty: "Nenhum alerta enviado ainda.",
+  alertsRecipients: "destinatários",
+  alertsPendingTitle: "Você tem alertas novos",
+  alertsPendingAck: "Ok, entendi",
+  alertsPendingCount: "{n} de {total}",
+  notificationsLoadFail: "Falha ao carregar outbox.",
+  alertsForbidden: "Só owner/admin/super podem enviar alertas.",
   alertsFieldRecipients: "Destinatários",
   alertsRecipientsAll: "Toda a equipe",
   alertsRecipientsRole: "Por papel",
   alertsRecipientsPeople: "Pessoas específicas",
-  alertsFieldSchedule: "Agendar envio (opcional)",
   alertsScheduleNow: "Enviar agora",
-  alertsSend: "Enviar alerta",
   alertsSendPending: "Enviando…",
-  alertsSendOk: "Alerta enviado para {count} pessoa(s).",
-  alertsSendFail: "Falha ao enviar alerta.",
-  alertsSentTitle: "Alertas enviados",
-  alertsSentEmpty: "Nenhum alerta enviado ainda.",
   alertsMoreQueued: "outro(s) pendente(s)",
   alertPriority_low: "Baixa",
   alertPriority_normal: "Normal",
@@ -1019,6 +1121,25 @@ const ptBR: Messages = {
     "Seus dados no Core foram anonimizados, mas um ou mais serviços não confirmaram a eliminação. A equipe de suporte foi registrada para acompanhar. Faça login novamente se necessário.",
   accountDsarEraseFail: "Falha ao eliminar conta.",
   accountAdvanced: "Avançado",
+  accountAvatarTitle: "Foto de perfil",
+  accountAvatarHint: "PNG, JPEG ou WEBP, até 2MB.",
+  accountAvatarUpload: "Enviar foto",
+  accountAvatarUploading: "Enviando…",
+  accountAvatarRemove: "Remover foto",
+  accountAvatarSaved: "Foto de perfil atualizada.",
+  accountAvatarFail: "Não foi possível atualizar a foto.",
+  accountCpfLabel: "CPF",
+  accountCpfHint: "Usado apenas para verificação de identidade. Armazenado criptografado.",
+  accountCpfInvalid: "CPF inválido.",
+  accountActivityTitle: "Atividade recente",
+  accountActivityLede: "Suas últimas ações nesta conta, mais recentes primeiro.",
+  accountActivityEmpty: "Nenhuma atividade registrada ainda.",
+  accountActivityLoadMore: "Carregar mais",
+  accountActivityFail: "Não foi possível carregar a atividade.",
+  activityTypeAuthLogin: "Login realizado",
+  activityTypeAuthLogout: "Sessão encerrada",
+  activityTypeMembershipInvited: "Incluído em um time",
+  activityTypeMembershipRevoked: "Removido de um time",
   kpiSubscription: "Assinatura",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
@@ -1123,6 +1244,8 @@ const en: Messages = {
   navServices: "Diagnostics",
   navAccounts: "Accounts",
   navTickets: "Tickets",
+  navKanban: "Kanban",
+  navGmud: "GMUD",
   navTeam: "Team",
   navPermissions: "Permissions",
   navBilling: "Plan",
@@ -1271,6 +1394,15 @@ const en: Messages = {
   ticketsTitle: "Tickets",
   ticketsLede:
     "Operational desk for the tenant: open tickets, reply on the thread, export the queue.",
+  kanbanTitle: "Kanban",
+  kanbanLede:
+    "Board by status (open, GMUD, SLA, closed). Drag cards or use the status selector.",
+  gmudTitle: "GMUD",
+  gmudLede:
+    "Change queue in flight plus a board to move tickets into/out of GMUD.",
+  gmudQueueTitle: "GMUD queue",
+  gmudQueueEmpty: "No changes in GMUD right now.",
+  gmudBoardTitle: "Ops board",
   ticketsScopeNote:
     "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv, PDF/DOCX/XLSX, and images with OCR.",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
@@ -1316,6 +1448,7 @@ const en: Messages = {
   ticketsArea: "Area",
   ticketsTeamPlaceholder: "e.g. support",
   ticketsAreaPlaceholder: "e.g. n1",
+  ticketsOpenedBy: "Opened by {who} on {when}",
   priorityLow: "Low",
   priorityNormal: "Normal",
   priorityHigh: "High",
@@ -1347,7 +1480,7 @@ const en: Messages = {
   roleMember: "Member",
   roleAgent: "Agent",
   membershipActive: "Active",
-  membershipInvited: "Invited",
+  membershipInvited: "Pending",
   membershipSuspended: "Suspended",
   membershipRevoked: "Revoked",
   billingTitle: "Subscription",
@@ -1377,6 +1510,7 @@ const en: Messages = {
   knowledgeDocsFail: "Failed to list documents.",
   knowledgeDocsApproved: "approved",
   knowledgeDocsDraft: "draft",
+  knowledgeVisibleToUsers: "Visible to regular users",
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publishing feeds the pipeline (chunk → embed → graph) — not table CRUD.",
@@ -1436,6 +1570,23 @@ const en: Messages = {
   workflowsDelete: "Delete",
   workflowsValue: "value",
   workflowsChannel: "channel",
+  workflowsPaletteTitle: "Blocks",
+  workflowsPaletteLede: "Drag a block onto the canvas to build the rule.",
+  workflowsPaletteCondition: "Condition",
+  workflowsPaletteAction: "Action",
+  workflowsTrigger: "Trigger",
+  workflowsTriggerHint: "Rule evaluated continuously",
+  workflowsDropHintWhen: "Drag a Condition block here",
+  workflowsDropHintThen: "Drag an Action block here",
+  workflowsRemoveNode: "Remove block",
+  workflowsSave: "Save rule",
+  workflowsSaving: "Saving…",
+  workflowsSaveOk: "Rule saved.",
+  workflowsSaveFail: "Could not save the rule.",
+  workflowsNewRule: "+ New rule",
+  workflowsEdit: "Edit",
+  workflowsEditing: "Editing",
+  workflowsNamePlaceholder: "Rule name",
   notificationsTitle: "Notifications",
   notificationsLede:
     "User chat (push `chat_dm`) + manual outbox. Rabbit when available.",
@@ -1461,26 +1612,37 @@ const en: Messages = {
   notificationsAlertTitle: "Notification delivered",
   notificationsAlertBody: "The sink confirmed delivery for this outbox item.",
   notificationsAlertClose: "Close",
-  notificationsLoadFail: "Failed to load outbox.",
   alertsTitle: "Alerts",
-  alertsLede:
-    "Send a notice to chosen people or groups. Whoever is offline sees it when they next open the system.",
-  alertsForbidden: "Only owner/admin/super may send alerts.",
+  alertsLede: "Send an alert to the team — with title, text, priority, and target group.",
+  alertsCompose: "New alert",
+  alertsComposeTitle: "Compose alert",
   alertsFieldTitle: "Title",
-  alertsFieldBody: "Message",
+  alertsFieldBody: "Text",
   alertsFieldPriority: "Priority",
+  alertsFieldAudience: "Group",
+  alertsAudienceTenant: "Whole team",
+  alertsAudienceRole: "A specific role",
+  alertsFieldRole: "Role",
+  alertsFieldSchedule: "Schedule for (optional)",
+  alertsScheduleHint: "Leave blank to send now.",
+  alertsSend: "Send alert",
+  alertsSending: "Sending…",
+  alertsSendOk: "Alert sent.",
+  alertsSendFail: "Could not send the alert.",
+  alertsSentTitle: "Sent alerts",
+  alertsSentEmpty: "No alerts sent yet.",
+  alertsRecipients: "recipients",
+  alertsPendingTitle: "You have new alerts",
+  alertsPendingAck: "Got it",
+  alertsPendingCount: "{n} of {total}",
+  notificationsLoadFail: "Failed to load outbox.",
+  alertsForbidden: "Only owner/admin/super may send alerts.",
   alertsFieldRecipients: "Recipients",
   alertsRecipientsAll: "Whole team",
   alertsRecipientsRole: "By role",
   alertsRecipientsPeople: "Specific people",
-  alertsFieldSchedule: "Schedule send (optional)",
   alertsScheduleNow: "Send now",
-  alertsSend: "Send alert",
   alertsSendPending: "Sending…",
-  alertsSendOk: "Alert sent to {count} recipient(s).",
-  alertsSendFail: "Failed to send alert.",
-  alertsSentTitle: "Sent alerts",
-  alertsSentEmpty: "No alerts sent yet.",
   alertsMoreQueued: "more pending",
   alertPriority_low: "Low",
   alertPriority_normal: "Normal",
@@ -1578,6 +1740,25 @@ const en: Messages = {
     "Your Core data was anonymized, but one or more services did not confirm erasure. Support has been notified to follow up. Sign in again if needed.",
   accountDsarEraseFail: "Failed to erase account.",
   accountAdvanced: "Advanced",
+  accountAvatarTitle: "Profile photo",
+  accountAvatarHint: "PNG, JPEG, or WEBP, up to 2MB.",
+  accountAvatarUpload: "Upload photo",
+  accountAvatarUploading: "Uploading…",
+  accountAvatarRemove: "Remove photo",
+  accountAvatarSaved: "Profile photo updated.",
+  accountAvatarFail: "Could not update the photo.",
+  accountCpfLabel: "National ID (CPF)",
+  accountCpfHint: "Used for identity verification only. Stored encrypted.",
+  accountCpfInvalid: "Invalid CPF.",
+  accountActivityTitle: "Recent activity",
+  accountActivityLede: "Your latest actions on this account, most recent first.",
+  accountActivityEmpty: "No activity recorded yet.",
+  accountActivityLoadMore: "Load more",
+  accountActivityFail: "Could not load activity.",
+  activityTypeAuthLogin: "Signed in",
+  activityTypeAuthLogout: "Signed out",
+  activityTypeMembershipInvited: "Added to a team",
+  activityTypeMembershipRevoked: "Removed from a team",
   kpiSubscription: "Subscription",
   servicesBadge: "SSO diagnostics",
   servicesTitle: "Diagnostics",
@@ -1681,6 +1862,8 @@ const es: Messages = {
   navServices: "Diagnóstico",
   navAccounts: "Cuentas",
   navTickets: "Tickets",
+  navKanban: "Kanban",
+  navGmud: "GMUD",
   navTeam: "Equipo",
   navPermissions: "Permisos",
   navBilling: "Plan",
@@ -1829,6 +2012,15 @@ const es: Messages = {
   ticketsTitle: "Tickets",
   ticketsLede:
     "Mesa operativa del tenant: abrir ticket, responder en el hilo y exportar la cola.",
+  kanbanTitle: "Kanban",
+  kanbanLede:
+    "Tablero por estado (open, GMUD, SLA, closed). Arrastra tarjetas o usa el selector.",
+  gmudTitle: "GMUD",
+  gmudLede:
+    "Cola de cambios en curso y tablero para mover tickets dentro/fuera de GMUD.",
+  gmudQueueTitle: "Cola GMUD",
+  gmudQueueEmpty: "No hay cambios en GMUD ahora.",
+  gmudBoardTitle: "Tablero operativo",
   ticketsScopeNote:
     "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv, PDF/DOCX/XLSX e imágenes con OCR.",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
@@ -1874,6 +2066,7 @@ const es: Messages = {
   ticketsArea: "Área",
   ticketsTeamPlaceholder: "ej.: support",
   ticketsAreaPlaceholder: "ej.: n1",
+  ticketsOpenedBy: "Abierto por {who} el {when}",
   priorityLow: "Baja",
   priorityNormal: "Normal",
   priorityHigh: "Alta",
@@ -1905,7 +2098,7 @@ const es: Messages = {
   roleMember: "Miembro",
   roleAgent: "Agente",
   membershipActive: "Activo",
-  membershipInvited: "Invitado",
+  membershipInvited: "Pendiente",
   membershipSuspended: "Suspendido",
   membershipRevoked: "Revocado",
   billingTitle: "Suscripción",
@@ -1935,6 +2128,7 @@ const es: Messages = {
   knowledgeDocsFail: "Error al listar documentos.",
   knowledgeDocsApproved: "aprobado",
   knowledgeDocsDraft: "borrador",
+  knowledgeVisibleToUsers: "Visible para usuarios comunes",
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta el pipeline (chunk → embed → grafo) — no es CRUD de tabla.",
@@ -1994,6 +2188,23 @@ const es: Messages = {
   workflowsDelete: "Eliminar",
   workflowsValue: "valor",
   workflowsChannel: "canal",
+  workflowsPaletteTitle: "Bloques",
+  workflowsPaletteLede: "Arrastra un bloque al canvas para armar la regla.",
+  workflowsPaletteCondition: "Condición",
+  workflowsPaletteAction: "Acción",
+  workflowsTrigger: "Evento",
+  workflowsTriggerHint: "Regla evaluada continuamente",
+  workflowsDropHintWhen: "Arrastra un bloque de Condición aquí",
+  workflowsDropHintThen: "Arrastra un bloque de Acción aquí",
+  workflowsRemoveNode: "Quitar bloque",
+  workflowsSave: "Guardar regla",
+  workflowsSaving: "Guardando…",
+  workflowsSaveOk: "Regla guardada.",
+  workflowsSaveFail: "No se pudo guardar la regla.",
+  workflowsNewRule: "+ Nueva regla",
+  workflowsEdit: "Editar",
+  workflowsEditing: "Editando",
+  workflowsNamePlaceholder: "Nombre de la regla",
   notificationsTitle: "Notificaciones",
   notificationsLede:
     "Chat entre miembros (push `chat_dm`) + outbox manual. Rabbit si está disponible.",
@@ -2019,26 +2230,37 @@ const es: Messages = {
   notificationsAlertTitle: "Notificación entregada",
   notificationsAlertBody: "El sink confirmó la entrega de este outbox.",
   notificationsAlertClose: "Cerrar",
-  notificationsLoadFail: "Error al cargar outbox.",
   alertsTitle: "Alertas",
-  alertsLede:
-    "Envía un aviso a personas o grupos elegidos. Quien esté offline lo verá al volver a entrar.",
-  alertsForbidden: "Solo owner/admin/super pueden enviar alertas.",
+  alertsLede: "Envía una alerta al equipo — con título, texto, prioridad y grupo destino.",
+  alertsCompose: "Nueva alerta",
+  alertsComposeTitle: "Redactar alerta",
   alertsFieldTitle: "Título",
-  alertsFieldBody: "Mensaje",
+  alertsFieldBody: "Texto",
   alertsFieldPriority: "Prioridad",
+  alertsFieldAudience: "Grupo",
+  alertsAudienceTenant: "Todo el equipo",
+  alertsAudienceRole: "Un rol específico",
+  alertsFieldRole: "Rol",
+  alertsFieldSchedule: "Programar para (opcional)",
+  alertsScheduleHint: "Deja en blanco para enviar ahora.",
+  alertsSend: "Enviar alerta",
+  alertsSending: "Enviando…",
+  alertsSendOk: "Alerta enviada.",
+  alertsSendFail: "No se pudo enviar la alerta.",
+  alertsSentTitle: "Alertas enviadas",
+  alertsSentEmpty: "Aún no hay alertas enviadas.",
+  alertsRecipients: "destinatarios",
+  alertsPendingTitle: "Tienes alertas nuevas",
+  alertsPendingAck: "Entendido",
+  alertsPendingCount: "{n} de {total}",
+  notificationsLoadFail: "Error al cargar outbox.",
+  alertsForbidden: "Solo owner/admin/super pueden enviar alertas.",
   alertsFieldRecipients: "Destinatarios",
   alertsRecipientsAll: "Todo el equipo",
   alertsRecipientsRole: "Por rol",
   alertsRecipientsPeople: "Personas específicas",
-  alertsFieldSchedule: "Programar envío (opcional)",
   alertsScheduleNow: "Enviar ahora",
-  alertsSend: "Enviar alerta",
   alertsSendPending: "Enviando…",
-  alertsSendOk: "Alerta enviada a {count} destinatario(s).",
-  alertsSendFail: "Error al enviar la alerta.",
-  alertsSentTitle: "Alertas enviadas",
-  alertsSentEmpty: "Aún no se enviaron alertas.",
   alertsMoreQueued: "más pendiente(s)",
   alertPriority_low: "Baja",
   alertPriority_normal: "Normal",
@@ -2137,6 +2359,25 @@ const es: Messages = {
     "Tus datos en Core fueron anonimizados, pero uno o más servicios no confirmaron la eliminación. Soporte fue notificado para dar seguimiento. Vuelve a iniciar sesión si hace falta.",
   accountDsarEraseFail: "Error al eliminar la cuenta.",
   accountAdvanced: "Avanzado",
+  accountAvatarTitle: "Foto de perfil",
+  accountAvatarHint: "PNG, JPEG o WEBP, hasta 2MB.",
+  accountAvatarUpload: "Subir foto",
+  accountAvatarUploading: "Subiendo…",
+  accountAvatarRemove: "Quitar foto",
+  accountAvatarSaved: "Foto de perfil actualizada.",
+  accountAvatarFail: "No se pudo actualizar la foto.",
+  accountCpfLabel: "CPF",
+  accountCpfHint: "Usado solo para verificación de identidad. Se almacena cifrado.",
+  accountCpfInvalid: "CPF inválido.",
+  accountActivityTitle: "Actividad reciente",
+  accountActivityLede: "Tus últimas acciones en esta cuenta, más recientes primero.",
+  accountActivityEmpty: "Aún no hay actividad registrada.",
+  accountActivityLoadMore: "Cargar más",
+  accountActivityFail: "No se pudo cargar la actividad.",
+  activityTypeAuthLogin: "Sesión iniciada",
+  activityTypeAuthLogout: "Sesión cerrada",
+  activityTypeMembershipInvited: "Añadido a un equipo",
+  activityTypeMembershipRevoked: "Eliminado de un equipo",
   kpiSubscription: "Suscripción",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
