@@ -10,6 +10,13 @@ describe('workflow-engine', () => {
     authorization: 'Bearer lab',
     'x-tenant-id': 'ten-demo',
     'x-user-id': '1',
+    'x-tenant-role': 'admin',
+  };
+  const memberAuth = {
+    authorization: 'Bearer lab',
+    'x-tenant-id': 'ten-demo',
+    'x-user-id': '9',
+    'x-tenant-role': 'member',
   };
 
   beforeAll(async () => {
@@ -74,15 +81,39 @@ describe('workflow-engine', () => {
     expect(res.json().data.length).toBeGreaterThan(0);
   });
 
-  it('runs and fetches execution', async () => {
+  it('runs and fetches execution with branch resolution', async () => {
     const created = await app.inject({
       method: 'POST',
       url: '/api/v1/workflows/executions',
       headers: auth,
-      payload: { rule_id: 'escalate_open_ticket', input: { ticket_id: 't-1' } },
+      payload: {
+        rule_id: 'escalate_open_ticket',
+        input: {
+          ticket: { status: 'closed', age_hours: 1 },
+        },
+      },
     });
     expect(created.statusCode).toBe(201);
-    const { id } = created.json();
+    const exec = created.json();
+    expect(exec.result.branch).toBe('else');
+    expect(exec.result.matched).toBe(false);
+
+    const matched = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/executions',
+      headers: auth,
+      payload: {
+        rule_id: 'escalate_open_ticket',
+        input: {
+          ticket: { status: 'open', age_hours: 48 },
+        },
+      },
+    });
+    expect(matched.statusCode).toBe(201);
+    expect(matched.json().result.branch).toBe('then');
+    expect(matched.json().result.matched).toBe(true);
+
+    const { id } = exec;
     const got = await app.inject({
       method: 'GET',
       url: `/api/v1/workflows/executions/${id}`,
@@ -90,6 +121,43 @@ describe('workflow-engine', () => {
     });
     expect(got.statusCode).toBe(200);
     expect(got.json().status).toBe('completed');
+  });
+
+  it('creates rule with else_actions via API', async () => {
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/rules',
+      headers: auth,
+      payload: {
+        name: 'Open or audit',
+        when_all: [{ field: 'ticket.status', op: 'eq', value: 'open' }],
+        then_actions: [{ type: 'notify_ops' }],
+        else_actions: [{ type: 'audit' }],
+      },
+    });
+    expect(created.statusCode).toBe(201);
+    const rule = created.json();
+    expect(rule.else_actions).toHaveLength(1);
+    expect(rule.else).toContain('audit');
+
+    const runElse = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/executions',
+      headers: auth,
+      payload: {
+        rule_id: rule.id,
+        input: { ticket: { status: 'pending' } },
+      },
+    });
+    expect(runElse.statusCode).toBe(201);
+    expect(runElse.json().result.branch).toBe('else');
+    expect(runElse.json().result.actions_run[0].type).toBe('audit');
+
+    await app.inject({
+      method: 'DELETE',
+      url: `/api/v1/workflows/rules/${rule.id}`,
+      headers: auth,
+    });
   });
 
   it('creates custom rule via no-code payload', async () => {
@@ -142,5 +210,51 @@ describe('workflow-engine', () => {
       },
     });
     expect(res.statusCode).toBe(422);
+  });
+
+  it('RBAC: member cannot create, edit, delete, or run rules (403)', async () => {
+    const create = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/rules',
+      headers: memberAuth,
+      payload: {
+        name: 'member attempt',
+        when_all: [{ field: 'ticket.status', op: 'eq', value: 'open' }],
+        then_actions: [{ type: 'notify_ops' }],
+      },
+    });
+    expect(create.statusCode).toBe(403);
+
+    const run = await app.inject({
+      method: 'POST',
+      url: '/api/v1/workflows/executions',
+      headers: memberAuth,
+      payload: { rule_id: 'escalate_open_ticket' },
+    });
+    expect(run.statusCode).toBe(403);
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: '/api/v1/workflows/rules/escalate_open_ticket',
+      headers: memberAuth,
+      payload: { enabled: false },
+    });
+    expect(patch.statusCode).toBe(403);
+
+    const del = await app.inject({
+      method: 'DELETE',
+      url: '/api/v1/workflows/rules/escalate_open_ticket',
+      headers: memberAuth,
+    });
+    expect(del.statusCode).toBe(403);
+  });
+
+  it('RBAC: member can still read rules/catalog', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/api/v1/workflows/rules',
+      headers: memberAuth,
+    });
+    expect(res.statusCode).toBe(200);
   });
 });

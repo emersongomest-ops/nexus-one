@@ -8,19 +8,11 @@ import {
   WF_FIELDS,
   WF_OPS,
   workflowCatalog,
+  resolveRuleActions,
+  formatThen,
   type RuleStore,
   type WfRuleRecord,
 } from './ruleStore.js';
-
-type Execution = {
-  id: string;
-  rule_id: string;
-  tenant_id: string;
-  status: 'completed' | 'rejected';
-  input: Record<string, unknown>;
-  result: Record<string, unknown>;
-  created_at: string;
-};
 
 const conditionSchema = z.object({
   field: z.enum(WF_FIELDS),
@@ -45,6 +37,7 @@ const ruleBody = z.object({
   enabled: z.boolean().optional(),
   when_all: z.array(conditionSchema).min(1).max(12),
   then_actions: z.array(actionSchema).min(1).max(12),
+  else_actions: z.array(actionSchema).max(12).optional().default([]),
 });
 
 const rulePatchBody = z.object({
@@ -52,6 +45,7 @@ const rulePatchBody = z.object({
   enabled: z.boolean().optional(),
   when_all: z.array(conditionSchema).min(1).max(12).optional(),
   then_actions: z.array(actionSchema).min(1).max(12).optional(),
+  else_actions: z.array(actionSchema).max(12).optional(),
 });
 
 const startBody = z.object({
@@ -59,8 +53,17 @@ const startBody = z.object({
   input: z.record(z.unknown()).default({}),
 });
 
-const executions = new Map<string, Execution>();
 let activeStore: RuleStore | null = null;
+
+/**
+ * Security review P1 (2nd pass) — mutation routes only checked `principal.tenantId`, so any
+ * authenticated tenant member (not just owner/admin/agent) could create, edit, delete, or run
+ * automations via a direct API call — the no-code builder UI hiding buttons is not
+ * authorization. Read-only routes (catalog/list/executions) stay open to any tenant member.
+ */
+function canManageWorkflows(role: string | undefined): boolean {
+  return role === 'owner' || role === 'admin' || role === 'agent';
+}
 
 function publicRule(row: WfRuleRecord) {
   return {
@@ -69,8 +72,10 @@ function publicRule(row: WfRuleRecord) {
     enabled: row.enabled,
     when: row.when,
     then: row.then,
+    else: row.else,
     when_all: row.when_all,
     then_actions: row.then_actions,
+    else_actions: row.else_actions,
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
@@ -102,6 +107,13 @@ export function registerWfRoutes(
   });
 
   app.post('/api/v1/workflows/rules', async (request, reply) => {
+    if (!canManageWorkflows(request.principal?.role)) {
+      return reply.status(403).send({
+        message: 'Only owner/admin/agent can create automation rules.',
+        error: 'FORBIDDEN',
+        correlation_id: request.correlationId,
+      });
+    }
     const parsed = ruleBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -132,6 +144,13 @@ export function registerWfRoutes(
   app.patch<{ Params: { id: string } }>(
     '/api/v1/workflows/rules/:id',
     async (request, reply) => {
+      if (!canManageWorkflows(request.principal?.role)) {
+        return reply.status(403).send({
+          message: 'Only owner/admin/agent can edit automation rules.',
+          error: 'FORBIDDEN',
+          correlation_id: request.correlationId,
+        });
+      }
       const parsed = rulePatchBody.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(422).send({
@@ -145,7 +164,8 @@ export function registerWfRoutes(
         parsed.data.name === undefined &&
         parsed.data.enabled === undefined &&
         parsed.data.when_all === undefined &&
-        parsed.data.then_actions === undefined
+        parsed.data.then_actions === undefined &&
+        parsed.data.else_actions === undefined
       ) {
         return reply.status(422).send({
           message: 'Empty patch.',
@@ -170,6 +190,13 @@ export function registerWfRoutes(
   app.delete<{ Params: { id: string } }>(
     '/api/v1/workflows/rules/:id',
     async (request, reply) => {
+      if (!canManageWorkflows(request.principal?.role)) {
+        return reply.status(403).send({
+          message: 'Only owner/admin/agent can delete automation rules.',
+          error: 'FORBIDDEN',
+          correlation_id: request.correlationId,
+        });
+      }
       const tenantId = request.principal!.tenantId;
       const ok = ruleStore.delete(tenantId, request.params.id);
       if (!ok) {
@@ -185,6 +212,13 @@ export function registerWfRoutes(
   );
 
   app.post('/api/v1/workflows/executions', async (request, reply) => {
+    if (!canManageWorkflows(request.principal?.role)) {
+      return reply.status(403).send({
+        message: 'Only owner/admin/agent can run automation rules.',
+        error: 'FORBIDDEN',
+        correlation_id: request.correlationId,
+      });
+    }
     const parsed = startBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -205,32 +239,34 @@ export function registerWfRoutes(
       });
     }
 
-    const execution: Execution = {
+    const resolved = resolveRuleActions(rule, parsed.data.input);
+    const execution = ruleStore.recordExecution({
       id: randomUUID(),
-      rule_id: rule.id,
-      tenant_id: tenantId,
+      tenantId,
+      ruleId: rule.id,
       status: 'completed',
       input: parsed.data.input,
       result: {
+        branch: resolved.branch,
+        matched: resolved.matched,
         when: rule.when,
         then: rule.then,
+        else: rule.else,
+        executed: formatThen(resolved.actions),
         when_all: rule.when_all,
         then_actions: rule.then_actions,
+        else_actions: rule.else_actions,
+        actions_run: resolved.actions,
         audited: true,
       },
-      created_at: new Date().toISOString(),
-    };
-    executions.set(execution.id, execution);
+    });
     metrics.incDomainOp();
     return reply.status(201).send(execution);
   });
 
   app.get('/api/v1/workflows/executions', async (request) => {
     const tenantId = request.principal!.tenantId;
-    const rows = [...executions.values()]
-      .filter((e) => e.tenant_id === tenantId)
-      .sort((a, b) => b.created_at.localeCompare(a.created_at))
-      .slice(0, 50);
+    const rows = ruleStore.listExecutions(tenantId, 50);
     metrics.incDomainOp();
     return {
       data: rows,
@@ -242,8 +278,8 @@ export function registerWfRoutes(
   app.get<{ Params: { id: string } }>(
     '/api/v1/workflows/executions/:id',
     async (request, reply) => {
-      const execution = executions.get(request.params.id);
-      if (!execution || execution.tenant_id !== request.principal!.tenantId) {
+      const execution = ruleStore.getExecution(request.principal!.tenantId, request.params.id);
+      if (!execution) {
         return reply.status(404).send({
           message: 'Execution not found.',
           error: 'EXECUTION_NOT_FOUND',
@@ -257,6 +293,5 @@ export function registerWfRoutes(
 }
 
 export function __clearExecutionsForTests(): void {
-  executions.clear();
   activeStore?.clearForTests();
 }

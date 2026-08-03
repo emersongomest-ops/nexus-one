@@ -49,9 +49,11 @@ export type WfRuleRecord = {
   enabled: boolean;
   when_all: WfCondition[];
   then_actions: WfAction[];
+  else_actions: WfAction[];
   /** Derived display strings */
   when: string;
   then: string;
+  else: string;
   created_at: string;
   updated_at: string;
 };
@@ -70,11 +72,111 @@ export function formatThen(actions: WfAction[]): string {
     .join(' + ');
 }
 
+/** Same shape as then_actions — used for else branch display. */
+export const formatElse = formatThen;
+
+/** Resolves dotted field paths (e.g. ticket.status) from execution input. */
+export function resolveInputField(
+  input: Record<string, unknown>,
+  field: WfField,
+): string | undefined {
+  const parts = field.split('.');
+  let cur: unknown = input;
+  for (const part of parts) {
+    if (cur == null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[part];
+  }
+  if (cur === undefined || cur === null) return undefined;
+  return String(cur);
+}
+
+function compareValues(left: string, op: WfOp, right: string): boolean {
+  const numLeft = Number(left);
+  const numRight = Number(right);
+  const numeric =
+    left.trim() !== '' &&
+    right.trim() !== '' &&
+    !Number.isNaN(numLeft) &&
+    !Number.isNaN(numRight);
+
+  if (numeric) {
+    switch (op) {
+      case 'eq':
+        return numLeft === numRight;
+      case 'neq':
+        return numLeft !== numRight;
+      case 'gt':
+        return numLeft > numRight;
+      case 'gte':
+        return numLeft >= numRight;
+      case 'lt':
+        return numLeft < numRight;
+      case 'lte':
+        return numLeft <= numRight;
+      default:
+        return false;
+    }
+  }
+
+  switch (op) {
+    case 'eq':
+      return left === right;
+    case 'neq':
+      return left !== right;
+    case 'gt':
+      return left > right;
+    case 'gte':
+      return left >= right;
+    case 'lt':
+      return left < right;
+    case 'lte':
+      return left <= right;
+    default:
+      return false;
+  }
+}
+
+/** True when every condition in when_all matches the input (AND semantics). */
+export function evaluateWhenAll(
+  conditions: WfCondition[],
+  input: Record<string, unknown>,
+): boolean {
+  if (!conditions.length) return true;
+  return conditions.every((c) => {
+    const actual = resolveInputField(input, c.field);
+    if (actual === undefined) return false;
+    return compareValues(actual, c.op, c.value);
+  });
+}
+
+export type WfResolvedBranch = {
+  branch: 'then' | 'else';
+  matched: boolean;
+  actions: WfAction[];
+};
+
+/** Picks then_actions when when_all matches; otherwise else_actions (may be empty). */
+export function resolveRuleActions(
+  rule: Pick<WfRuleRecord, 'when_all' | 'then_actions' | 'else_actions'>,
+  input: Record<string, unknown>,
+): WfResolvedBranch {
+  const matched = evaluateWhenAll(rule.when_all, input);
+  if (matched) {
+    return { branch: 'then', matched: true, actions: rule.then_actions };
+  }
+  return {
+    branch: 'else',
+    matched: false,
+    actions: rule.else_actions ?? [],
+  };
+}
+
 const SEED_TEMPLATES: Array<{
   id: string;
   name: string;
   when_all: WfCondition[];
   then_actions: WfAction[];
+  else_actions: WfAction[];
 }> = [
   {
     id: 'escalate_open_ticket',
@@ -84,6 +186,7 @@ const SEED_TEMPLATES: Array<{
       { field: 'ticket.age_hours', op: 'gt', value: '24' },
     ],
     then_actions: [{ type: 'notify_ops' }, { type: 'raise_priority' }],
+    else_actions: [],
   },
   {
     id: 'billing_overdue_nudge',
@@ -93,6 +196,7 @@ const SEED_TEMPLATES: Array<{
       { type: 'enqueue_notification', channel: 'email' },
       { type: 'audit' },
     ],
+    else_actions: [],
   },
 ];
 
@@ -104,11 +208,26 @@ CREATE TABLE IF NOT EXISTS wf_rules (
   enabled INTEGER NOT NULL DEFAULT 1,
   when_all_json TEXT NOT NULL,
   then_actions_json TEXT NOT NULL,
+  else_actions_json TEXT NOT NULL DEFAULT '[]',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL,
   PRIMARY KEY (tenant_id, id)
 );
 CREATE INDEX IF NOT EXISTS wf_rules_tenant_idx ON wf_rules (tenant_id);
+
+-- Quality review finding: executions used to live in a plain in-memory Map — a restart
+-- (deploy, crash, scale event) silently erased the entire automation run history. Same
+-- SQLite file/connection as wf_rules; no new service or infra needed.
+CREATE TABLE IF NOT EXISTS wf_executions (
+  id TEXT PRIMARY KEY NOT NULL,
+  tenant_id TEXT NOT NULL,
+  rule_id TEXT NOT NULL,
+  status TEXT NOT NULL,
+  input_json TEXT NOT NULL,
+  result_json TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS wf_executions_tenant_idx ON wf_executions (tenant_id, created_at DESC);
 `;
 
 type DbRow = {
@@ -118,6 +237,7 @@ type DbRow = {
   enabled: number;
   when_all_json: string;
   then_actions_json: string;
+  else_actions_json?: string;
   created_at: string;
   updated_at: string;
 };
@@ -125,6 +245,7 @@ type DbRow = {
 function rowToRecord(row: DbRow): WfRuleRecord {
   const when_all = JSON.parse(row.when_all_json) as WfCondition[];
   const then_actions = JSON.parse(row.then_actions_json) as WfAction[];
+  const else_actions = JSON.parse(row.else_actions_json ?? '[]') as WfAction[];
   return {
     id: row.id,
     tenant_id: row.tenant_id,
@@ -132,10 +253,44 @@ function rowToRecord(row: DbRow): WfRuleRecord {
     enabled: row.enabled === 1,
     when_all,
     then_actions,
+    else_actions,
     when: formatWhen(when_all),
     then: formatThen(then_actions),
+    else: formatElse(else_actions),
     created_at: row.created_at,
     updated_at: row.updated_at,
+  };
+}
+
+export type WfExecutionRecord = {
+  id: string;
+  rule_id: string;
+  tenant_id: string;
+  status: 'completed' | 'rejected';
+  input: Record<string, unknown>;
+  result: Record<string, unknown>;
+  created_at: string;
+};
+
+type ExecutionDbRow = {
+  id: string;
+  tenant_id: string;
+  rule_id: string;
+  status: string;
+  input_json: string;
+  result_json: string;
+  created_at: string;
+};
+
+function rowToExecution(row: ExecutionDbRow): WfExecutionRecord {
+  return {
+    id: row.id,
+    rule_id: row.rule_id,
+    tenant_id: row.tenant_id,
+    status: row.status as WfExecutionRecord['status'],
+    input: JSON.parse(row.input_json) as Record<string, unknown>,
+    result: JSON.parse(row.result_json) as Record<string, unknown>,
+    created_at: row.created_at,
   };
 }
 
@@ -150,6 +305,18 @@ export class RuleStore {
     this.db = new Database(databasePath);
     this.db.pragma('journal_mode = WAL');
     this.db.exec(DDL);
+    this.ensureElseActionsColumn();
+  }
+
+  /** Idempotent migration for stores created before else_actions existed. */
+  private ensureElseActionsColumn(): void {
+    const cols = this.db
+      .prepare(`PRAGMA table_info(wf_rules)`)
+      .all() as Array<{ name: string }>;
+    if (cols.some((c) => c.name === 'else_actions_json')) return;
+    this.db.exec(
+      `ALTER TABLE wf_rules ADD COLUMN else_actions_json TEXT NOT NULL DEFAULT '[]'`,
+    );
   }
 
   private ensureSeed(tenantId: string): void {
@@ -160,8 +327,8 @@ export class RuleStore {
     const now = new Date().toISOString();
     const insert = this.db.prepare(
       `INSERT INTO wf_rules
-        (tenant_id, id, name, enabled, when_all_json, then_actions_json, created_at, updated_at)
-       VALUES (?, ?, ?, 1, ?, ?, ?, ?)`,
+        (tenant_id, id, name, enabled, when_all_json, then_actions_json, else_actions_json, created_at, updated_at)
+       VALUES (?, ?, ?, 1, ?, ?, ?, ?, ?)`,
     );
     const tx = this.db.transaction(() => {
       for (const seed of SEED_TEMPLATES) {
@@ -171,6 +338,7 @@ export class RuleStore {
           seed.name,
           JSON.stringify(seed.when_all),
           JSON.stringify(seed.then_actions),
+          JSON.stringify(seed.else_actions),
           now,
           now,
         );
@@ -205,6 +373,7 @@ export class RuleStore {
       enabled?: boolean;
       when_all: WfCondition[];
       then_actions: WfAction[];
+      else_actions?: WfAction[];
     },
   ): WfRuleRecord {
     this.ensureSeed(tenantId);
@@ -222,11 +391,12 @@ export class RuleStore {
     }
     const now = new Date().toISOString();
     const enabled = input.enabled !== false;
+    const else_actions = input.else_actions ?? [];
     this.db
       .prepare(
         `INSERT INTO wf_rules
-          (tenant_id, id, name, enabled, when_all_json, then_actions_json, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          (tenant_id, id, name, enabled, when_all_json, then_actions_json, else_actions_json, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         tenantId,
@@ -235,6 +405,7 @@ export class RuleStore {
         enabled ? 1 : 0,
         JSON.stringify(input.when_all),
         JSON.stringify(input.then_actions),
+        JSON.stringify(else_actions),
         now,
         now,
       );
@@ -249,19 +420,21 @@ export class RuleStore {
       enabled: boolean;
       when_all: WfCondition[];
       then_actions: WfAction[];
+      else_actions: WfAction[];
     }>,
   ): WfRuleRecord | null {
     const cur = this.get(tenantId, id);
     if (!cur) return null;
     const when_all = patch.when_all ?? cur.when_all;
     const then_actions = patch.then_actions ?? cur.then_actions;
+    const else_actions = patch.else_actions ?? cur.else_actions;
     const name = patch.name?.trim() || cur.name;
     const enabled = patch.enabled ?? cur.enabled;
     const updated_at = new Date().toISOString();
     this.db
       .prepare(
         `UPDATE wf_rules
-         SET name = ?, enabled = ?, when_all_json = ?, then_actions_json = ?, updated_at = ?
+         SET name = ?, enabled = ?, when_all_json = ?, then_actions_json = ?, else_actions_json = ?, updated_at = ?
          WHERE tenant_id = ? AND id = ?`,
       )
       .run(
@@ -269,6 +442,7 @@ export class RuleStore {
         enabled ? 1 : 0,
         JSON.stringify(when_all),
         JSON.stringify(then_actions),
+        JSON.stringify(else_actions),
         updated_at,
         tenantId,
         id,
@@ -284,8 +458,54 @@ export class RuleStore {
     return Number(result.changes ?? 0) > 0;
   }
 
+  /** O(1) insert — id is caller-supplied (randomUUID from routes.ts). */
+  recordExecution(input: {
+    id: string;
+    tenantId: string;
+    ruleId: string;
+    status: WfExecutionRecord['status'];
+    input: Record<string, unknown>;
+    result: Record<string, unknown>;
+  }): WfExecutionRecord {
+    const row: ExecutionDbRow = {
+      id: input.id,
+      tenant_id: input.tenantId,
+      rule_id: input.ruleId,
+      status: input.status,
+      input_json: JSON.stringify(input.input),
+      result_json: JSON.stringify(input.result),
+      created_at: new Date().toISOString(),
+    };
+    this.db
+      .prepare(
+        `INSERT INTO wf_executions (id, tenant_id, rule_id, status, input_json, result_json, created_at)
+         VALUES (@id, @tenant_id, @rule_id, @status, @input_json, @result_json, @created_at)`,
+      )
+      .run(row);
+    return rowToExecution(row);
+  }
+
+  /** O(limit) with the tenant+created_at index — capped, never a full table scan. */
+  listExecutions(tenantId: string, limit = 50): WfExecutionRecord[] {
+    const capped = Math.max(1, Math.min(200, limit));
+    const rows = this.db
+      .prepare(
+        `SELECT * FROM wf_executions WHERE tenant_id = ? ORDER BY created_at DESC LIMIT ?`,
+      )
+      .all(tenantId, capped) as ExecutionDbRow[];
+    return rows.map(rowToExecution);
+  }
+
+  getExecution(tenantId: string, id: string): WfExecutionRecord | null {
+    const row = this.db
+      .prepare(`SELECT * FROM wf_executions WHERE tenant_id = ? AND id = ?`)
+      .get(tenantId, id) as ExecutionDbRow | undefined;
+    return row ? rowToExecution(row) : null;
+  }
+
   clearForTests(): void {
     this.db.exec(`DELETE FROM wf_rules`);
+    this.db.exec(`DELETE FROM wf_executions`);
   }
 
   close(): void {

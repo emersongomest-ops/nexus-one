@@ -4,9 +4,12 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   RuleStore,
+  evaluateWhenAll,
+  formatElse,
   formatThen,
   formatWhen,
   openRuleStore,
+  resolveRuleActions,
   workflowCatalog,
 } from '../src/ruleStore.js';
 
@@ -38,8 +41,43 @@ describe('ruleStore ADR-NX-031/034', () => {
     });
     expect(row.when).toContain('customer.tier eq premium');
     expect(row.then).toContain('enqueue_notification(email)');
+    expect(row.else).toBe('(noop)');
+    expect(row.else_actions).toEqual([]);
     expect(formatWhen(row.when_all)).toBe(row.when);
     expect(formatThen(row.then_actions)).toBe(row.then);
+    expect(formatElse(row.else_actions)).toBe(row.else);
+    store.close();
+  });
+
+  it('persists else_actions and evaluates else branch', () => {
+    const store = new RuleStore(':memory:');
+    const row = store.create('ten-else', {
+      name: 'Status fallback',
+      when_all: [{ field: 'ticket.status', op: 'eq', value: 'open' }],
+      then_actions: [{ type: 'notify_ops' }],
+      else_actions: [{ type: 'audit' }],
+    });
+    expect(row.else_actions).toHaveLength(1);
+    expect(row.else).toContain('audit');
+
+    const matched = resolveRuleActions(row, {
+      ticket: { status: 'open' },
+    });
+    expect(matched.branch).toBe('then');
+    expect(matched.actions[0]?.type).toBe('notify_ops');
+
+    const fallback = resolveRuleActions(row, {
+      ticket: { status: 'closed' },
+    });
+    expect(fallback.branch).toBe('else');
+    expect(fallback.matched).toBe(false);
+    expect(fallback.actions[0]?.type).toBe('audit');
+    expect(
+      evaluateWhenAll(row.when_all, { ticket: { status: 'open' } }),
+    ).toBe(true);
+    expect(
+      evaluateWhenAll(row.when_all, { ticket: { status: 'closed' } }),
+    ).toBe(false);
     store.close();
   });
 
@@ -52,6 +90,7 @@ describe('ruleStore ADR-NX-031/034', () => {
       name: 'Persisted',
       when_all: [{ field: 'ticket.status', op: 'eq', value: 'open' }],
       then_actions: [{ type: 'audit' }],
+      else_actions: [],
     });
     first.close();
 
