@@ -58,6 +58,9 @@ export type Messages = {
   navAccount: string;
   navDiagnostics: string;
   navMore: string;
+  navMoreOps: string;
+  navMoreAdmin: string;
+  navMoreSystem: string;
   navWorkspace: string;
   leave: string;
   userMenuLabel: string;
@@ -802,6 +805,9 @@ const ptBR: Messages = {
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
   navMore: "Mais",
+  navMoreOps: "Operações",
+  navMoreAdmin: "Administração",
+  navMoreSystem: "Sistema",
   navWorkspace: "Workspace",
   leave: "Sair",
   userMenuLabel: "Menu da conta",
@@ -1599,6 +1605,9 @@ const en: Messages = {
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
   navMore: "More",
+  navMoreOps: "Operations",
+  navMoreAdmin: "Administration",
+  navMoreSystem: "System",
   navWorkspace: "Workspace",
   leave: "Sign out",
   userMenuLabel: "Account menu",
@@ -2392,6 +2401,9 @@ const es: Messages = {
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
   navMore: "Más",
+  navMoreOps: "Operaciones",
+  navMoreAdmin: "Administración",
+  navMoreSystem: "Sistema",
   navWorkspace: "Workspace",
   leave: "Salir",
   userMenuLabel: "Menú de cuenta",

@@ -50,28 +50,14 @@ import {
   getTenants,
   setTenantId,
 } from "@/lib/session";
+import {
+  buildMoreNavSections,
+  buildPrimaryNav,
+  flattenMoreNav,
+  type WorkspaceTab,
+} from "@/lib/workspaceNav";
 
-type Tab =
-  | "dashboard"
-  | "accounts"
-  | "tickets"
-  | "kanban"
-  | "gmud"
-  | "agent"
-  | "knowledge"
-  | "team"
-  | "ops-teams"
-  | "ops-sectors"
-  | "approver-groups"
-  | "permissions"
-  | "billing"
-  | "workflows"
-  | "notifications"
-  | "ai"
-  | "account"
-  | "diagnostics";
-
-type NavItem = { id: Tab; label: string };
+type Tab = WorkspaceTab;
 
 export default function WorkspacePage() {
   const router = useRouter();
@@ -228,6 +214,10 @@ export default function WorkspacePage() {
     };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
+    const first = moreWrapRef.current?.querySelector<HTMLElement>(
+      '[role="menuitem"]',
+    );
+    first?.focus();
     return () => {
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
@@ -241,29 +231,12 @@ export default function WorkspacePage() {
     platformDiagnostics,
   });
 
-  const primaryNav: NavItem[] = [
-    { id: "dashboard", label: t.navDashboard },
-    { id: "accounts", label: t.navAccounts },
-    { id: "tickets", label: t.navTickets },
-    { id: "kanban", label: t.navKanban },
-    { id: "gmud", label: t.navGmud },
-    { id: "agent", label: t.navAgent },
-    { id: "knowledge", label: t.navKnowledge },
-    ...(showAi ? [{ id: "ai" as const, label: t.navAi }] : []),
-  ];
-
-  const moreNav: NavItem[] = [
-    { id: "ops-teams", label: t.navOpsTeams },
-    { id: "ops-sectors", label: t.navOpsSectors },
-    { id: "approver-groups", label: t.navApproverGroups },
-    ...(showAdmin ? [{ id: "team" as const, label: t.navTeam }] : []),
-    ...(showAdmin ? [{ id: "permissions" as const, label: t.navPermissions }] : []),
-    ...(showAdmin ? [{ id: "billing" as const, label: t.navBilling }] : []),
-    ...(showAdmin ? [{ id: "workflows" as const, label: t.navWorkflows }] : []),
-    ...(showAdmin
-      ? [{ id: "notifications" as const, label: t.navNotifications }]
-      : []),
-  ];
+  const primaryNav = buildPrimaryNav(t, { showAi });
+  const moreSections = buildMoreNavSections(t, {
+    showAdmin,
+    showDiagnostics,
+  });
+  const moreNav = flattenMoreNav(moreSections);
 
   const moreActive = moreNav.some((item) => item.id === tab);
   const shellClass =
@@ -271,18 +244,29 @@ export default function WorkspacePage() {
 
   const moreMenu = (
     <>
-      {moreNav.map((item) => (
-        <button
-          key={item.id}
-          type="button"
-          role="menuitem"
-          className="nx-nav__item"
-          data-active={tab === item.id}
-          data-testid={`nav-${item.id}`}
-          onClick={() => goTab(item.id)}
+      {moreSections.map((section) => (
+        <div
+          key={section.id}
+          className="nx-nav-menu__section"
+          role="group"
+          aria-label={section.label}
+          data-testid={`nav-more-section-${section.id}`}
         >
-          {item.label}
-        </button>
+          <p className="nx-nav-menu__label">{section.label}</p>
+          {section.items.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="menuitem"
+              className="nx-nav__item"
+              data-active={tab === item.id}
+              data-testid={`nav-${item.id}`}
+              onClick={() => goTab(item.id)}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       ))}
     </>
   );
@@ -328,6 +312,7 @@ export default function WorkspacePage() {
             id={moreMenuId}
             className="nx-rail__menu"
             role="menu"
+            data-testid="nav-more-menu"
             hidden={!moreOpen}
           >
             {moreMenu}
@@ -407,6 +392,7 @@ export default function WorkspacePage() {
                   id={moreMenuId}
                   className="nx-topnav__menu"
                   role="menu"
+                  data-testid="nav-more-menu"
                   hidden={!moreOpen}
                 >
                   {moreMenu}

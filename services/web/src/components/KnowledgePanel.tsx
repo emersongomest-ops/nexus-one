@@ -20,35 +20,39 @@ import {
   extractKnowledgeFromFile,
 } from "@/lib/knowledgeFile";
 
-/** Titles are usually the filename with its extension stripped (see knowledgeFile.ts), so
- * this is a best-effort glyph, not real file-type metadata — falls back to a plain document
- * icon rather than guessing wrong. */
-function knowledgeDocGlyph(title: string): string {
+/** Extension badge (no emoji) — best-effort from title suffix. */
+function knowledgeDocExt(title: string): string {
   const ext = /\.([a-z0-9]{2,4})$/i.exec(title.trim())?.[1]?.toLowerCase();
   switch (ext) {
     case "pdf":
-      return "📕";
+      return "PDF";
     case "doc":
     case "docx":
-      return "📘";
+      return "DOC";
     case "xls":
     case "xlsx":
     case "csv":
-      return "📗";
+      return "XLS";
     case "png":
     case "jpg":
     case "jpeg":
     case "gif":
-      return "🖼️";
+    case "webp":
+      return "IMG";
+    case "md":
+    case "txt":
+    case "json":
+    case "log":
+      return "TXT";
     default:
-      return "📄";
+      return "DOC";
   }
 }
 
 export function KnowledgePanel() {
   const { t } = usePrefs();
   const manage = canManageTenant();
-  const [query, setQuery] = useState("boleto");
+  const [query, setQuery] = useState("");
   const [citations, setCitations] = useState<KnowledgeCitation[]>([]);
   const [contextPack, setContextPack] = useState<KnowledgeContextPack | null>(
     null,
@@ -101,9 +105,8 @@ export function KnowledgePanel() {
   );
 
   useEffect(() => {
-    void runAsk("boleto");
     void loadDocs();
-  }, [runAsk, loadDocs]);
+  }, [loadDocs]);
 
   async function onAsk(e: FormEvent) {
     e.preventDefault();
@@ -234,7 +237,7 @@ export function KnowledgePanel() {
   }
 
   return (
-    <section data-testid="knowledge-panel">
+    <section data-testid="knowledge-panel" className="nx-knowledge">
       <div className="nx-dash-head">
         <div>
           <p className="nx-dash-badge">{t.navKnowledge}</p>
@@ -256,204 +259,212 @@ export function KnowledgePanel() {
         </p>
       ) : null}
 
-      <form className="nx-filters" onSubmit={onAsk}>
-        <input
-          className="nx-input"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={t.knowledgeSearchPlaceholder}
-          maxLength={500}
-          data-testid="knowledge-search"
-          aria-label={t.knowledgeSearch}
-        />
-        <button
-          type="submit"
-          className="nx-btn nx-btn-primary"
-          disabled={pending}
-          data-testid="knowledge-search-submit"
-        >
-          {t.knowledgeSearch}
-        </button>
-        {mode || backend ? (
-          <span className="nx-panel-meta nx-lede--soft" data-testid="knowledge-mode">
-            {mode ? `${t.knowledgeMode}: ${mode}` : null}
-            {mode && backend ? " · " : null}
-            {backend ? `backend: ${backend}` : null}
-          </span>
-        ) : null}
-      </form>
-
-      <div className="nx-account-form nx-account-form--full" data-testid="knowledge-citations">
-        <h2 className="nx-account-form__title">{t.knowledgeCitationsTitle}</h2>
-        {citations.length === 0 && !pending ? (
-          <div className="nx-empty nx-empty--compact">
-            <p className="nx-empty__title">{t.knowledgeEmpty}</p>
-            <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
-          </div>
-        ) : citations.length === 0 ? null : (
-          <ol className="nx-list">
-            {citations.map((c, i) => (
-              <li key={c.chunk_id} className="nx-list__item">
-                <strong>
-                  [{i + 1}] {c.title}
-                </strong>
-                <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
-              </li>
-            ))}
-          </ol>
-        )}
-        {contextPack && !contextPack.empty ? (
-          <div className="nx-knowledge-context">
+      <div className="nx-knowledge-shell">
+        <section className="nx-knowledge-zone" data-testid="knowledge-retrieve">
+          <h2 className="nx-knowledge-zone__title">{t.knowledgeSearch}</h2>
+          <form className="nx-knowledge-search" onSubmit={onAsk}>
+            <input
+              className="nx-input"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t.knowledgeSearchPlaceholder}
+              maxLength={500}
+              data-testid="knowledge-search"
+              aria-label={t.knowledgeSearch}
+            />
             <button
-              type="button"
-              className="nx-btn"
-              data-testid="knowledge-context-toggle"
-              onClick={() => setShowPack((v) => !v)}
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending || !query.trim()}
+              data-testid="knowledge-search-submit"
             >
-              {showPack ? t.knowledgeHideContext : t.knowledgeShowContext}
+              {t.knowledgeSearch}
             </button>
-            {showPack ? (
-              <pre
-                className="nx-knowledge-context__pack"
-                data-testid="knowledge-context-pack"
-              >
-                {contextPack.text}
-              </pre>
+            {mode || backend ? (
+              <span className="nx-panel-meta nx-lede--soft" data-testid="knowledge-mode">
+                {mode ? `${t.knowledgeMode}: ${mode}` : null}
+                {mode && backend ? " · " : null}
+                {backend ? `backend: ${backend}` : null}
+              </span>
+            ) : null}
+          </form>
+
+          <div data-testid="knowledge-citations">
+            <h3 className="nx-knowledge-zone__subtitle">{t.knowledgeCitationsTitle}</h3>
+            {citations.length === 0 && !pending ? (
+              <div className="nx-empty nx-empty--compact">
+                <p className="nx-empty__title">{t.knowledgeEmpty}</p>
+                <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
+              </div>
+            ) : citations.length === 0 ? null : (
+              <ol className="nx-list">
+                {citations.map((c, i) => (
+                  <li key={c.chunk_id} className="nx-list__item">
+                    <strong>
+                      [{i + 1}] {c.title}
+                    </strong>
+                    <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
+                  </li>
+                ))}
+              </ol>
+            )}
+            {contextPack && !contextPack.empty ? (
+              <div className="nx-knowledge-context">
+                <button
+                  type="button"
+                  className="nx-btn"
+                  data-testid="knowledge-context-toggle"
+                  onClick={() => setShowPack((v) => !v)}
+                >
+                  {showPack ? t.knowledgeHideContext : t.knowledgeShowContext}
+                </button>
+                {showPack ? (
+                  <pre
+                    className="nx-knowledge-context__pack"
+                    data-testid="knowledge-context-pack"
+                  >
+                    {contextPack.text}
+                  </pre>
+                ) : null}
+              </div>
             ) : null}
           </div>
-        ) : null}
-      </div>
+        </section>
 
-      <div className="nx-account-form nx-account-form--full" data-testid="knowledge-docs-list">
-        <h2 className="nx-account-form__title">{t.knowledgeDocsTitle}</h2>
-        {docsError ? (
-          <p className="nx-error" role="alert">
-            {docsError}
-          </p>
-        ) : docs.length === 0 ? (
-          <div className="nx-empty nx-empty--compact">
-            <p className="nx-empty__title">{t.knowledgeDocsEmpty}</p>
-            <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
-          </div>
-        ) : (
-          <div className="nx-knowledge-grid" data-testid="knowledge-docs-grid">
-            {docs.map((d) => (
-              <article key={d.id} className="nx-knowledge-card">
-                <div className="nx-knowledge-card__icon" aria-hidden>
-                  {knowledgeDocGlyph(d.title)}
-                </div>
-                <div className="nx-knowledge-card__body">
-                  <strong className="nx-knowledge-card__title" title={d.title}>
-                    {d.title}
-                  </strong>
-                  <div className="nx-knowledge-card__badges">
-                    <span
-                      className="nx-status-pill"
-                      data-status={d.approved ? "open" : undefined}
-                    >
-                      {d.approved ? t.knowledgeDocsApproved : t.knowledgeDocsDraft}
-                    </span>
-                    {d.visible_to_users ? (
-                      <span className="nx-status-pill">{t.knowledgeVisibleToUsers}</span>
-                    ) : null}
+        <section className="nx-knowledge-zone" data-testid="knowledge-docs-list">
+          <h2 className="nx-knowledge-zone__title">{t.knowledgeDocsTitle}</h2>
+          {docsError ? (
+            <p className="nx-error" role="alert">
+              {docsError}
+            </p>
+          ) : docs.length === 0 ? (
+            <div className="nx-empty nx-empty--compact">
+              <p className="nx-empty__title">{t.knowledgeDocsEmpty}</p>
+              <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
+            </div>
+          ) : (
+            <ul className="nx-knowledge-docs" data-testid="knowledge-docs-grid">
+              {docs.map((d) => (
+                <li key={d.id} className="nx-knowledge-doc">
+                  <span className="nx-knowledge-doc__ext" aria-hidden>
+                    {knowledgeDocExt(d.title)}
+                  </span>
+                  <div className="nx-knowledge-doc__body">
+                    <strong className="nx-knowledge-doc__title" title={d.title}>
+                      {d.title}
+                    </strong>
+                    <div className="nx-knowledge-doc__meta">
+                      <span
+                        className="nx-status-pill"
+                        data-status={d.approved ? "open" : undefined}
+                      >
+                        {d.approved ? t.knowledgeDocsApproved : t.knowledgeDocsDraft}
+                      </span>
+                      {d.visible_to_users ? (
+                        <span className="nx-status-pill">{t.knowledgeVisibleToUsers}</span>
+                      ) : null}
+                      <span className="nx-lede nx-lede--soft">
+                        {t.knowledgeDocsVersion.replace("{n}", String(d.version))}
+                        {" · "}
+                        {new Date(d.created_at).toLocaleDateString()}
+                        {d.expires_at
+                          ? ` · exp ${new Date(d.expires_at).toLocaleDateString()}`
+                          : null}
+                      </span>
+                    </div>
                   </div>
-                  <p className="nx-lede nx-lede--soft">
-                    {t.knowledgeDocsVersion.replace("{n}", String(d.version))}
-                    {" · "}
-                    {new Date(d.created_at).toLocaleDateString()}
-                    {d.expires_at
-                      ? ` · exp ${new Date(d.expires_at).toLocaleDateString()}`
-                      : null}
-                  </p>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
-      {manage ? (
-        <form
-          className="nx-account-form nx-account-form--wide"
-          onSubmit={onPublish}
-          data-testid="knowledge-ingest-form"
-        >
-          <h2 className="nx-account-form__title">{t.knowledgeIngestTitle}</h2>
-          <p className="nx-field-hint">{t.knowledgePublishHint}</p>
-          <label className="nx-field">
-            <span>{t.knowledgeFileLabel}</span>
-            <input
-              type="file"
-              name="knowledge-file"
-              accept=".txt,.md,.csv,.tsv,.json,.log,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp,image/gif"
-              className="nx-input-plain"
-              data-testid="knowledge-file"
-              onChange={(e) => void onFileChange(e.target.files?.[0] ?? null)}
-            />
-            <span className="nx-lede nx-lede--soft">{t.knowledgeFileHint}</span>
-          </label>
-          {pendingFileKind === "image" ? (
+        {manage ? (
+          <form
+            className="nx-knowledge-publish"
+            onSubmit={onPublish}
+            data-testid="knowledge-ingest-form"
+          >
+            <h2 className="nx-knowledge-zone__title">{t.knowledgeIngestTitle}</h2>
+            <p className="nx-field-hint">{t.knowledgePublishHint}</p>
             <label className="nx-field">
-              <span>{t.knowledgeFileImageDesc}</span>
+              <span>{t.knowledgeFileLabel}</span>
+              <input
+                type="file"
+                name="knowledge-file"
+                accept=".txt,.md,.csv,.tsv,.json,.log,.pdf,.docx,.xlsx,.png,.jpg,.jpeg,.webp,.gif,text/plain,text/csv,text/markdown,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg,image/webp,image/gif"
+                className="nx-input-plain"
+                data-testid="knowledge-file"
+                onChange={(e) => void onFileChange(e.target.files?.[0] ?? null)}
+              />
+              <span className="nx-lede nx-lede--soft">{t.knowledgeFileHint}</span>
+            </label>
+            {pendingFileKind === "image" ? (
+              <label className="nx-field">
+                <span>{t.knowledgeFileImageDesc}</span>
+                <textarea
+                  className="nx-input-plain"
+                  rows={3}
+                  maxLength={KI_BODY_MAX}
+                  value={imageDesc}
+                  onChange={(e) => setImageDesc(e.target.value)}
+                  data-testid="knowledge-file-image-desc"
+                />
+                <span className="nx-lede nx-lede--soft">{t.knowledgeOcrHint}</span>
+              </label>
+            ) : null}
+            <label className="nx-field">
+              <span>
+                {t.knowledgeDocTitle} ({title.length}/{KI_TITLE_MAX})
+              </span>
+              <input
+                className="nx-input-plain"
+                required
+                maxLength={KI_TITLE_MAX}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                data-testid="knowledge-doc-title"
+              />
+            </label>
+            <label className="nx-field">
+              <span>
+                {t.knowledgeDocBody} ({body.length}/{KI_BODY_MAX})
+              </span>
               <textarea
                 className="nx-input-plain"
-                rows={3}
+                required
+                rows={5}
                 maxLength={KI_BODY_MAX}
-                value={imageDesc}
-                onChange={(e) => setImageDesc(e.target.value)}
-                data-testid="knowledge-file-image-desc"
+                value={body}
+                onChange={(e) => setBody(e.target.value)}
+                data-testid="knowledge-doc-body"
               />
-              <span className="nx-lede nx-lede--soft">{t.knowledgeOcrHint}</span>
             </label>
-          ) : null}
-          <label className="nx-field">
-            <span>
-              {t.knowledgeDocTitle} ({title.length}/{KI_TITLE_MAX})
-            </span>
-            <input
-              className="nx-input-plain"
-              required
-              maxLength={KI_TITLE_MAX}
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              data-testid="knowledge-doc-title"
-            />
-          </label>
-          <label className="nx-field">
-            <span>
-              {t.knowledgeDocBody} ({body.length}/{KI_BODY_MAX})
-            </span>
-            <textarea
-              className="nx-input-plain"
-              required
-              rows={5}
-              maxLength={KI_BODY_MAX}
-              value={body}
-              onChange={(e) => setBody(e.target.value)}
-              data-testid="knowledge-doc-body"
-            />
-          </label>
-          <label className="nx-field nx-field--check">
-            <input
-              type="checkbox"
-              checked={visibleToUsers}
-              onChange={(e) => setVisibleToUsers(e.target.checked)}
-              data-testid="knowledge-visible-to-users"
-            />
-            <span>{t.knowledgeVisibleToUsers}</span>
-          </label>
-          <button
-            type="submit"
-            className="nx-btn nx-btn-primary"
-            disabled={pending}
-            data-testid="knowledge-ingest-submit"
-          >
-            {t.knowledgeIngest}
-          </button>
-        </form>
-      ) : (
-        <p className="nx-lede nx-lede--soft">{t.knowledgeReadonly}</p>
-      )}
+            <label className="nx-field nx-field--check">
+              <input
+                type="checkbox"
+                checked={visibleToUsers}
+                onChange={(e) => setVisibleToUsers(e.target.checked)}
+                data-testid="knowledge-visible-to-users"
+              />
+              <span>{t.knowledgeVisibleToUsers}</span>
+            </label>
+            <p className="nx-lede nx-lede--soft">{t.knowledgeLimitsHint}</p>
+            <button
+              type="submit"
+              className="nx-btn nx-btn-primary"
+              disabled={pending}
+              data-testid="knowledge-ingest-submit"
+            >
+              {t.knowledgeIngest}
+            </button>
+          </form>
+        ) : (
+          <p className="nx-lede nx-lede--soft nx-knowledge-shell__readonly">
+            {t.knowledgeReadonly}
+          </p>
+        )}
+      </div>
     </section>
   );
 }

@@ -25,7 +25,7 @@ export function UserMenu({
   email: string;
   avatarUrl?: string | null;
   onAccount: () => void;
-  /** RN request: diagnostics lives in the account dropdown, not as its own nav tab. */
+  /** Also listed under Mais → Sistema when allowed; UserMenu keeps a shortcut. */
   onDiagnostics?: () => void;
   onLeave: () => void;
   leavePending?: boolean;

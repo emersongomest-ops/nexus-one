@@ -1306,6 +1306,30 @@ a {
   background: color-mix(in oklab, var(--nx-primary) 12%, transparent);
 }
 
+.nx-nav-menu__section + .nx-nav-menu__section {
+  margin-top: 0.45rem;
+  padding-top: 0.4rem;
+  border-top: 1px solid var(--nx-line);
+}
+
+.nx-nav-menu__label {
+  margin: 0 0 0.2rem;
+  padding: 0.15rem 0.45rem;
+  color: var(--nx-mute);
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.nx-rail__menu,
+.nx-topnav__menu {
+  min-width: 13.5rem;
+  max-height: min(70vh, 28rem);
+  overflow-y: auto;
+}
+
 /* —— Top nav (horizontal layout) —— */
 .nx-topnav {
   display: flex;
@@ -2963,12 +2987,115 @@ body.nx-dragging * {
   color: var(--nx-ink);
 }
 
-.nx-billing-plans {
+.nx-knowledge-shell {
+  display: grid;
+  gap: 1.15rem;
+  align-items: start;
+}
+
+@media (min-width: 960px) {
+  .nx-knowledge-shell {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .nx-knowledge-publish,
+  .nx-knowledge-shell__readonly {
+    grid-column: 1 / -1;
+  }
+}
+
+.nx-knowledge-zone,
+.nx-knowledge-publish {
+  padding: 1rem 1.05rem;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
+}
+
+.nx-knowledge-zone__title {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.nx-knowledge-zone__subtitle {
+  margin: 0.85rem 0 0.45rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: var(--nx-mute);
+}
+
+.nx-knowledge-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.nx-knowledge-search .nx-input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.nx-knowledge-docs {
   list-style: none;
-  margin: 0.55rem 0 0;
+  margin: 0.35rem 0 0;
   padding: 0;
 }
 
+.nx-knowledge-doc {
+  display: flex;
+  gap: 0.65rem;
+  align-items: flex-start;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-knowledge-doc:last-child {
+  border-bottom: 0;
+}
+
+.nx-knowledge-doc__ext {
+  flex: 0 0 auto;
+  min-width: 2.35rem;
+  padding: 0.2rem 0.35rem;
+  border: 1px solid var(--nx-outline);
+  border-radius: var(--radius-sm);
+  text-align: center;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--nx-mute);
+}
+
+.nx-knowledge-doc__body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.nx-knowledge-doc__title {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nx-knowledge-doc__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
+  align-items: center;
+  margin-top: 0.3rem;
+}
+
+.nx-knowledge-publish .nx-field {
+  margin-top: 0.65rem;
+}
+
+/* legacy card grid kept for older markup snapshots */
 .nx-knowledge-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
