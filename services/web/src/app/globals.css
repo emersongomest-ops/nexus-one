@@ -3132,9 +3132,13 @@ body.nx-dragging * {
   margin-top: 0.75rem;
   display: grid;
   gap: 0.75rem;
-  grid-template-columns: minmax(14rem, 0.95fr) minmax(0, 1.65fr);
+  grid-template-columns: 1fr;
   align-items: stretch;
   min-height: 28rem;
+}
+
+.nx-ticket-desk--list-only {
+  min-height: 0;
 }
 
 .nx-ticket-desk__list {
@@ -3142,7 +3146,12 @@ body.nx-dragging * {
   border-radius: 10px;
   background: color-mix(in oklab, var(--nx-paper) 50%, var(--nx-surface));
   overflow: auto;
-  max-height: min(70vh, 36rem);
+  max-height: min(75vh, 42rem);
+}
+
+.nx-ticket-desk__hint {
+  margin: 0;
+  padding: 0.65rem 0.85rem 0.15rem;
 }
 
 .nx-ticket-inbox {
@@ -3298,6 +3307,13 @@ body.nx-dragging * {
   grid-template-columns: minmax(0, 1.4fr) minmax(11rem, 0.7fr);
   min-height: 28rem;
   max-height: min(70vh, 36rem);
+}
+
+.nx-ticket-workspace--drawer {
+  min-height: 0;
+  max-height: none;
+  height: 100%;
+  flex: 1;
 }
 
 .nx-ticket-workspace__main {
@@ -3533,7 +3549,8 @@ body.nx-dragging * {
     position: static;
   }
 
-  .nx-ticket-workspace {
+  .nx-ticket-workspace,
+  .nx-ticket-workspace--drawer {
     grid-template-columns: 1fr;
     max-height: none;
   }
@@ -3655,6 +3672,87 @@ body.nx-dragging * {
 
 .nx-modal__panel--lg {
   width: min(100%, 42rem);
+}
+
+.nx-modal__panel--xl {
+  width: min(100%, 48rem);
+}
+
+@keyframes nx-drawer-in {
+  from {
+    transform: translateX(100%);
+    opacity: 0.72;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.nx-modal--drawer {
+  display: flex;
+  align-items: stretch;
+  justify-content: flex-end;
+  place-items: unset;
+  padding: 0;
+}
+
+.nx-modal__panel--drawer {
+  width: min(100%, 48rem);
+  max-width: 100%;
+  height: 100%;
+  max-height: 100dvh;
+  border-radius: 0;
+  border-left: 1px solid var(--nx-line-strong);
+  box-shadow:
+    -12px 0 40px color-mix(in oklab, var(--nx-ink) 18%, transparent),
+    0 1px 0 color-mix(in oklab, var(--nx-ink) 6%, transparent);
+  animation: nx-drawer-in calc(var(--motion) + 80ms) var(--ease);
+}
+
+.nx-modal__panel--drawer.nx-modal__panel--xl {
+  width: min(100%, 52rem);
+}
+
+.nx-modal__panel--drawer .nx-modal__body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+}
+
+.nx-modal__panel--drawer .nx-ticket-workspace--drawer {
+  overflow: auto;
+}
+
+.nx-modal__panel--drawer .nx-ticket-detail__head {
+  background: transparent;
+  border-bottom: 0;
+  padding: 0.85rem 1.1rem 0.35rem;
+}
+
+.nx-modal__panel--drawer .nx-ticket-conversation,
+.nx-modal__panel--drawer .nx-ticket-props {
+  padding-inline: 1.1rem;
+}
+
+.nx-modal__panel--drawer .nx-ticket-props {
+  padding-bottom: 1.1rem;
+}
+
+@media (max-width: 640px) {
+  .nx-modal__panel--drawer,
+  .nx-modal__panel--drawer.nx-modal__panel--xl {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nx-modal__panel--drawer {
+    animation: none;
+  }
 }
 
 .nx-modal__panel--workspace .nx-modal__head {

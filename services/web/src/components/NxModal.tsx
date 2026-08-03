@@ -8,7 +8,9 @@ type NxModalProps = {
   description?: string;
   onClose: () => void;
   children: ReactNode;
-  size?: "sm" | "md" | "lg";
+  size?: "sm" | "md" | "lg" | "xl";
+  /** Centered dialog (default) or right-edge drawer. */
+  variant?: "modal" | "drawer";
   testId?: string;
 };
 
@@ -19,6 +21,7 @@ export function NxModal({
   onClose,
   children,
   size = "md",
+  variant = "modal",
   testId,
 }: NxModalProps) {
   const titleId = useId();
@@ -42,17 +45,33 @@ export function NxModal({
 
   if (!open) return null;
 
+  const isDrawer = variant === "drawer";
+
   return (
     <div
-      className="nx-modal nx-modal--workspace"
+      className={[
+        "nx-modal",
+        "nx-modal--workspace",
+        isDrawer ? "nx-modal--drawer" : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
       role="presentation"
       data-testid={testId}
+      data-variant={variant}
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
     >
       <div
-        className={`nx-modal__panel nx-modal__panel--${size} nx-modal__panel--workspace`}
+        className={[
+          "nx-modal__panel",
+          `nx-modal__panel--${size}`,
+          "nx-modal__panel--workspace",
+          isDrawer ? "nx-modal__panel--drawer" : "",
+        ]
+          .filter(Boolean)
+          .join(" ")}
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

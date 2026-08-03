@@ -320,6 +320,15 @@ export function TicketsPanel() {
     [t],
   );
 
+  function closeDetail() {
+    setSelectedId(null);
+    setDetail(null);
+    setMessages([]);
+    setReply("");
+    setCitations([]);
+    setDetailLoading(false);
+  }
+
   function resetCompose() {
     setSubject("");
     setDescription("");
@@ -819,8 +828,13 @@ export function TicketsPanel() {
         </form>
       </NxModal>
 
-      <div className="nx-ticket-desk">
+      <div className="nx-ticket-desk nx-ticket-desk--list-only">
         <div className="nx-ticket-desk__list">
+          {!selectedId && !loading && filtered.length > 0 ? (
+            <p className="nx-lede nx-ticket-desk__hint" data-testid="tickets-detail-hint">
+              {t.ticketsDetailHint}
+            </p>
+          ) : null}
           {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
           {!loading && filtered.length === 0 ? (
             <p className="nx-lede" data-testid="tickets-empty">
@@ -946,269 +960,280 @@ export function TicketsPanel() {
             </div>
           ) : null}
         </div>
+      </div>
 
-        <div className="nx-ticket-desk__detail" data-testid="ticket-detail">
-          {!selectedId ? (
-            <p className="nx-lede nx-ticket-desk__empty">{t.ticketsDetailHint}</p>
-          ) : null}
-          {detailLoading ? <p className="nx-loading">{t.loadingContext}</p> : null}
-          {detail && !detailLoading ? (
-            <div className="nx-ticket-workspace">
-              <div className="nx-ticket-workspace__main">
-                <header className="nx-ticket-detail__head">
-                  <p className="nx-dash-badge">{ticketNumber(detail)}</p>
-                  <h2>{detail.subject}</h2>
-                  <p
-                    className="nx-lede nx-lede--soft"
-                    data-testid="ticket-opened-by"
-                  >
-                    {(() => {
-                      const opener = resolvePerson(detail.created_by);
-                      const openerLabel =
-                        opener?.name || opener?.email || (detail.created_by != null ? `#${detail.created_by}` : "—");
-                      const when = detail.created_at
-                        ? new Date(detail.created_at).toLocaleString()
-                        : "—";
-                      return t.ticketsOpenedBy
-                        .replace("{who}", openerLabel)
-                        .replace("{when}", when);
-                    })()}
-                  </p>
-                </header>
+      <NxModal
+        open={selectedId != null}
+        title={
+          detail
+            ? ticketNumber(detail)
+            : detailLoading
+              ? t.loadingContext
+              : t.navTickets
+        }
+        description={detail?.subject ?? undefined}
+        onClose={closeDetail}
+        size="xl"
+        variant="drawer"
+        testId="ticket-detail"
+      >
+        {detailLoading ? <p className="nx-loading">{t.loadingContext}</p> : null}
+        {detail && !detailLoading ? (
+          <div className="nx-ticket-workspace nx-ticket-workspace--drawer">
+            <div className="nx-ticket-workspace__main">
+              <header className="nx-ticket-detail__head">
+                <p
+                  className="nx-lede nx-lede--soft"
+                  data-testid="ticket-opened-by"
+                >
+                  {(() => {
+                    const opener = resolvePerson(detail.created_by);
+                    const openerLabel =
+                      opener?.name ||
+                      opener?.email ||
+                      (detail.created_by != null ? `#${detail.created_by}` : "—");
+                    const when = detail.created_at
+                      ? new Date(detail.created_at).toLocaleString()
+                      : "—";
+                    return t.ticketsOpenedBy
+                      .replace("{who}", openerLabel)
+                      .replace("{when}", when);
+                  })()}
+                </p>
+              </header>
 
-                <section className="nx-ticket-conversation">
-                  <h3>{t.ticketsConversation}</h3>
-                  <div
-                    className="nx-ticket-conversation__scroll"
-                    data-testid="ticket-thread"
-                  >
-                    <article className="nx-ticket-msg nx-ticket-msg--request">
-                      <header>
-                        <strong>{t.ticketsDescription}</strong>
-                      </header>
-                      <p data-testid="ticket-detail-description">
-                        {detail.description?.trim()
-                          ? detail.description
-                          : t.ticketsNoDescription}
-                      </p>
-                    </article>
-                    {messages.length === 0 ? (
-                      <p className="nx-lede">{t.ticketsThreadEmpty}</p>
-                    ) : (
-                      messages.map((msg) => (
-                        <article
-                          key={msg.id}
-                          className="nx-ticket-msg"
-                          data-testid={`ticket-msg-${msg.id}`}
-                        >
-                          <header>
-                            <strong>#{msg.author_id}</strong>
-                            <time dateTime={msg.created_at}>
-                              {new Date(msg.created_at).toLocaleString()}
-                            </time>
-                          </header>
-                          <p>{msg.body}</p>
-                        </article>
-                      ))
-                    )}
-                  </div>
+              <section className="nx-ticket-conversation">
+                <h3>{t.ticketsConversation}</h3>
+                <div
+                  className="nx-ticket-conversation__scroll"
+                  data-testid="ticket-thread"
+                >
+                  <article className="nx-ticket-msg nx-ticket-msg--request">
+                    <header>
+                      <strong>{t.ticketsDescription}</strong>
+                    </header>
+                    <p data-testid="ticket-detail-description">
+                      {detail.description?.trim()
+                        ? detail.description
+                        : t.ticketsNoDescription}
+                    </p>
+                  </article>
+                  {messages.length === 0 ? (
+                    <p className="nx-lede">{t.ticketsThreadEmpty}</p>
+                  ) : (
+                    messages.map((msg) => (
+                      <article
+                        key={msg.id}
+                        className="nx-ticket-msg"
+                        data-testid={`ticket-msg-${msg.id}`}
+                      >
+                        <header>
+                          <strong>#{msg.author_id}</strong>
+                          <time dateTime={msg.created_at}>
+                            {new Date(msg.created_at).toLocaleString()}
+                          </time>
+                        </header>
+                        <p>{msg.body}</p>
+                      </article>
+                    ))
+                  )}
+                </div>
 
-                  <form className="nx-ticket-reply" onSubmit={onReply}>
-                    <label>
-                      <span>{t.ticketsReply}</span>
-                      <textarea
-                        className="nx-input-plain nx-textarea"
-                        rows={3}
-                        required
-                        maxLength={4000}
-                        value={reply}
-                        onChange={(e) => setReply(e.target.value)}
-                        placeholder={t.ticketsReplyPlaceholder}
-                        data-testid="ticket-reply"
-                      />
-                    </label>
-                    <div className="nx-modal__footer">
+                <form className="nx-ticket-reply" onSubmit={onReply}>
+                  <label>
+                    <span>{t.ticketsReply}</span>
+                    <textarea
+                      className="nx-input-plain nx-textarea"
+                      rows={3}
+                      required
+                      maxLength={4000}
+                      value={reply}
+                      onChange={(e) => setReply(e.target.value)}
+                      placeholder={t.ticketsReplyPlaceholder}
+                      data-testid="ticket-reply"
+                    />
+                  </label>
+                  <div className="nx-modal__footer">
+                    <button
+                      type="button"
+                      className="nx-btn nx-btn-ghost"
+                      disabled={kbPending}
+                      data-testid="ticket-kb-search"
+                      onClick={() => void onKbSearch()}
+                    >
+                      {kbPending ? t.ticketsKbSearching : t.ticketsKbSearch}
+                    </button>
+                    {showAi ? (
                       <button
                         type="button"
                         className="nx-btn nx-btn-ghost"
-                        disabled={kbPending}
-                        data-testid="ticket-kb-search"
-                        onClick={() => void onKbSearch()}
+                        disabled={aiPending}
+                        data-testid="ticket-ai-suggest"
+                        onClick={() => void onAiSuggest()}
                       >
-                        {kbPending ? t.ticketsKbSearching : t.ticketsKbSearch}
+                        {aiPending
+                          ? t.ticketsAiSuggesting
+                          : t.ticketsAiSuggest}
                       </button>
-                      {showAi ? (
-                        <button
-                          type="button"
-                          className="nx-btn nx-btn-ghost"
-                          disabled={aiPending}
-                          data-testid="ticket-ai-suggest"
-                          onClick={() => void onAiSuggest()}
-                        >
-                          {aiPending
-                            ? t.ticketsAiSuggesting
-                            : t.ticketsAiSuggest}
-                        </button>
-                      ) : null}
-                      <button
-                        type="submit"
-                        className="nx-btn nx-btn-primary"
-                        disabled={replyPending}
-                        data-testid="ticket-reply-send"
-                      >
-                        {replyPending ? t.ticketsReplying : t.ticketsReplySend}
-                      </button>
-                    </div>
-                    {citations.length > 0 ? (
-                      <div data-testid="ticket-citations">
-                        <p className="nx-lede nx-lede--soft">{t.ticketsCitations}</p>
-                        <ul className="nx-list">
-                          {citations.map((c, i) => (
-                            <li key={`${c.source ?? i}-${i}`} className="nx-list__item">
-                              <strong>{c.title ?? c.source ?? t.ticketsCitationSource}</strong>
-                              {c.excerpt ? (
-                                <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
                     ) : null}
-                    {showAi ? (
-                      <p className="nx-lede nx-lede--soft">
-                        {t.ticketsAiStubNote}
-                      </p>
-                    ) : null}
-                  </form>
-                </section>
-              </div>
-
-              <aside className="nx-ticket-props" data-testid="ticket-props">
-                <h3>{t.ticketsProperties}</h3>
-                <label className="nx-ticket-status-field">
-                  <span>{t.ticketsColStatus}</span>
-                  <select
-                    className="nx-select"
-                    value={detail.status}
-                    disabled={statusPending}
-                    data-testid="ticket-status-select"
-                    onChange={(e) =>
-                      void onStatusChange(
-                        e.target.value as (typeof STATUSES)[number],
-                      )
-                    }
-                  >
-                    {STATUSES.map((value) => (
-                      <option key={value} value={value}>
-                        {statusLabel(value)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nx-ticket-status-field">
-                  <span>{t.ticketsPriority}</span>
-                  <select
-                    className="nx-select"
-                    value={detail.priority ?? "normal"}
-                    disabled={statusPending}
-                    data-testid="ticket-priority-select"
-                    onChange={(e) =>
-                      void onPriorityChange(
-                        e.target.value as (typeof PRIORITIES)[number],
-                      )
-                    }
-                  >
-                    {PRIORITIES.map((value) => (
-                      <option key={value} value={value}>
-                        {
-                          {
-                            low: t.priorityLow,
-                            normal: t.priorityNormal,
-                            high: t.priorityHigh,
-                            urgent: t.priorityUrgent,
-                          }[value]
-                        }
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="nx-ticket-status-field">
-                  <span>{t.ticketsAssignee}</span>
-                  <input
-                    className="nx-input"
-                    type="number"
-                    min={1}
-                    placeholder={t.ticketsAssigneePlaceholder}
-                    defaultValue={detail.assignee_user_id ?? ""}
-                    key={`assignee-${detail.id}-${detail.assignee_user_id ?? "none"}`}
-                    disabled={statusPending}
-                    data-testid="ticket-assignee-input"
-                    onBlur={(e) => void onAssigneeChange(e.target.value)}
-                  />
-                </label>
-                <label className="nx-ticket-status-field">
-                  <span>{t.ticketsTeam}</span>
-                  <input
-                    className="nx-input"
-                    maxLength={64}
-                    placeholder={t.ticketsTeamPlaceholder}
-                    defaultValue={detail.team ?? ""}
-                    key={`team-${detail.id}-${detail.team ?? "none"}`}
-                    disabled={statusPending}
-                    data-testid="ticket-team-input"
-                    onBlur={(e) => void onTeamAreaChange("team", e.target.value)}
-                  />
-                </label>
-                <label className="nx-ticket-status-field">
-                  <span>{t.ticketsArea}</span>
-                  <input
-                    className="nx-input"
-                    maxLength={64}
-                    placeholder={t.ticketsAreaPlaceholder}
-                    defaultValue={detail.area ?? ""}
-                    key={`area-${detail.id}-${detail.area ?? "none"}`}
-                    disabled={statusPending}
-                    data-testid="ticket-area-input"
-                    onBlur={(e) => void onTeamAreaChange("area", e.target.value)}
-                  />
-                </label>
-                <div className="nx-ticket-props__row">
-                  <span>{t.ticketsTheme}</span>
-                  <strong>{themeLabel(String(detail.theme ?? "general"))}</strong>
-                </div>
-                {detail.sla_due_at ? (
-                  <div className="nx-ticket-props__row">
-                    <span>{t.ticketsColSla}</span>
-                    <strong>
-                      {new Date(detail.sla_due_at).toLocaleString()}
-                    </strong>
+                    <button
+                      type="submit"
+                      className="nx-btn nx-btn-primary"
+                      disabled={replyPending}
+                      data-testid="ticket-reply-send"
+                    >
+                      {replyPending ? t.ticketsReplying : t.ticketsReplySend}
+                    </button>
                   </div>
-                ) : null}
-                {detail.status === "open" ? (
-                  <button
-                    type="button"
-                    className="nx-btn nx-btn-ghost"
-                    disabled={slaPending === detail.id}
-                    data-testid={`ticket-sla-${detail.id}`}
-                    onClick={() => void onSlaBreach(detail.id)}
-                  >
-                    {t.ticketsSlaBreach}
-                  </button>
-                ) : null}
-                <div
-                  className="nx-ticket-props__row"
-                  data-testid="ticket-presence"
-                  data-count={presenceCount ?? ""}
-                >
-                  <span>{t.ticketsPresence}</span>
-                  <strong>{presenceLabel || t.ticketsPresenceOffline}</strong>
-                </div>
-                <p className="nx-lede nx-lede--soft">{t.ticketsRealtimeNote}</p>
-              </aside>
+                  {citations.length > 0 ? (
+                    <div data-testid="ticket-citations">
+                      <p className="nx-lede nx-lede--soft">{t.ticketsCitations}</p>
+                      <ul className="nx-list">
+                        {citations.map((c, i) => (
+                          <li key={`${c.source ?? i}-${i}`} className="nx-list__item">
+                            <strong>{c.title ?? c.source ?? t.ticketsCitationSource}</strong>
+                            {c.excerpt ? (
+                              <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
+                            ) : null}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ) : null}
+                  {showAi ? (
+                    <p className="nx-lede nx-lede--soft">
+                      {t.ticketsAiStubNote}
+                    </p>
+                  ) : null}
+                </form>
+              </section>
             </div>
-          ) : null}
-        </div>
-      </div>
+
+            <aside className="nx-ticket-props" data-testid="ticket-props">
+              <h3>{t.ticketsProperties}</h3>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsColStatus}</span>
+                <select
+                  className="nx-select"
+                  value={detail.status}
+                  disabled={statusPending}
+                  data-testid="ticket-status-select"
+                  onChange={(e) =>
+                    void onStatusChange(
+                      e.target.value as (typeof STATUSES)[number],
+                    )
+                  }
+                >
+                  {STATUSES.map((value) => (
+                    <option key={value} value={value}>
+                      {statusLabel(value)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsPriority}</span>
+                <select
+                  className="nx-select"
+                  value={detail.priority ?? "normal"}
+                  disabled={statusPending}
+                  data-testid="ticket-priority-select"
+                  onChange={(e) =>
+                    void onPriorityChange(
+                      e.target.value as (typeof PRIORITIES)[number],
+                    )
+                  }
+                >
+                  {PRIORITIES.map((value) => (
+                    <option key={value} value={value}>
+                      {
+                        {
+                          low: t.priorityLow,
+                          normal: t.priorityNormal,
+                          high: t.priorityHigh,
+                          urgent: t.priorityUrgent,
+                        }[value]
+                      }
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsAssignee}</span>
+                <input
+                  className="nx-input"
+                  type="number"
+                  min={1}
+                  placeholder={t.ticketsAssigneePlaceholder}
+                  defaultValue={detail.assignee_user_id ?? ""}
+                  key={`assignee-${detail.id}-${detail.assignee_user_id ?? "none"}`}
+                  disabled={statusPending}
+                  data-testid="ticket-assignee-input"
+                  onBlur={(e) => void onAssigneeChange(e.target.value)}
+                />
+              </label>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsTeam}</span>
+                <input
+                  className="nx-input"
+                  maxLength={64}
+                  placeholder={t.ticketsTeamPlaceholder}
+                  defaultValue={detail.team ?? ""}
+                  key={`team-${detail.id}-${detail.team ?? "none"}`}
+                  disabled={statusPending}
+                  data-testid="ticket-team-input"
+                  onBlur={(e) => void onTeamAreaChange("team", e.target.value)}
+                />
+              </label>
+              <label className="nx-ticket-status-field">
+                <span>{t.ticketsArea}</span>
+                <input
+                  className="nx-input"
+                  maxLength={64}
+                  placeholder={t.ticketsAreaPlaceholder}
+                  defaultValue={detail.area ?? ""}
+                  key={`area-${detail.id}-${detail.area ?? "none"}`}
+                  disabled={statusPending}
+                  data-testid="ticket-area-input"
+                  onBlur={(e) => void onTeamAreaChange("area", e.target.value)}
+                />
+              </label>
+              <div className="nx-ticket-props__row">
+                <span>{t.ticketsTheme}</span>
+                <strong>{themeLabel(String(detail.theme ?? "general"))}</strong>
+              </div>
+              {detail.sla_due_at ? (
+                <div className="nx-ticket-props__row">
+                  <span>{t.ticketsColSla}</span>
+                  <strong>
+                    {new Date(detail.sla_due_at).toLocaleString()}
+                  </strong>
+                </div>
+              ) : null}
+              {detail.status === "open" ? (
+                <button
+                  type="button"
+                  className="nx-btn nx-btn-ghost"
+                  disabled={slaPending === detail.id}
+                  data-testid={`ticket-sla-${detail.id}`}
+                  onClick={() => void onSlaBreach(detail.id)}
+                >
+                  {t.ticketsSlaBreach}
+                </button>
+              ) : null}
+              <div
+                className="nx-ticket-props__row"
+                data-testid="ticket-presence"
+                data-count={presenceCount ?? ""}
+              >
+                <span>{t.ticketsPresence}</span>
+                <strong>{presenceLabel || t.ticketsPresenceOffline}</strong>
+              </div>
+              <p className="nx-lede nx-lede--soft">{t.ticketsRealtimeNote}</p>
+            </aside>
+          </div>
+        ) : null}
+      </NxModal>
     </section>
   );
 }
