@@ -24,4 +24,6 @@ enum ErrorCode: string
     case MembershipNotFound = 'MEMBERSHIP_NOT_FOUND';
     case RoleCapExceeded = 'ROLE_CAP_EXCEEDED';
     case SeatLimitExceeded = 'SEAT_LIMIT_EXCEEDED';
+    case TeamNotFound = 'TEAM_NOT_FOUND';
+    case ApproverGroupNotFound = 'APPROVER_GROUP_NOT_FOUND';
 }

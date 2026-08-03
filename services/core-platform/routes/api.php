@@ -132,5 +132,17 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ->middleware('throttle:30,1');
         Route::patch('/v1/memberships/{membership}', [TenantMembershipController::class, 'update']);
         Route::delete('/v1/memberships/{membership}', [TenantMembershipController::class, 'destroy']);
+
+        Route::get('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'index']);
+        Route::post('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/teams/{team}', [\App\Http\Controllers\Api\V1\TeamController::class, 'update']);
+        Route::delete('/v1/teams/{team}', [\App\Http\Controllers\Api\V1\TeamController::class, 'destroy']);
+
+        Route::get('/v1/approver-groups', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'index']);
+        Route::post('/v1/approver-groups', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/approver-groups/{group}', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'update']);
+        Route::delete('/v1/approver-groups/{group}', [\App\Http\Controllers\Api\V1\ApproverGroupController::class, 'destroy']);
     });
 });
