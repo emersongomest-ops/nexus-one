@@ -16,6 +16,18 @@ export type Messages = {
   forgotPassword: string;
   networkAuthFail: string;
   rateLimited: string;
+  notFoundKicker: string;
+  notFoundTitle: string;
+  notFoundLede: string;
+  notFoundHome: string;
+  notFoundWorkspace: string;
+  pageErrorKicker: string;
+  pageErrorBadge: string;
+  pageErrorTitle: string;
+  pageErrorLede: string;
+  pageErrorDigest: string;
+  pageErrorRetry: string;
+  chartSeriesSummary: string;
   brandCopy: string;
   brandFoot: string;
   forgotTitle: string;
@@ -771,6 +783,18 @@ const ptBR: Messages = {
   forgotPassword: "Esqueci a senha",
   networkAuthFail: "Falha de rede ao autenticar.",
   rateLimited: "Muitas tentativas. Aguarde um minuto e tente de novo.",
+  notFoundKicker: "Página não encontrada",
+  notFoundTitle: "Este caminho não existe",
+  notFoundLede: "O endereço pode ter mudado ou o link está incorreto.",
+  notFoundHome: "Ir para login",
+  notFoundWorkspace: "Abrir workspace",
+  pageErrorKicker: "Algo deu errado",
+  pageErrorBadge: "Erro",
+  pageErrorTitle: "Não foi possível renderizar esta tela",
+  pageErrorLede: "Tente de novo. Se o problema continuar, volte ao login.",
+  pageErrorDigest: "Ref: {digest}",
+  pageErrorRetry: "Tentar novamente",
+  chartSeriesSummary: "Série: {points}. Último: {last}.",
   brandCopy:
     "Customer success, CRM e rooms ao vivo — com autorização no Core e zero regra de negócio no browser.",
   brandFoot: "Core Platform · membership-aware · rooms",
@@ -1582,6 +1606,18 @@ const en: Messages = {
   forgotPassword: "Forgot password",
   networkAuthFail: "Network error while signing in.",
   rateLimited: "Too many attempts. Wait a minute and try again.",
+  notFoundKicker: "Page not found",
+  notFoundTitle: "This path does not exist",
+  notFoundLede: "The address may have changed or the link is wrong.",
+  notFoundHome: "Go to login",
+  notFoundWorkspace: "Open workspace",
+  pageErrorKicker: "Something went wrong",
+  pageErrorBadge: "Error",
+  pageErrorTitle: "This screen could not be rendered",
+  pageErrorLede: "Try again. If it keeps happening, return to login.",
+  pageErrorDigest: "Ref: {digest}",
+  pageErrorRetry: "Try again",
+  chartSeriesSummary: "Series: {points}. Last: {last}.",
   brandCopy:
     "Customer success, CRM and live rooms — authorization in Core, zero business rules in the browser.",
   brandFoot: "Core Platform · membership-aware · rooms",
@@ -2389,6 +2425,18 @@ const es: Messages = {
   forgotPassword: "Olvidé la contraseña",
   networkAuthFail: "Fallo de red al autenticar.",
   rateLimited: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
+  notFoundKicker: "Página no encontrada",
+  notFoundTitle: "Esta ruta no existe",
+  notFoundLede: "La dirección puede haber cambiado o el enlace es incorrecto.",
+  notFoundHome: "Ir al login",
+  notFoundWorkspace: "Abrir workspace",
+  pageErrorKicker: "Algo salió mal",
+  pageErrorBadge: "Error",
+  pageErrorTitle: "No se pudo renderizar esta pantalla",
+  pageErrorLede: "Inténtelo de nuevo. Si continúa, vuelva al login.",
+  pageErrorDigest: "Ref: {digest}",
+  pageErrorRetry: "Reintentar",
+  chartSeriesSummary: "Serie: {points}. Último: {last}.",
   brandCopy:
     "Customer success, CRM y rooms en vivo — autorización en Core y cero reglas de negocio en el browser.",
   brandFoot: "Core Platform · membership-aware · rooms",

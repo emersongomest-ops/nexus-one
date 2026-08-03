@@ -14,14 +14,30 @@ import {
   type Segment,
 } from "@/lib/demo-dashboard";
 
+function chartPointsSummary(
+  labels: string[],
+  values: number[],
+  format?: (n: number) => string,
+): string {
+  return labels
+    .map((label, i) => {
+      const raw = values[i] ?? 0;
+      const shown = format ? format(raw) : String(raw);
+      return `${label} ${shown}`;
+    })
+    .join("; ");
+}
+
 function BarChart({
   labels,
   values,
   format,
+  summaryTemplate,
 }: {
   labels: string[];
   values: number[];
   format: (n: number) => string;
+  summaryTemplate: string;
 }) {
   const max = Math.max(...values, 1);
   const w = 560;
@@ -29,78 +45,145 @@ function BarChart({
   const pad = 28;
   const gap = 8;
   const barW = (w - pad * 2 - gap * (values.length - 1)) / values.length;
+  const last = format(values[values.length - 1] ?? 0);
+  const points = chartPointsSummary(labels, values, format);
+  const summary = summaryTemplate
+    .replace("{points}", points)
+    .replace("{last}", last);
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="nx-chart" role="img">
-      <title>{format(values[values.length - 1] ?? 0)}</title>
-      {values.map((v, i) => {
-        const bh = ((h - pad * 1.6) * v) / max;
-        const x = pad + i * (barW + gap);
-        const y = h - pad - bh;
-        return (
-          <g key={labels[i]}>
-            <rect
-              x={x}
-              y={y}
-              width={barW}
-              height={bh}
-              fill={i === values.length - 1 ? "var(--nx-signal)" : "var(--nx-chart-bar)"}
-              opacity={i === values.length - 1 ? 1 : 0.72}
-            />
-            <text
-              x={x + barW / 2}
-              y={h - 8}
-              textAnchor="middle"
-              className="nx-chart-label"
-            >
-              {labels[i]}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="nx-chart"
+        role="img"
+        aria-label={summary}
+      >
+        <title>{summary}</title>
+        <desc>{summary}</desc>
+        {values.map((v, i) => {
+          const bh = ((h - pad * 1.6) * v) / max;
+          const x = pad + i * (barW + gap);
+          const y = h - pad - bh;
+          return (
+            <g key={labels[i]}>
+              <rect
+                x={x}
+                y={y}
+                width={barW}
+                height={bh}
+                fill={i === values.length - 1 ? "var(--nx-signal)" : "var(--nx-chart-bar)"}
+                opacity={i === values.length - 1 ? 1 : 0.72}
+              />
+              <text
+                x={x + barW / 2}
+                y={h - 8}
+                textAnchor="middle"
+                className="nx-chart-label"
+              >
+                {labels[i]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <table className="nx-sr-only">
+        <caption>{summary}</caption>
+        <thead>
+          <tr>
+            <th scope="col">label</th>
+            <th scope="col">value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {labels.map((label, i) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{format(values[i] ?? 0)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
-function LineChart({ labels, values }: { labels: string[]; values: number[] }) {
+function LineChart({
+  labels,
+  values,
+  summaryTemplate,
+}: {
+  labels: string[];
+  values: number[];
+  summaryTemplate: string;
+}) {
   const max = Math.max(...values, 1);
   const w = 560;
   const h = 180;
   const pad = 28;
-  const points = values.map((v, i) => {
-    const x =
-      pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
+  const last = String(values[values.length - 1] ?? 0);
+  const points = chartPointsSummary(labels, values);
+  const summary = summaryTemplate
+    .replace("{points}", points)
+    .replace("{last}", last);
+  const polyline = values.map((v, i) => {
+    const x = pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
     const y = h - pad - ((h - pad * 1.6) * v) / max;
     return `${x},${y}`;
   });
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} className="nx-chart" role="img">
-      <polyline
-        fill="none"
-        stroke="var(--nx-signal)"
-        strokeWidth="2.5"
-        points={points.join(" ")}
-      />
-      {values.map((v, i) => {
-        const x =
-          pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
-        const y = h - pad - ((h - pad * 1.6) * v) / max;
-        return (
-          <g key={labels[i]}>
-            <circle cx={x} cy={y} r="3.2" fill="var(--nx-signal)" />
-            <text
-              x={x}
-              y={h - 8}
-              textAnchor="middle"
-              className="nx-chart-label"
-            >
-              {labels[i]}
-            </text>
-          </g>
-        );
-      })}
-    </svg>
+    <>
+      <svg
+        viewBox={`0 0 ${w} ${h}`}
+        className="nx-chart"
+        role="img"
+        aria-label={summary}
+      >
+        <title>{summary}</title>
+        <desc>{summary}</desc>
+        <polyline
+          fill="none"
+          stroke="var(--nx-signal)"
+          strokeWidth="2.5"
+          points={polyline.join(" ")}
+        />
+        {values.map((v, i) => {
+          const x = pad + (i * (w - pad * 2)) / Math.max(values.length - 1, 1);
+          const y = h - pad - ((h - pad * 1.6) * v) / max;
+          return (
+            <g key={labels[i]}>
+              <circle cx={x} cy={y} r="3.2" fill="var(--nx-signal)" />
+              <text
+                x={x}
+                y={h - 8}
+                textAnchor="middle"
+                className="nx-chart-label"
+              >
+                {labels[i]}
+              </text>
+            </g>
+          );
+        })}
+      </svg>
+      <table className="nx-sr-only">
+        <caption>{summary}</caption>
+        <thead>
+          <tr>
+            <th scope="col">label</th>
+            <th scope="col">value</th>
+          </tr>
+        </thead>
+        <tbody>
+          {labels.map((label, i) => (
+            <tr key={label}>
+              <th scope="row">{label}</th>
+              <td>{values[i] ?? 0}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
 
@@ -284,6 +367,7 @@ export function DashboardPanel() {
                 labels={snap.weeks.map((w) => w.label)}
                 values={snap.weeks.map((w) => w.revenueMinor)}
                 format={money}
+                summaryTemplate={t.chartSeriesSummary}
               />
             </figure>
             <figure>
@@ -291,6 +375,7 @@ export function DashboardPanel() {
               <LineChart
                 labels={snap.weeks.map((w) => w.label)}
                 values={snap.weeks.map((w) => w.touches)}
+                summaryTemplate={t.chartSeriesSummary}
               />
             </figure>
           </div>

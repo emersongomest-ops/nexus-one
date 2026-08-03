@@ -62,3 +62,18 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | DOM-AIG / ADR-NX-005 | — | ai-sse-stream | (este commit) | SSE completions/stream; rooms Reverb residual |
 | RN-TI-005 / D-ROAD-C | ADR-NX-043 | gmud-entity-kanban-numbers | (pendente OK commit) | TK/KB/GM; boards; GMUD entity; Core Teams/Groups; web BFF+panels; BDD+e2e |
 
+## Fonte de verdade UX/e2e (Auditoria Rodada 2 — UX-07)
+
+Para features cobertas por Playwright sem cenário histórico neste arquivo:
+`docs/bdd/*.feature` + `services/web/e2e/*.spec.ts` são a trilha normativa.
+Novos e2e devem ganhar `.feature` na mesma fatia (TESTING_GUIDE).
+
+| Área | BDD | E2E |
+|------|-----|-----|
+| Accounts CRM | `accounts-crm.feature` | `accounts-crm.spec.ts` |
+| Agent Hub | `agent-hub.feature` | smoke labels / ADR-042 |
+| Notification outbox | `notification-outbox.feature` | `notification-outbox.spec.ts` |
+| SSO analytics | `sso-analytics.feature` | `sso-analytics.spec.ts` / `sso-introspect.spec.ts` |
+| Workspace services | `workspace-services.feature` | `workspace-services.spec.ts` |
+| GMUD / Kanban | `gmud-entity-kanban.feature` | `gmud-entity-kanban.spec.ts` |
+

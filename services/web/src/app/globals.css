@@ -877,6 +877,15 @@ a {
   width: 100%;
 }
 
+/* UX-01 — action row on branded error / 404 (paired CTAs, not full-width). */
+.nx-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
 .nx-label-row {
   display: flex;
   align-items: baseline;
