@@ -6,11 +6,15 @@ import {
   type AccountInput,
   type AccountRecord,
 } from './types.js';
+import { openPii, sealPii } from './piiCrypto.js';
 
 type StoreFile = { accounts: AccountRecord[] };
 
 export type AccountStore = {
-  listByTenant(tenantId: string): AccountRecord[];
+  listByTenant(tenantId: string, opts?: { limit?: number; offset?: number }): AccountRecord[];
+  countByTenant(tenantId: string): number;
+  /** Unbounded — for aggregate stats only (e.g. /summary risk count). Never expose to a list UI. */
+  summaryByTenant(tenantId: string): { total: number; risk: number };
   findForTenant(tenantId: string, accountId: string): AccountRecord | null;
   create(tenantId: string, input: AccountInput): AccountRecord;
   update(
@@ -28,13 +32,20 @@ export type AccountStore = {
   }): { contacts_cleared: number; owners_redacted: number };
 };
 
+const MAX_PAGE_SIZE = 200;
+const DEFAULT_PAGE_SIZE = 50;
+const LOCK_MAX_WAIT_MS = 2000;
+const LOCK_RETRY_MS = 20;
+const LOCK_STALE_MS = 5000;
+
 function newId(): string {
   return randomUUID().replace(/-/g, '').slice(0, 26);
 }
 
-function hydrate(row: AccountRecord): AccountRecord {
+function hydrate(row: AccountRecord, piiKey: string): AccountRecord {
   return {
     ...row,
+    primary_contact_email: openPii(row.primary_contact_email, piiKey),
     health: computeAccountHealth({
       mrr_minor: row.mrr_minor,
       touches: row.touches,
@@ -42,53 +53,179 @@ function hydrate(row: AccountRecord): AccountRecord {
   };
 }
 
-export function openAccountStore(databasePath: string): AccountStore {
+function isValidStoreFile(value: unknown): value is StoreFile {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    Array.isArray((value as { accounts?: unknown }).accounts)
+  );
+}
+
+/**
+ * Security review P1 (2nd pass) — this JSON-file "database" used to: (a) reset silently to
+ * `{ accounts: [] }` on any parse error, turning a corrupted file into total data loss, and
+ * (b) write with a bare `writeFileSync`, so two processes writing concurrently — or a crash
+ * mid-write — could produce a half-written/corrupt file. This is still not a substitute for a
+ * transactional database (that migration is tracked separately), but while it's the store:
+ *   - writes go to a temp file + atomic rename, never in-place;
+ *   - a `.bak` copy of the last known-good file is kept before every write;
+ *   - a simple lockfile serializes writes across processes (best-effort, single-node);
+ *   - a parse failure on the primary file falls back to `.bak` instead of silently becoming
+ *     an empty dataset; if both are unreadable, `load()` throws instead of pretending the
+ *     tenant has zero accounts.
+ */
+function acquireLock(lockPath: string): void {
+  const deadline = Date.now() + LOCK_MAX_WAIT_MS;
+  for (;;) {
+    try {
+      fs.closeSync(fs.openSync(lockPath, 'wx'));
+      return;
+    } catch (err) {
+      const code = (err as NodeJS.ErrnoException).code;
+      if (code !== 'EEXIST') throw err;
+      try {
+        const age = Date.now() - fs.statSync(lockPath).mtimeMs;
+        if (age > LOCK_STALE_MS) {
+          // Holder almost certainly crashed without releasing — steal the lock rather than
+          // deadlocking every future request against this store forever.
+          fs.rmSync(lockPath, { force: true });
+          continue;
+        }
+      } catch {
+        continue; // lock vanished between the check and the stat — just retry
+      }
+      if (Date.now() > deadline) {
+        throw new Error(`Timed out waiting for CX account store lock at ${lockPath}`);
+      }
+      // Synchronous sleep — all store operations here are sync by design (see class docblock),
+      // so this can't be an await; Atomics.wait on a throwaway buffer is the standard trick.
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_RETRY_MS);
+    }
+  }
+}
+
+function releaseLock(lockPath: string): void {
+  try {
+    fs.rmSync(lockPath, { force: true });
+  } catch {
+    /* best effort */
+  }
+}
+
+export function openAccountStore(
+  databasePath: string,
+  opts?: { piiKey?: string },
+): AccountStore {
+  const piiKey =
+    opts?.piiKey?.trim() ||
+    process.env.CX_PII_KEY?.trim() ||
+    process.env.NEXUS_INTERNAL_TOKEN?.trim() ||
+    'dev-only-cx-pii-key';
   const resolved =
     databasePath === ':memory:'
       ? null
       : path.resolve(databasePath);
+  const lockPath = resolved ? `${resolved}.lock` : null;
+  const backupPath = resolved ? `${resolved}.bak` : null;
   if (resolved) {
     fs.mkdirSync(path.dirname(resolved), { recursive: true });
   }
 
   let memory: StoreFile = { accounts: [] };
 
+  function tryReadValid(filePath: string): StoreFile | null {
+    if (!fs.existsSync(filePath)) return null;
+    try {
+      const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      return isValidStoreFile(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
   function load(): StoreFile {
     if (!resolved) return memory;
     if (!fs.existsSync(resolved)) {
+      // Genuinely new store — the only case where "empty" is the correct interpretation.
       memory = { accounts: [] };
       return memory;
     }
-    try {
-      memory = JSON.parse(fs.readFileSync(resolved, 'utf8')) as StoreFile;
-      if (!Array.isArray(memory.accounts)) memory = { accounts: [] };
-    } catch {
-      memory = { accounts: [] };
+    const primary = tryReadValid(resolved);
+    if (primary) {
+      memory = primary;
+      return memory;
     }
-    return memory;
+    // Primary is present but unreadable/corrupt. Never treat that as "zero accounts" — recover
+    // from the last known-good backup instead.
+    const fromBackup = backupPath ? tryReadValid(backupPath) : null;
+    if (fromBackup) {
+      // eslint-disable-next-line no-console
+      console.error(
+        `[customer-experience] account store at ${resolved} is corrupt; recovered from ${backupPath}.`,
+      );
+      memory = fromBackup;
+      return memory;
+    }
+    throw new Error(
+      `[customer-experience] account store at ${resolved} is corrupt and no valid backup exists at ` +
+        `${backupPath}. Refusing to silently treat this as an empty dataset — restore the file manually.`,
+    );
   }
 
   function save(): void {
-    if (!resolved) return;
-    fs.writeFileSync(resolved, JSON.stringify(memory, null, 2), 'utf8');
+    if (!resolved || !lockPath) return;
+    acquireLock(lockPath);
+    try {
+      // Snapshot the current on-disk file as the backup BEFORE overwriting it, so a bad write
+      // (or a bug in this process) never destroys the only known-good copy.
+      if (backupPath && fs.existsSync(resolved)) {
+        try {
+          fs.copyFileSync(resolved, backupPath);
+        } catch {
+          /* best effort — a failed backup shouldn't block the write itself */
+        }
+      }
+      const tmpPath = `${resolved}.tmp-${randomUUID()}`;
+      fs.writeFileSync(tmpPath, JSON.stringify(memory, null, 2), 'utf8');
+      fs.renameSync(tmpPath, resolved); // atomic on the same filesystem (POSIX + NTFS)
+    } finally {
+      releaseLock(lockPath);
+    }
   }
 
   load();
 
   return {
-    listByTenant(tenantId) {
+    listByTenant(tenantId, opts) {
       load();
+      const limit = Math.max(1, Math.min(MAX_PAGE_SIZE, opts?.limit ?? DEFAULT_PAGE_SIZE));
+      const offset = Math.max(0, opts?.offset ?? 0);
       return memory.accounts
         .filter((a) => a.tenant_id === tenantId)
-        .map(hydrate)
-        .sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+        .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+        .slice(offset, offset + limit)
+        .map((row) => hydrate(row, piiKey));
+    },
+    countByTenant(tenantId) {
+      load();
+      return memory.accounts.filter((a) => a.tenant_id === tenantId).length;
+    },
+    summaryByTenant(tenantId) {
+      load();
+      const rows = memory.accounts
+        .filter((a) => a.tenant_id === tenantId)
+        .map((row) => hydrate(row, piiKey));
+      return {
+        total: rows.length,
+        risk: rows.filter((a) => a.health === 'risk').length,
+      };
     },
     findForTenant(tenantId, accountId) {
       load();
       const row = memory.accounts.find(
         (a) => a.tenant_id === tenantId && a.id === accountId,
       );
-      return row ? hydrate(row) : null;
+      return row ? hydrate(row, piiKey) : null;
     },
     create(tenantId, input) {
       load();
@@ -103,7 +240,10 @@ export function openAccountStore(databasePath: string): AccountStore {
         mrr_minor: Math.max(0, Math.trunc(input.mrr_minor)),
         owner: input.owner.trim(),
         touches,
-        primary_contact_email: input.primary_contact_email?.trim() || null,
+        primary_contact_email: sealPii(
+          input.primary_contact_email?.trim() || null,
+          piiKey,
+        ),
         health: computeAccountHealth({
           mrr_minor: input.mrr_minor,
           touches,
@@ -113,7 +253,7 @@ export function openAccountStore(databasePath: string): AccountStore {
       };
       memory.accounts.push(row);
       save();
-      return hydrate(row);
+      return hydrate(row, piiKey);
     },
     update(tenantId, accountId, patch) {
       load();
@@ -138,7 +278,7 @@ export function openAccountStore(databasePath: string): AccountStore {
             : prev.touches,
         primary_contact_email:
           patch.primary_contact_email !== undefined
-            ? patch.primary_contact_email?.trim() || null
+            ? sealPii(patch.primary_contact_email?.trim() || null, piiKey)
             : prev.primary_contact_email,
         updated_at: new Date().toISOString(),
         health: prev.health,
@@ -149,7 +289,7 @@ export function openAccountStore(databasePath: string): AccountStore {
       });
       memory.accounts[idx] = next;
       save();
-      return hydrate(next);
+      return hydrate(next, piiKey);
     },
     remove(tenantId, accountId) {
       load();
@@ -172,7 +312,9 @@ export function openAccountStore(databasePath: string): AccountStore {
       let owners = 0;
       const now = new Date().toISOString();
       for (const row of memory.accounts) {
-        const contact = row.primary_contact_email?.trim().toLowerCase() || null;
+        const contact =
+          openPii(row.primary_contact_email, piiKey)?.trim().toLowerCase() ||
+          null;
         if (!contact || contact !== email) continue;
         row.primary_contact_email = null;
         contacts += 1;

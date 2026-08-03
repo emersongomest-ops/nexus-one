@@ -18,3 +18,10 @@ ADR-NX-021 cobriu `notes_internal` + `support_pin`. Residual Epic E (`D-ROAD-E`)
 ## Consequências
 
 `D-ROAD-E` residual encrypt **parcialmente pago**. Próximo: CX contact + chat body quando RN exigir.
+
+
+## Update 2026-08-03 (CX contact)
+
+- `accounts.primary_contact_email` sealed at rest with AES-256-GCM (`enc:v1:`), key from `CX_PII_KEY` / `NEXUS_INTERNAL_TOKEN`.
+- Legacy plaintext migrates on next write; API still returns plaintext to authorized callers.
+- Residuals: chat body, AIG messages.

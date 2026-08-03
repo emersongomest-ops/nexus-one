@@ -18,7 +18,9 @@ export async function buildApp(env: NodeJS.ProcessEnv = process.env) {
     logLevel: cfg.logLevel,
   };
   const logger = createLogger(config.serviceName, config.logLevel);
-  const accounts = openAccountStore(cfg.databasePath);
+  const accounts = openAccountStore(cfg.databasePath, {
+    piiKey: env.CX_PII_KEY?.trim() || env.NEXUS_INTERNAL_TOKEN?.trim() || undefined,
+  });
   return createSatelliteApp({
     config,
     logger,
