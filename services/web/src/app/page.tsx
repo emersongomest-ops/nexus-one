@@ -59,10 +59,15 @@ export default function LoginPage() {
   const router = useRouter();
   const { t } = usePrefs();
   const [pending, startTransition] = useTransition();
+  const [hydrated, setHydrated] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useEffect(() => {
     const token = getAccessToken();
@@ -139,7 +144,15 @@ export default function LoginPage() {
           <h1>{t.loginTitle}</h1>
           <p className="nx-lede">{t.loginLede}</p>
 
-          <form className="nx-form" onSubmit={onSubmit} aria-busy={pending}>
+          <form
+            className="nx-form"
+            method="post"
+            action="#"
+            data-testid="login-form"
+            data-hydrated={hydrated ? "1" : "0"}
+            onSubmit={onSubmit}
+            aria-busy={pending}
+          >
             <div className="nx-field">
               <label htmlFor="email">{t.emailLabel}</label>
               <div className="nx-input-wrap">
@@ -187,7 +200,7 @@ export default function LoginPage() {
             </div>
 
             {error ? (
-              <p className="nx-error" role="alert">
+              <p className="nx-error" role="alert" data-testid="login-error">
                 {error}
               </p>
             ) : null}
