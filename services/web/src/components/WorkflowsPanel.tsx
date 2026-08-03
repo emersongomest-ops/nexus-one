@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { DragEvent, FormEvent, useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
@@ -20,6 +20,28 @@ import {
 } from "@/lib/api";
 import { reorderByIndex } from "@/lib/workflowReorder";
 
+/**
+ * RN request (revisão): o builder anterior era um formulário com um preview somente-leitura
+ * ao lado — não um construtor visual de verdade. Este canvas é a própria superfície de edição:
+ * os blocos de Condição/Ação nascem sendo ARRASTADOS de uma paleta para o canvas (não de um
+ * <select> + botão "adicionar"), cada bloco é editável in-loco, tem um botão de remover, e pode
+ * ser reordenado por drag dentro da própria lane. O nó de Evento no topo é fixo (âncora visual
+ * de leitura "quando X e Y, então Z") — o motor por trás continua sendo o mesmo when_all AND-list
+ * + then_actions do workflow-engine (ADR-NX-031/034), só a superfície de edição mudou.
+ */
+
+type Draft = {
+  id: string | null;
+  name: string;
+  when_all: WorkflowCondition[];
+  then_actions: WorkflowAction[];
+};
+
+const EMPTY_DRAFT: Draft = { id: null, name: "", when_all: [], then_actions: [] };
+
+const NEW_NODE_MIME = "application/x-nx-wf-new";
+const REORDER_MIME = "application/x-nx-wf";
+
 function notifyTemplateForRule(rule: WorkflowRule): string | null {
   const then = (rule.then ?? "").toLowerCase();
   const actions = rule.then_actions ?? [];
@@ -27,8 +49,7 @@ function notifyTemplateForRule(rule: WorkflowRule): string | null {
     then.includes("enqueue_notification") ||
     then.includes("notify") ||
     actions.some(
-      (a) =>
-        a.type === "enqueue_notification" || a.type === "notify_ops",
+      (a) => a.type === "enqueue_notification" || a.type === "notify_ops",
     )
   ) {
     return `workflow_${rule.id}`;
@@ -45,14 +66,8 @@ export function WorkflowsPanel() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  const [name, setName] = useState("");
-  const [conditions, setConditions] = useState<WorkflowCondition[]>([
-    { field: "ticket.status", op: "eq", value: "open" },
-  ]);
-  const [actions, setActions] = useState<WorkflowAction[]>([
-    { type: "notify_ops" },
-  ]);
-  const [canvasRuleId, setCanvasRuleId] = useState<string | null>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [dragOverLane, setDragOverLane] = useState<"when" | "then" | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -74,18 +89,158 @@ export function WorkflowsPanel() {
     void reload();
   }, [reload]);
 
-  useEffect(() => {
-    if (!rules.length) {
-      setCanvasRuleId(null);
+  const fields = catalog?.fields ?? ["ticket.status"];
+  const ops = catalog?.ops ?? ["eq"];
+  const actionTypes = catalog?.actions ?? ["notify_ops"];
+  const channels = catalog?.channels ?? ["email"];
+
+  function loadRuleIntoCanvas(rule: WorkflowRule) {
+    setDraft({
+      id: rule.id,
+      name: rule.name ?? "",
+      when_all: rule.when_all ?? [],
+      then_actions: rule.then_actions ?? [],
+    });
+    setNotice(null);
+    setError(null);
+  }
+
+  function startNewDraft() {
+    setDraft({ ...EMPTY_DRAFT });
+    setNotice(null);
+    setError(null);
+  }
+
+  function onPaletteDragStart(ev: DragEvent<HTMLDivElement>, kind: "condition" | "action") {
+    ev.dataTransfer.setData(NEW_NODE_MIME, kind);
+    ev.dataTransfer.effectAllowed = "copy";
+    document.body.classList.add("nx-dragging");
+  }
+
+  function onDragCursorEnd() {
+    document.body.classList.remove("nx-dragging");
+  }
+
+  function onLaneDrop(lane: "when" | "then", ev: DragEvent<HTMLDivElement>) {
+    ev.preventDefault();
+    setDragOverLane(null);
+
+    const newKind = ev.dataTransfer.getData(NEW_NODE_MIME);
+    if (newKind === "condition" && lane === "when") {
+      setDraft((d) => ({
+        ...d,
+        when_all: [...d.when_all, { field: fields[0]!, op: ops[0]!, value: "" }],
+      }));
       return;
     }
-    if (!canvasRuleId || !rules.some((r) => r.id === canvasRuleId)) {
-      setCanvasRuleId(rules[0]!.id);
+    if (newKind === "action" && lane === "then") {
+      setDraft((d) => ({
+        ...d,
+        then_actions: [...d.then_actions, { type: actionTypes[0]! }],
+      }));
+      return;
     }
-  }, [rules, canvasRuleId]);
 
-  const canvasRule =
-    rules.find((r) => r.id === canvasRuleId) ?? rules[0] ?? null;
+    const reorderRaw = ev.dataTransfer.getData(REORDER_MIME);
+    if (reorderRaw) {
+      try {
+        const payload = JSON.parse(reorderRaw) as { lane?: string; index?: number };
+        if (payload.lane === lane && typeof payload.index === "number") {
+          setDraft((d) =>
+            lane === "when"
+              ? { ...d, when_all: reorderByIndex(d.when_all, payload.index!, d.when_all.length - 1) }
+              : { ...d, then_actions: reorderByIndex(d.then_actions, payload.index!, d.then_actions.length - 1) },
+          );
+        }
+      } catch {
+        /* ignore bad DnD payload */
+      }
+    }
+  }
+
+  function onNodeDrop(lane: "when" | "then", targetIndex: number, ev: DragEvent<HTMLDivElement>) {
+    ev.preventDefault();
+    ev.stopPropagation();
+    setDragOverLane(null);
+    const reorderRaw = ev.dataTransfer.getData(REORDER_MIME);
+    if (!reorderRaw) return;
+    try {
+      const payload = JSON.parse(reorderRaw) as { lane?: string; index?: number };
+      if (payload.lane !== lane || typeof payload.index !== "number") return;
+      setDraft((d) =>
+        lane === "when"
+          ? { ...d, when_all: reorderByIndex(d.when_all, payload.index!, targetIndex) }
+          : { ...d, then_actions: reorderByIndex(d.then_actions, payload.index!, targetIndex) },
+      );
+    } catch {
+      /* ignore bad DnD payload */
+    }
+  }
+
+  function updateCondition(index: number, patch: Partial<WorkflowCondition>) {
+    setDraft((d) => ({
+      ...d,
+      when_all: d.when_all.map((c, i) => (i === index ? { ...c, ...patch } : c)),
+    }));
+  }
+
+  function updateAction(index: number, patch: Partial<WorkflowAction>) {
+    setDraft((d) => ({
+      ...d,
+      then_actions: d.then_actions.map((a, i) => (i === index ? { ...a, ...patch } : a)),
+    }));
+  }
+
+  function removeCondition(index: number) {
+    setDraft((d) => ({ ...d, when_all: d.when_all.filter((_, i) => i !== index) }));
+  }
+
+  function removeAction(index: number) {
+    setDraft((d) => ({ ...d, then_actions: d.then_actions.filter((_, i) => i !== index) }));
+  }
+
+  async function onSaveDraft(e: FormEvent) {
+    e.preventDefault();
+    if (!draft.name.trim() || draft.when_all.length === 0 || draft.then_actions.length === 0) {
+      return;
+    }
+    setSaving(true);
+    setNotice(null);
+    setError(null);
+    try {
+      if (draft.id) {
+        const updated = await updateWorkflowRule(draft.id, {
+          name: draft.name.trim(),
+          when_all: draft.when_all,
+          then_actions: draft.then_actions,
+        });
+        setDraft({
+          id: updated.id,
+          name: updated.name ?? draft.name,
+          when_all: updated.when_all ?? draft.when_all,
+          then_actions: updated.then_actions ?? draft.then_actions,
+        });
+      } else {
+        const created = await createWorkflowRule({
+          name: draft.name.trim(),
+          when_all: draft.when_all,
+          then_actions: draft.then_actions,
+        });
+        setDraft({
+          id: created.id,
+          name: created.name ?? draft.name,
+          when_all: created.when_all ?? draft.when_all,
+          then_actions: created.then_actions ?? draft.then_actions,
+        });
+      }
+      setNotice(t.workflowsSaveOk);
+      await reload();
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : t.workflowsSaveFail);
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function onRun(rule: WorkflowRule) {
     setPending(rule.id);
@@ -114,33 +269,11 @@ export function WorkflowsPanel() {
     }
   }
 
-  async function onCreate(e: FormEvent) {
-    e.preventDefault();
-    if (!name.trim() || conditions.length === 0 || actions.length === 0) return;
-    setSaving(true);
-    setNotice(null);
-    try {
-      const rule = await createWorkflowRule({
-        name: name.trim(),
-        when_all: conditions,
-        then_actions: actions,
-      });
-      setNotice(t.workflowsCreateOk.replace("{id}", rule.id));
-      setName("");
-      setConditions([{ field: "ticket.status", op: "eq", value: "open" }]);
-      setActions([{ type: "notify_ops" }]);
-      await reload();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.workflowsCreateFail);
-    } finally {
-      setSaving(false);
-    }
-  }
-
   async function onDelete(id: string) {
     setPending(`del-${id}`);
     try {
       await deleteWorkflowRule(id);
+      if (draft.id === id) startNewDraft();
       await reload();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.workflowsCreateFail);
@@ -148,41 +281,6 @@ export function WorkflowsPanel() {
       setPending(null);
     }
   }
-
-  async function persistCanvasOrder(
-    lane: "when" | "then",
-    from: number,
-    to: number,
-  ) {
-    if (!canvasRule || from === to) return;
-    const when =
-      lane === "when"
-        ? reorderByIndex(canvasRule.when_all ?? [], from, to)
-        : (canvasRule.when_all ?? []);
-    const then =
-      lane === "then"
-        ? reorderByIndex(canvasRule.then_actions ?? [], from, to)
-        : (canvasRule.then_actions ?? []);
-    if (when.length === 0 || then.length === 0) return;
-    setPending(`canvas-${canvasRule.id}`);
-    setError(null);
-    try {
-      await updateWorkflowRule(canvasRule.id, {
-        when_all: when,
-        then_actions: then,
-      });
-      await reload();
-    } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.workflowsCreateFail);
-    } finally {
-      setPending(null);
-    }
-  }
-
-  const fields = catalog?.fields ?? ["ticket.status"];
-  const ops = catalog?.ops ?? ["eq"];
-  const actionTypes = catalog?.actions ?? ["notify_ops"];
-  const channels = catalog?.channels ?? ["email"];
 
   return (
     <section data-testid="workflows-panel">
@@ -204,253 +302,236 @@ export function WorkflowsPanel() {
         </p>
       ) : null}
 
-      <h2 className="nx-account-form__title">{t.workflowsBuilder}</h2>
-      <form
-        className="nx-account-form"
-        data-testid="workflows-builder"
-        onSubmit={(ev) => void onCreate(ev)}
-      >
-        <label className="nx-field">
-          <span>{t.workflowsName}</span>
-          <input
-            value={name}
-            onChange={(ev) => setName(ev.target.value)}
-            maxLength={120}
-            required
-            data-testid="workflow-rule-name"
-          />
-        </label>
-
-        <p className="nx-lede nx-lede--soft">{t.workflowsWhen}</p>
-        {conditions.map((c, idx) => (
-          <div key={`c-${idx}`} className="nx-list__row" data-testid={`workflow-cond-${idx}`}>
-            <select
-              value={c.field}
-              onChange={(ev) => {
-                const next = [...conditions];
-                next[idx] = { ...c, field: ev.target.value };
-                setConditions(next);
-              }}
-            >
-              {fields.map((f) => (
-                <option key={f} value={f}>
-                  {f}
-                </option>
-              ))}
-            </select>
-            <select
-              value={c.op}
-              onChange={(ev) => {
-                const next = [...conditions];
-                next[idx] = { ...c, op: ev.target.value };
-                setConditions(next);
-              }}
-            >
-              {ops.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-            <input
-              aria-label={t.workflowsValue}
-              value={c.value}
-              onChange={(ev) => {
-                const next = [...conditions];
-                next[idx] = { ...c, value: ev.target.value };
-                setConditions(next);
-              }}
-              required
-            />
-          </div>
-        ))}
-        <button
-          type="button"
-          className="nx-btn"
-          onClick={() =>
-            setConditions([
-              ...conditions,
-              { field: fields[0]!, op: ops[0]!, value: "" },
-            ])
-          }
-        >
-          + {t.workflowsAddCondition}
-        </button>
-
-        <p className="nx-lede nx-lede--soft">{t.workflowsThen}</p>
-        {actions.map((a, idx) => (
-          <div key={`a-${idx}`} className="nx-list__row" data-testid={`workflow-act-${idx}`}>
-            <select
-              value={a.type}
-              onChange={(ev) => {
-                const next = [...actions];
-                next[idx] = { ...a, type: ev.target.value };
-                setActions(next);
-              }}
-            >
-              {actionTypes.map((x) => (
-                <option key={x} value={x}>
-                  {x}
-                </option>
-              ))}
-            </select>
-            {a.type === "enqueue_notification" ? (
-              <select
-                aria-label={t.workflowsChannel}
-                value={a.channel ?? "email"}
-                onChange={(ev) => {
-                  const next = [...actions];
-                  next[idx] = { ...a, channel: ev.target.value };
-                  setActions(next);
-                }}
-              >
-                {channels.map((ch) => (
-                  <option key={ch} value={ch}>
-                    {ch}
-                  </option>
-                ))}
-              </select>
-            ) : null}
-          </div>
-        ))}
-        <button
-          type="button"
-          className="nx-btn"
-          onClick={() =>
-            setActions([...actions, { type: actionTypes[0]! }])
-          }
-        >
-          + {t.workflowsAddAction}
-        </button>
-
-        <button
-          type="submit"
-          className="nx-btn nx-btn-primary"
-          disabled={saving}
-          data-testid="workflow-create"
-        >
-          {saving ? t.workflowsCreating : t.workflowsCreate}
-        </button>
-      </form>
-
-      <h2 className="nx-account-form__title">{t.workflowsCanvas}</h2>
-      <p className="nx-lede nx-lede--soft">{t.workflowsCanvasLede}</p>
-      {rules.length > 0 ? (
-        <label className="nx-field">
-          <span>{t.workflowsCanvasSelect}</span>
-          <select
-            value={canvasRule?.id ?? ""}
-            onChange={(ev) => setCanvasRuleId(ev.target.value)}
-            data-testid="workflow-canvas-select"
+      <div className="nx-wf-builder">
+        <aside className="nx-wf-palette" data-testid="workflow-palette">
+          <p className="nx-wf-canvas__lane">{t.workflowsPaletteTitle}</p>
+          <p className="nx-lede nx-lede--soft">{t.workflowsPaletteLede}</p>
+          <div
+            className="nx-wf-chip nx-wf-chip--when"
+            draggable
+            onDragStart={(ev) => onPaletteDragStart(ev, "condition")}
+            onDragEnd={onDragCursorEnd}
+            data-testid="workflow-palette-condition"
           >
-            {rules.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name || r.id}
-              </option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {canvasRule ? (
-        <div
-          className="nx-wf-canvas"
-          data-testid="workflow-canvas"
-          data-rule-id={canvasRule.id}
-          data-interactive="1"
-        >
-          <div className="nx-wf-canvas__col" data-lane="when">
-            <p className="nx-wf-canvas__lane">{t.workflowsWhen}</p>
-            {(canvasRule.when_all ?? []).map((c, i) => (
-              <div
-                key={`when-${i}-${c.field}-${c.op}-${c.value}`}
-                className="nx-wf-node"
-                draggable={pending !== `canvas-${canvasRule.id}`}
-                onDragStart={(ev) => {
-                  ev.dataTransfer.setData(
-                    "application/x-nx-wf",
-                    JSON.stringify({ lane: "when", index: i }),
-                  );
-                  ev.dataTransfer.effectAllowed = "move";
-                }}
-                onDragOver={(ev) => {
-                  ev.preventDefault();
-                  ev.dataTransfer.dropEffect = "move";
-                }}
-                onDrop={(ev) => {
-                  ev.preventDefault();
-                  try {
-                    const raw = ev.dataTransfer.getData("application/x-nx-wf");
-                    const payload = JSON.parse(raw) as {
-                      lane?: string;
-                      index?: number;
-                    };
-                    if (payload.lane !== "when" || typeof payload.index !== "number") {
-                      return;
-                    }
-                    void persistCanvasOrder("when", payload.index, i);
-                  } catch {
-                    /* ignore bad DnD payload */
-                  }
-                }}
-                data-testid={`workflow-canvas-when-${i}`}
-                title={t.workflowsCanvasDrag}
-              >
-                <strong>{c.field}</strong>
-                <span>
-                  {c.op} {c.value}
+            + {t.workflowsPaletteCondition}
+          </div>
+          <div
+            className="nx-wf-chip nx-wf-chip--then"
+            draggable
+            onDragStart={(ev) => onPaletteDragStart(ev, "action")}
+            onDragEnd={onDragCursorEnd}
+            data-testid="workflow-palette-action"
+          >
+            + {t.workflowsPaletteAction}
+          </div>
+        </aside>
+
+        <form className="nx-wf-canvas-wrap" onSubmit={(ev) => void onSaveDraft(ev)}>
+          <div className="nx-wf-canvas-head">
+            <input
+              className="nx-input-plain nx-wf-name-input"
+              value={draft.name}
+              onChange={(ev) => setDraft((d) => ({ ...d, name: ev.target.value }))}
+              placeholder={t.workflowsNamePlaceholder}
+              maxLength={120}
+              required
+              data-testid="workflow-rule-name"
+            />
+            <div style={{ display: "flex", gap: "0.5rem" }}>
+              {draft.id ? (
+                <span className="nx-status-pill" data-testid="workflow-editing-badge">
+                  {t.workflowsEditing}: {draft.id.slice(0, 8)}
                 </span>
-              </div>
-            ))}
+              ) : null}
+              <button
+                type="button"
+                className="nx-btn"
+                onClick={startNewDraft}
+                data-testid="workflow-new-draft"
+              >
+                {t.workflowsNewRule}
+              </button>
+              <button
+                type="submit"
+                className="nx-btn nx-btn-primary"
+                disabled={
+                  saving ||
+                  !draft.name.trim() ||
+                  draft.when_all.length === 0 ||
+                  draft.then_actions.length === 0
+                }
+                data-testid="workflow-save"
+              >
+                {saving ? t.workflowsSaving : t.workflowsSave}
+              </button>
+            </div>
           </div>
-          <div className="nx-wf-canvas__arrow" aria-hidden="true">
-            →
-          </div>
-          <div className="nx-wf-canvas__col" data-lane="then">
-            <p className="nx-wf-canvas__lane">{t.workflowsThen}</p>
-            {(canvasRule.then_actions ?? []).map((a, i) => (
+
+          <div className="nx-wf-canvas" data-testid="workflow-canvas" data-interactive="1">
+            <div className="nx-wf-canvas__trigger" data-testid="workflow-canvas-trigger">
+              <strong>{t.workflowsTrigger}</strong>
+              <span>{t.workflowsTriggerHint}</span>
+            </div>
+            <div className="nx-wf-canvas__arrow" aria-hidden="true">
+              ↓
+            </div>
+            <div className="nx-wf-canvas__row">
               <div
-                key={`then-${i}-${a.type}-${a.channel ?? ""}`}
-                className="nx-wf-node nx-wf-node--then"
-                draggable={pending !== `canvas-${canvasRule.id}`}
-                onDragStart={(ev) => {
-                  ev.dataTransfer.setData(
-                    "application/x-nx-wf",
-                    JSON.stringify({ lane: "then", index: i }),
-                  );
-                  ev.dataTransfer.effectAllowed = "move";
-                }}
+                className="nx-wf-canvas__col"
+                data-lane="when"
+                data-drag-over={dragOverLane === "when" ? "1" : undefined}
                 onDragOver={(ev) => {
                   ev.preventDefault();
-                  ev.dataTransfer.dropEffect = "move";
+                  setDragOverLane("when");
                 }}
-                onDrop={(ev) => {
-                  ev.preventDefault();
-                  try {
-                    const raw = ev.dataTransfer.getData("application/x-nx-wf");
-                    const payload = JSON.parse(raw) as {
-                      lane?: string;
-                      index?: number;
-                    };
-                    if (payload.lane !== "then" || typeof payload.index !== "number") {
-                      return;
-                    }
-                    void persistCanvasOrder("then", payload.index, i);
-                  } catch {
-                    /* ignore bad DnD payload */
-                  }
-                }}
-                data-testid={`workflow-canvas-then-${i}`}
-                title={t.workflowsCanvasDrag}
+                onDragLeave={() => setDragOverLane((v) => (v === "when" ? null : v))}
+                onDrop={(ev) => onLaneDrop("when", ev)}
+                data-testid="workflow-canvas-when-lane"
               >
-                <strong>{a.type}</strong>
-                {a.channel ? <span>{a.channel}</span> : null}
+                <p className="nx-wf-canvas__lane">{t.workflowsWhen}</p>
+                {draft.when_all.length === 0 ? (
+                  <p className="nx-wf-drop-hint">{t.workflowsDropHintWhen}</p>
+                ) : null}
+                {draft.when_all.map((c, i) => (
+                  <div
+                    key={`when-${i}`}
+                    className="nx-wf-node"
+                    draggable
+                    onDragStart={(ev) => {
+                      ev.dataTransfer.setData(REORDER_MIME, JSON.stringify({ lane: "when", index: i }));
+                      ev.dataTransfer.effectAllowed = "move";
+                      document.body.classList.add("nx-dragging");
+                    }}
+                    onDragEnd={onDragCursorEnd}
+                    onDragOver={(ev) => ev.preventDefault()}
+                    onDrop={(ev) => onNodeDrop("when", i, ev)}
+                    data-testid={`workflow-canvas-when-${i}`}
+                  >
+                    <div className="nx-wf-node__row">
+                      <select
+                        value={c.field}
+                        onChange={(ev) => updateCondition(i, { field: ev.target.value })}
+                        data-testid={`workflow-cond-field-${i}`}
+                      >
+                        {fields.map((f) => (
+                          <option key={f} value={f}>
+                            {f}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="nx-wf-node__remove"
+                        aria-label={t.workflowsRemoveNode}
+                        onClick={() => removeCondition(i)}
+                        data-testid={`workflow-cond-remove-${i}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                    <div className="nx-wf-node__row">
+                      <select
+                        value={c.op}
+                        onChange={(ev) => updateCondition(i, { op: ev.target.value })}
+                        data-testid={`workflow-cond-op-${i}`}
+                      >
+                        {ops.map((o) => (
+                          <option key={o} value={o}>
+                            {o}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        aria-label={t.workflowsValue}
+                        value={c.value}
+                        onChange={(ev) => updateCondition(i, { value: ev.target.value })}
+                        data-testid={`workflow-cond-value-${i}`}
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+
+              <div className="nx-wf-canvas__arrow" aria-hidden="true">
+                →
+              </div>
+
+              <div
+                className="nx-wf-canvas__col"
+                data-lane="then"
+                data-drag-over={dragOverLane === "then" ? "1" : undefined}
+                onDragOver={(ev) => {
+                  ev.preventDefault();
+                  setDragOverLane("then");
+                }}
+                onDragLeave={() => setDragOverLane((v) => (v === "then" ? null : v))}
+                onDrop={(ev) => onLaneDrop("then", ev)}
+                data-testid="workflow-canvas-then-lane"
+              >
+                <p className="nx-wf-canvas__lane">{t.workflowsThen}</p>
+                {draft.then_actions.length === 0 ? (
+                  <p className="nx-wf-drop-hint">{t.workflowsDropHintThen}</p>
+                ) : null}
+                {draft.then_actions.map((a, i) => (
+                  <div
+                    key={`then-${i}`}
+                    className="nx-wf-node nx-wf-node--then"
+                    draggable
+                    onDragStart={(ev) => {
+                      ev.dataTransfer.setData(REORDER_MIME, JSON.stringify({ lane: "then", index: i }));
+                      ev.dataTransfer.effectAllowed = "move";
+                      document.body.classList.add("nx-dragging");
+                    }}
+                    onDragEnd={onDragCursorEnd}
+                    onDragOver={(ev) => ev.preventDefault()}
+                    onDrop={(ev) => onNodeDrop("then", i, ev)}
+                    data-testid={`workflow-canvas-then-${i}`}
+                  >
+                    <div className="nx-wf-node__row">
+                      <select
+                        value={a.type}
+                        onChange={(ev) => updateAction(i, { type: ev.target.value })}
+                        data-testid={`workflow-act-type-${i}`}
+                      >
+                        {actionTypes.map((x) => (
+                          <option key={x} value={x}>
+                            {x}
+                          </option>
+                        ))}
+                      </select>
+                      <button
+                        type="button"
+                        className="nx-wf-node__remove"
+                        aria-label={t.workflowsRemoveNode}
+                        onClick={() => removeAction(i)}
+                        data-testid={`workflow-act-remove-${i}`}
+                      >
+                        ×
+                      </button>
+                    </div>
+                    {a.type === "enqueue_notification" ? (
+                      <div className="nx-wf-node__row">
+                        <select
+                          aria-label={t.workflowsChannel}
+                          value={a.channel ?? "email"}
+                          onChange={(ev) => updateAction(i, { channel: ev.target.value })}
+                          data-testid={`workflow-act-channel-${i}`}
+                        >
+                          {channels.map((ch) => (
+                            <option key={ch} value={ch}>
+                              {ch}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    ) : null}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-      ) : (
-        <p className="nx-lede nx-lede--soft">{t.workflowsEmpty}</p>
-      )}
+        </form>
+      </div>
 
       <h2 className="nx-account-form__title">{t.workflowsRules}</h2>
       <ul className="nx-list" data-testid="workflows-rules">
@@ -460,6 +541,14 @@ export function WorkflowsPanel() {
               <strong data-testid={`workflow-rule-${rule.id}`}>
                 {rule.name ? `${rule.name} · ${rule.id}` : rule.id}
               </strong>
+              <button
+                type="button"
+                className="nx-btn"
+                onClick={() => loadRuleIntoCanvas(rule)}
+                data-testid={`workflow-edit-${rule.id}`}
+              >
+                {t.workflowsEdit}
+              </button>
               <button
                 type="button"
                 className="nx-btn nx-btn-primary"

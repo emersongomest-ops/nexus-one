@@ -24,6 +24,31 @@ function citationUri(c: KnowledgeCitation): string {
   return `knowledge://${c.doc_id}#${c.chunk_id}`;
 }
 
+/** Titles are usually the filename with its extension stripped (see knowledgeFile.ts), so
+ * this is a best-effort glyph, not real file-type metadata — falls back to a plain document
+ * icon rather than guessing wrong. */
+function knowledgeDocGlyph(title: string): string {
+  const ext = /\.([a-z0-9]{2,4})$/i.exec(title.trim())?.[1]?.toLowerCase();
+  switch (ext) {
+    case "pdf":
+      return "📕";
+    case "doc":
+    case "docx":
+      return "📘";
+    case "xls":
+    case "xlsx":
+    case "csv":
+      return "📗";
+    case "png":
+    case "jpg":
+    case "jpeg":
+    case "gif":
+      return "🖼️";
+    default:
+      return "📄";
+  }
+}
+
 export function KnowledgePanel() {
   const { t } = usePrefs();
   const manage = canManageTenant();
@@ -38,6 +63,7 @@ export function KnowledgePanel() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [imageDesc, setImageDesc] = useState("");
+  const [visibleToUsers, setVisibleToUsers] = useState(false);
   const [pendingFileKind, setPendingFileKind] = useState<"text" | "image" | null>(
     null,
   );
@@ -194,10 +220,12 @@ export function KnowledgePanel() {
         title: nextTitle.slice(0, KI_TITLE_MAX),
         body: nextBody,
         approved: true,
+        visibleToUsers,
       });
       setTitle("");
       setBody("");
       setImageDesc("");
+      setVisibleToUsers(false);
       setPendingFileKind(null);
       if (fileInput) fileInput.value = "";
       setNotice(t.knowledgeIngestOk);
@@ -257,7 +285,7 @@ export function KnowledgePanel() {
         ) : null}
       </form>
 
-      <div className="nx-account-form" data-testid="knowledge-citations">
+      <div className="nx-account-form nx-account-form--full" data-testid="knowledge-citations">
         <h2 className="nx-account-form__title">{t.knowledgeCitationsTitle}</h2>
         {citations.length === 0 ? (
           <p className="nx-lede nx-lede--soft">{t.knowledgeEmpty}</p>
@@ -281,7 +309,7 @@ export function KnowledgePanel() {
           </ol>
         )}
         {contextPack && !contextPack.empty ? (
-          <div style={{ marginTop: "1rem" }}>
+          <div className="nx-knowledge-context">
             <button
               type="button"
               className="nx-btn"
@@ -292,14 +320,8 @@ export function KnowledgePanel() {
             </button>
             {showPack ? (
               <pre
-                className="nx-lede"
+                className="nx-knowledge-context__pack"
                 data-testid="knowledge-context-pack"
-                style={{
-                  whiteSpace: "pre-wrap",
-                  marginTop: "0.75rem",
-                  maxHeight: "16rem",
-                  overflow: "auto",
-                }}
               >
                 {contextPack.text}
               </pre>
@@ -308,7 +330,7 @@ export function KnowledgePanel() {
         ) : null}
       </div>
 
-      <div className="nx-account-form" data-testid="knowledge-docs-list">
+      <div className="nx-account-form nx-account-form--full" data-testid="knowledge-docs-list">
         <h2 className="nx-account-form__title">{t.knowledgeDocsTitle}</h2>
         {docsError ? (
           <p className="nx-error" role="alert">
@@ -317,29 +339,45 @@ export function KnowledgePanel() {
         ) : docs.length === 0 ? (
           <p className="nx-lede nx-lede--soft">{t.knowledgeDocsEmpty}</p>
         ) : (
-          <ul className="nx-list">
+          <div className="nx-knowledge-grid" data-testid="knowledge-docs-grid">
             {docs.map((d) => (
-              <li key={d.id} className="nx-list__item">
-                <strong>{d.title}</strong>
-                <p className="nx-lede nx-lede--soft">
-                  {t.knowledgeDocsVersion.replace("{n}", String(d.version))}
-                  {" · "}
-                  {d.approved ? t.knowledgeDocsApproved : t.knowledgeDocsDraft}
-                  {" · "}
-                  {new Date(d.created_at).toLocaleString()}
-                  {d.expires_at
-                    ? ` · exp ${new Date(d.expires_at).toLocaleDateString()}`
-                    : null}
-                </p>
-              </li>
+              <article key={d.id} className="nx-knowledge-card">
+                <div className="nx-knowledge-card__icon" aria-hidden>
+                  {knowledgeDocGlyph(d.title)}
+                </div>
+                <div className="nx-knowledge-card__body">
+                  <strong className="nx-knowledge-card__title" title={d.title}>
+                    {d.title}
+                  </strong>
+                  <div className="nx-knowledge-card__badges">
+                    <span
+                      className="nx-status-pill"
+                      data-status={d.approved ? "open" : undefined}
+                    >
+                      {d.approved ? t.knowledgeDocsApproved : t.knowledgeDocsDraft}
+                    </span>
+                    {d.visible_to_users ? (
+                      <span className="nx-status-pill">{t.knowledgeVisibleToUsers}</span>
+                    ) : null}
+                  </div>
+                  <p className="nx-lede nx-lede--soft">
+                    {t.knowledgeDocsVersion.replace("{n}", String(d.version))}
+                    {" · "}
+                    {new Date(d.created_at).toLocaleDateString()}
+                    {d.expires_at
+                      ? ` · exp ${new Date(d.expires_at).toLocaleDateString()}`
+                      : null}
+                  </p>
+                </div>
+              </article>
             ))}
-          </ul>
+          </div>
         )}
       </div>
 
       {manage ? (
         <form
-          className="nx-account-form"
+          className="nx-account-form nx-account-form--wide"
           onSubmit={onPublish}
           data-testid="knowledge-ingest-form"
         >
@@ -397,6 +435,15 @@ export function KnowledgePanel() {
               onChange={(e) => setBody(e.target.value)}
               data-testid="knowledge-doc-body"
             />
+          </label>
+          <label className="nx-field nx-field--check">
+            <input
+              type="checkbox"
+              checked={visibleToUsers}
+              onChange={(e) => setVisibleToUsers(e.target.checked)}
+              data-testid="knowledge-visible-to-users"
+            />
+            <span>{t.knowledgeVisibleToUsers}</span>
           </label>
           <button
             type="submit"

@@ -112,6 +112,7 @@ export default function LoginPage() {
       <aside className="nx-brand-plane nx-fade" aria-label="Nexus One">
         <div className="nx-brand-plane__noise" />
         <div className="nx-brand-plane__glow" />
+        <div className="nx-brand-plane__glow nx-brand-plane__glow--secondary" aria-hidden />
         <BrandMesh />
         <div className="nx-brand-inner">
           <div className="nx-wordmark nx-rise">

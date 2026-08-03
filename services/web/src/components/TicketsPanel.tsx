@@ -1,6 +1,13 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import {
+  DragEvent,
+  FormEvent,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type Echo from "laravel-echo";
 import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
@@ -9,6 +16,7 @@ import {
   canUseAiAssist,
   createTicket,
   ensureDemoTicketsForTenant,
+  fetchChatDirectory,
   fetchTicketDashboard,
   fetchTicketDetail,
   fetchTickets,
@@ -20,6 +28,7 @@ import {
   updateTicketStatus,
   updateTicket,
   type AiCitation,
+  type DirectoryPerson,
   type TicketDashboard,
   type TicketMessage,
   type TicketRow,
@@ -109,6 +118,9 @@ export function TicketsPanel() {
   const [kbPending, setKbPending] = useState(false);
   const [citations, setCitations] = useState<AiCitation[]>([]);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [directory, setDirectory] = useState<DirectoryPerson[]>([]);
+  const [draggedTicketId, setDraggedTicketId] = useState<string | null>(null);
+  const [dragOverCol, setDragOverCol] = useState<(typeof STATUSES)[number] | null>(null);
   const [presenceCount, setPresenceCount] = useState<number | null>(null);
   const [presenceLabel, setPresenceLabel] = useState<string>("");
   const showAi = canUseAiAssist();
@@ -246,6 +258,22 @@ export function TicketsPanel() {
     void reload();
   }, [reload]);
 
+  // Resolves "who opened this ticket" (created_by is just a numeric id) — best-effort, a
+  // directory fetch failure just means the id shows raw instead of a name.
+  useEffect(() => {
+    fetchChatDirectory("tenant")
+      .then(setDirectory)
+      .catch(() => setDirectory([]));
+  }, []);
+
+  const resolvePerson = useCallback(
+    (userId: number | null | undefined): DirectoryPerson | null => {
+      if (userId == null) return null;
+      return directory.find((p) => p.user_id === userId) ?? null;
+    },
+    [directory],
+  );
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     const teamQ = teamFilter.trim().toLowerCase();
@@ -377,6 +405,42 @@ export function TicketsPanel() {
     } finally {
       setStatusPending(false);
     }
+  }
+
+  // Native HTML5 drag-and-drop — no extra dependency needed for "drag a card between
+  // columns"; the <select> in each card stays as the accessible/no-JS fallback.
+  function onCardDragStart(e: DragEvent, ticketId: string) {
+    setDraggedTicketId(ticketId);
+    e.dataTransfer.effectAllowed = "move";
+    e.dataTransfer.setData("text/plain", ticketId);
+    document.body.classList.add("nx-dragging");
+  }
+
+  function onCardDragEnd() {
+    setDraggedTicketId(null);
+    setDragOverCol(null);
+    document.body.classList.remove("nx-dragging");
+  }
+
+  function onColumnDragOver(e: DragEvent, col: (typeof STATUSES)[number]) {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+    if (dragOverCol !== col) setDragOverCol(col);
+  }
+
+  function onColumnDragLeave(col: (typeof STATUSES)[number]) {
+    setDragOverCol((prev) => (prev === col ? null : prev));
+  }
+
+  function onColumnDrop(e: DragEvent, col: (typeof STATUSES)[number]) {
+    e.preventDefault();
+    const ticketId = e.dataTransfer.getData("text/plain") || draggedTicketId;
+    setDraggedTicketId(null);
+    setDragOverCol(null);
+    if (!ticketId) return;
+    const current = filtered.find((row) => row.id === ticketId)?.status;
+    if (current === col) return;
+    void onKanbanMove(ticketId, col);
   }
 
   async function onPriorityChange(next: (typeof PRIORITIES)[number]) {
@@ -816,6 +880,10 @@ export function TicketsPanel() {
                     className="nx-ticket-kanban__col"
                     data-testid={`kanban-col-${col}`}
                     data-status={col}
+                    data-drag-over={dragOverCol === col ? "true" : "false"}
+                    onDragOver={(e) => onColumnDragOver(e, col)}
+                    onDragLeave={() => onColumnDragLeave(col)}
+                    onDrop={(e) => onColumnDrop(e, col)}
                   >
                     <header>
                       <h3>{statusLabel(col)}</h3>
@@ -830,6 +898,12 @@ export function TicketsPanel() {
                             data-selected={
                               selectedId === row.id ? "true" : "false"
                             }
+                            data-dragging={
+                              draggedTicketId === row.id ? "true" : "false"
+                            }
+                            draggable={!statusPending}
+                            onDragStart={(e) => onCardDragStart(e, row.id)}
+                            onDragEnd={onCardDragEnd}
                           >
                             <button
                               type="button"
@@ -884,6 +958,22 @@ export function TicketsPanel() {
                 <header className="nx-ticket-detail__head">
                   <p className="nx-dash-badge">{ticketNumber(detail)}</p>
                   <h2>{detail.subject}</h2>
+                  <p
+                    className="nx-lede nx-lede--soft"
+                    data-testid="ticket-opened-by"
+                  >
+                    {(() => {
+                      const opener = resolvePerson(detail.created_by);
+                      const openerLabel =
+                        opener?.name || opener?.email || (detail.created_by != null ? `#${detail.created_by}` : "—");
+                      const when = detail.created_at
+                        ? new Date(detail.created_at).toLocaleString()
+                        : "—";
+                      return t.ticketsOpenedBy
+                        .replace("{who}", openerLabel)
+                        .replace("{when}", when);
+                    })()}
+                  </p>
                 </header>
 
                 <section className="nx-ticket-conversation">
