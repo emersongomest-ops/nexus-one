@@ -49,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         // like every other check in the codebase. Registering it as a named ability closes
         // that one inconsistency without inventing a fake model argument.
         Gate::define('viewPlatformDirectory', [TenantPolicy::class, 'viewPlatformDirectory']);
+        Gate::define('managePlatformTenants', [TenantPolicy::class, 'managePlatformTenants']);
         User::observe(UserObserver::class);
 
         Event::listen(AuthTokenIssued::class, LogAuthTokenActivity::class);

@@ -27,6 +27,8 @@ class Tenant extends Model
         'name',
         'slug',
         'status',
+        'plan_code',
+        'seat_quota',
     ];
 
     public function memberships(): HasMany

@@ -52,14 +52,24 @@ final class TenantPolicy
         return $this->view($user, $tenant);
     }
 
-    /** Platform chat directory — Super or owner/admin somewhere. */
+    /** ENV-01 — create/update/list environments (tenants). platform.super only. */
+    public function managePlatformTenants(User $user): bool
+    {
+        return $this->abac->isPlatformSuper($user);
+    }
+
+    /**
+     * Security review finding (P1): this used to also allow any owner/admin "somewhere" —
+     * i.e. an admin of ONE tenant could read every user's name/email/tenant/role across the
+     * ENTIRE platform, not just their own tenant. "Being admin in some tenant" was never a
+     * platform-wide privilege; it was a convenience for chat's role/system broadcast, but a
+     * feature convenience is not a security grant. Restricted to platform.super only —
+     * broadcasting to "role" or "system" audiences is now a platform.super action (see
+     * services/web /api/chat route, which enforces the same thing before calling this).
+     */
     public function viewPlatformDirectory(User $user): bool
     {
-        if ($this->abac->isPlatformSuper($user)) {
-            return true;
-        }
-
-        return $this->memberships->userIsActiveOwnerOrAdminSomewhere((int) $user->id);
+        return $this->abac->isPlatformSuper($user);
     }
 
     /** Diagnostics / probes — platform.super or platform.diagnostics grant. */

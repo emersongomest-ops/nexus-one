@@ -193,5 +193,19 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ->middleware('throttle:30,1');
         Route::patch('/v1/sectors/{sector}', [\App\Http\Controllers\Api\V1\SectorController::class, 'update']);
         Route::delete('/v1/sectors/{sector}', [\App\Http\Controllers\Api\V1\SectorController::class, 'destroy']);
+
+        Route::get('/v1/permission-profiles', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'index']);
+        Route::get('/v1/permission-profiles/platform', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'platform']);
+        Route::get('/v1/permission-profiles/capabilities', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'capabilities']);
+        Route::post('/v1/permission-profiles', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/permission-profiles/{profile}', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'update']);
+        Route::delete('/v1/permission-profiles/{profile}', [\App\Http\Controllers\Api\V1\PermissionProfileController::class, 'destroy']);
+
+        Route::get('/v1/tenants', [\App\Http\Controllers\Api\V1\TenantController::class, 'index']);
+        Route::post('/v1/tenants', [\App\Http\Controllers\Api\V1\TenantController::class, 'store'])
+            ->middleware('throttle:30,1');
+        Route::patch('/v1/tenants/{tenant}', [\App\Http\Controllers\Api\V1\TenantController::class, 'update']);
+        Route::delete('/v1/tenants/{tenant}', [\App\Http\Controllers\Api\V1\TenantController::class, 'destroy']);
     });
 });
