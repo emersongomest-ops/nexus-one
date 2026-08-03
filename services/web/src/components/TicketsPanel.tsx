@@ -17,6 +17,7 @@ import {
   createTicket,
   ensureDemoTicketsForTenant,
   fetchChatDirectory,
+  fetchGmuds,
   fetchTicketDashboard,
   fetchTicketDetail,
   fetchTickets,
@@ -29,6 +30,7 @@ import {
   updateTicket,
   type AiCitation,
   type DirectoryPerson,
+  type GmudRow,
   type TicketDashboard,
   type TicketMessage,
   type TicketRow,
@@ -49,10 +51,17 @@ const THEMES: TicketTheme[] = [
   "other",
 ];
 
+/** Legacy filter/board values; `gmud` status is back-compat only (ADR-NX-043). */
 const STATUSES = ["open", "gmud", "sla_breached", "closed"] as const;
+/** Status transitions from list/drawer — do not create new `gmud` tickets. */
+const MUTABLE_STATUSES = ["open", "sla_breached", "closed"] as const;
 const KANBAN_COLUMNS = ["open", "gmud", "sla_breached", "closed"] as const;
 const PRIORITIES = ["low", "normal", "high", "urgent"] as const;
 
+/**
+ * @deprecated Prefer WorkKanbanPanel / GmudEntityPanel (ADR-NX-043).
+ * `kanban`/`gmud` modes kept for residual tests only — not mounted in workspace nav.
+ */
 export type TicketsPanelMode = "list" | "kanban" | "gmud";
 
 function ticketNumber(row: TicketRow): string {
@@ -128,7 +137,22 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
   const [dragOverCol, setDragOverCol] = useState<(typeof STATUSES)[number] | null>(null);
   const [presenceCount, setPresenceCount] = useState<number | null>(null);
   const [presenceLabel, setPresenceLabel] = useState<string>("");
+  const [linkedGmuds, setLinkedGmuds] = useState<GmudRow[]>([]);
   const showAi = canUseAiAssist();
+
+  useEffect(() => {
+    if (!selectedId) {
+      setLinkedGmuds([]);
+      return;
+    }
+    void fetchGmuds()
+      .then((list) =>
+        setLinkedGmuds(
+          list.filter((g) => (g.linked_ticket_ids ?? []).includes(selectedId)),
+        ),
+      )
+      .catch(() => setLinkedGmuds([]));
+  }, [selectedId]);
 
   useEffect(() => {
     if (!selectedId) {
@@ -996,7 +1020,10 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                                       );
                                     }}
                                   >
-                                    {STATUSES.map((value) => (
+                                    {(row.status === "gmud"
+                                      ? ([...MUTABLE_STATUSES, "gmud"] as const)
+                                      : MUTABLE_STATUSES
+                                    ).map((value) => (
                                       <option key={value} value={value}>
                                         {statusLabel(value)}
                                       </option>
@@ -1179,7 +1206,10 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                     )
                   }
                 >
-                  {STATUSES.map((value) => (
+                  {(detail.status === "gmud"
+                    ? ([...MUTABLE_STATUSES, "gmud"] as const)
+                    : MUTABLE_STATUSES
+                  ).map((value) => (
                     <option key={value} value={value}>
                       {statusLabel(value)}
                     </option>
@@ -1253,6 +1283,20 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                   onBlur={(e) => void onTeamAreaChange("area", e.target.value)}
                 />
               </label>
+              <section data-testid="ticket-linked-gmuds">
+                <h4>{t.navGmud}</h4>
+                {linkedGmuds.length === 0 ? (
+                  <p className="nx-mute">—</p>
+                ) : (
+                  <ul>
+                    {linkedGmuds.map((g) => (
+                      <li key={g.id}>
+                        <code>{g.number}</code> · {g.stage}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
               <div className="nx-ticket-props__row">
                 <span>{t.ticketsTheme}</span>
                 <strong>{themeLabel(String(detail.theme ?? "general"))}</strong>

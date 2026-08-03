@@ -20,6 +20,7 @@ import { BrandMesh } from "@/components/BrandMesh";
 import { ChatWidget } from "@/components/ChatWidget";
 import { DashboardPanel } from "@/components/DashboardPanel";
 import { KnowledgePanel } from "@/components/KnowledgePanel";
+import { NamedOrgGroupPanel } from "@/components/NamedOrgGroupPanel";
 import { NotificationsPanel } from "@/components/NotificationsPanel";
 import { PermissionsPanel } from "@/components/PermissionsPanel";
 import { PrefsControls } from "@/components/PrefsControls";
@@ -27,6 +28,8 @@ import { usePrefs } from "@/components/PrefsProvider";
 import { ServicesHubPanel } from "@/components/ServicesHubPanel";
 import { TeamPanel } from "@/components/TeamPanel";
 import { TicketsPanel } from "@/components/TicketsPanel";
+import { WorkKanbanPanel } from "@/components/WorkKanbanPanel";
+import { GmudEntityPanel } from "@/components/GmudEntityPanel";
 import { UserMenu } from "@/components/UserMenu";
 import { WorkflowsPanel } from "@/components/WorkflowsPanel";
 import { WorkspaceFooter } from "@/components/WorkspaceFooter";
@@ -57,6 +60,8 @@ type Tab =
   | "agent"
   | "knowledge"
   | "team"
+  | "ops-teams"
+  | "approver-groups"
   | "permissions"
   | "billing"
   | "workflows"
@@ -247,6 +252,8 @@ export default function WorkspacePage() {
   ];
 
   const moreNav: NavItem[] = [
+    { id: "ops-teams", label: t.navOpsTeams },
+    { id: "approver-groups", label: t.navApproverGroups },
     ...(showAdmin ? [{ id: "team" as const, label: t.navTeam }] : []),
     ...(showAdmin ? [{ id: "permissions" as const, label: t.navPermissions }] : []),
     ...(showAdmin ? [{ id: "billing" as const, label: t.navBilling }] : []),
@@ -366,11 +373,15 @@ export default function WorkspacePage() {
             {tab === "dashboard" ? <DashboardPanel /> : null}
             {tab === "accounts" ? <AccountsPanel /> : null}
             {tab === "tickets" ? <TicketsPanel mode="list" /> : null}
-            {tab === "kanban" ? <TicketsPanel mode="kanban" /> : null}
-            {tab === "gmud" ? <TicketsPanel mode="gmud" /> : null}
+            {tab === "kanban" ? <WorkKanbanPanel /> : null}
+            {tab === "gmud" ? <GmudEntityPanel /> : null}
             {tab === "agent" ? <AgentHubPanel /> : null}
             {tab === "knowledge" ? <KnowledgePanel /> : null}
             {tab === "team" ? <TeamPanel /> : null}
+            {tab === "ops-teams" ? <NamedOrgGroupPanel kind="teams" /> : null}
+            {tab === "approver-groups" ? (
+              <NamedOrgGroupPanel kind="groups" />
+            ) : null}
             {tab === "permissions" ? <PermissionsPanel /> : null}
             {tab === "billing" ? <BillingPanel /> : null}
             {tab === "workflows" ? <WorkflowsPanel /> : null}

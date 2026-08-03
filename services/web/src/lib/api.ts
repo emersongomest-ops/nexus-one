@@ -146,6 +146,8 @@ export async function fetchMe(options?: {
   user_id: number;
   email: string;
   name: string;
+  cpf?: string | null;
+  avatar_url?: string | null;
   role: string | null;
   service: string;
   platform_super: boolean;
@@ -174,6 +176,8 @@ export async function fetchMe(options?: {
     user_id?: number;
     email?: string;
     name?: string;
+    cpf?: string | null;
+    avatar_url?: string | null;
     role?: string | null;
     service?: string;
     platform_super?: boolean;
@@ -193,6 +197,8 @@ export async function fetchMe(options?: {
     user_id: body.user_id,
     email: body.email ?? '',
     name: body.name ?? '',
+    cpf: body.cpf ?? null,
+    avatar_url: body.avatar_url ?? null,
     role: body.role ?? null,
     service: body.service ?? 'core-platform',
     platform_super: Boolean(body.platform_super),
@@ -387,6 +393,7 @@ export type TicketRow = {
   status: string;
   priority?: 'low' | 'normal' | 'high' | 'urgent' | string;
   assignee_user_id?: number | null;
+  created_by?: number;
   created_at?: string;
   updated_at?: string;
   sla_due_at?: string | null;
@@ -404,6 +411,78 @@ export type TicketDashboard = {
   breached: number;
   gmud: number;
   closed: number;
+};
+
+/** Work kanban (ADR-NX-043) — not ticket statuses. */
+export type WorkBoard = {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description: string;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+};
+
+export type WorkColumn = {
+  id: string;
+  board_id: string;
+  tenant_id: string;
+  name: string;
+  position: number;
+};
+
+export type WorkCard = {
+  id: string;
+  board_id: string;
+  column_id: string;
+  tenant_id: string;
+  number: string;
+  title: string;
+  description: string;
+  position: number;
+  ticket_id: string | null;
+  created_by: number;
+};
+
+export type WorkBoardDetail = {
+  board: WorkBoard;
+  columns: WorkColumn[];
+  cards: WorkCard[];
+};
+
+export type GmudStage =
+  | 'aguardando_aprovacao'
+  | 'aprovado'
+  | 'analise'
+  | 'desenvolvimento'
+  | 'testes'
+  | 'encerrada'
+  | 'cancelada';
+
+export type GmudApprover = {
+  user_id: number;
+  approved: boolean;
+  approved_at: string | null;
+};
+
+export type GmudRow = {
+  id: string;
+  tenant_id: string;
+  number: string;
+  stage: GmudStage | string;
+  requesting_area: string;
+  description: string;
+  impl_team_ids: string[];
+  impl_user_ids: number[];
+  linked_ticket_ids: string[];
+  linked_card_ids: string[];
+  approvers: GmudApprover[];
+  planning: Record<string, unknown>;
+  created_by: number;
+  created_at: string;
+  updated_at: string;
+  cancelled_at: string | null;
 };
 
 export type TicketMessage = {
@@ -550,28 +629,37 @@ function unwrapList<T>(body: unknown): T[] {
   return [];
 }
 
-export async function updateMe(name: string): Promise<{
+export async function updateMe(
+  name: string,
+  opts?: { cpf?: string | null },
+): Promise<{
   tenant_id: string;
   user_id: number;
   email: string;
   name: string;
+  cpf?: string | null;
   role: string | null;
   service: string;
 }> {
   const { token, tenantId } = await authTenant();
+  const payload: Record<string, unknown> = { name };
+  if (opts && 'cpf' in opts) {
+    payload.cpf = opts.cpf;
+  }
   const res = await fetch(`${coreBase()}/api/v1/me`, {
     method: 'PATCH',
     headers: {
       ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(payload),
   });
   const body = (await parseJson(res)) as ApiErrorBody & {
     tenant_id?: string;
     user_id?: number;
     email?: string;
     name?: string;
+    cpf?: string | null;
     role?: string | null;
     service?: string;
   };
@@ -583,9 +671,67 @@ export async function updateMe(name: string): Promise<{
     user_id: body.user_id,
     email: body.email ?? '',
     name: body.name ?? name,
+    cpf: body.cpf ?? null,
     role: body.role ?? null,
     service: body.service ?? 'core-platform',
   };
+}
+
+export async function uploadAvatar(file: File): Promise<{ avatar_url: string | null }> {
+  const { token, tenantId } = await authTenant();
+  const form = new FormData();
+  form.append('avatar', file);
+  const res = await fetch(`${coreBase()}/api/v1/me/avatar`, {
+    method: 'POST',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    body: form,
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & { avatar_url?: string | null };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return { avatar_url: body.avatar_url ?? null };
+}
+
+export async function deleteAvatar(): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}/api/v1/me/avatar`, {
+    method: 'DELETE',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
+}
+
+export type ActivityEvent = {
+  id: number;
+  tenant_id: string | null;
+  type: string;
+  meta: Record<string, unknown> | null;
+  created_at: string;
+};
+
+export async function fetchMyActivity(opts?: {
+  limit?: number;
+  offset?: number;
+}): Promise<{ data: ActivityEvent[]; meta: { has_more: boolean } }> {
+  const { token, tenantId } = await authTenant();
+  const params = new URLSearchParams();
+  if (opts?.limit) params.set('limit', String(opts.limit));
+  if (opts?.offset) params.set('offset', String(opts.offset));
+  const qs = params.toString();
+  const res = await fetch(`${coreBase()}/api/v1/me/activity${qs ? `?${qs}` : ''}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: ActivityEvent[];
+    meta?: { has_more?: boolean };
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return { data: body.data ?? [], meta: { has_more: Boolean(body.meta?.has_more) } };
 }
 
 export async function changePassword(input: {
@@ -616,6 +762,118 @@ export async function fetchMemberships(): Promise<MembershipRow[]> {
     throw new ApiError(res.status, body as ApiErrorBody);
   }
   return unwrapList<MembershipRow>(body);
+}
+
+export type NamedOrgGroup = {
+  id: string;
+  tenant_id: string;
+  name: string;
+  description?: string | null;
+  user_ids: number[];
+  users?: Array<{ id: number; name?: string | null; email?: string | null }>;
+};
+
+async function fetchNamedOrgGroups(path: string): Promise<NamedOrgGroup[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}${path}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<NamedOrgGroup>(body);
+}
+
+async function mutateNamedOrgGroup(
+  path: string,
+  method: "POST" | "PATCH" | "DELETE",
+  input?: { name?: string; description?: string | null; user_ids?: number[] },
+): Promise<NamedOrgGroup | void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`${coreBase()}${path}`, {
+    method,
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      ...(method === "DELETE" ? {} : { "Content-Type": "application/json" }),
+    },
+    body: method === "DELETE" ? undefined : JSON.stringify(input ?? {}),
+  });
+  if (method === "DELETE") {
+    if (!res.ok) {
+      throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+    }
+    return;
+  }
+  const body = (await parseJson(res)) as ApiErrorBody & NamedOrgGroup;
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return body as NamedOrgGroup;
+}
+
+export function fetchOpsTeams(): Promise<NamedOrgGroup[]> {
+  return fetchNamedOrgGroups("/api/v1/teams");
+}
+
+export function createOpsTeam(input: {
+  name: string;
+  description?: string | null;
+  user_ids?: number[];
+}): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup("/api/v1/teams", "POST", input) as Promise<NamedOrgGroup>;
+}
+
+export function updateOpsTeam(
+  id: string,
+  input: { name: string; description?: string | null; user_ids?: number[] },
+): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup(
+    `/api/v1/teams/${encodeURIComponent(id)}`,
+    "PATCH",
+    input,
+  ) as Promise<NamedOrgGroup>;
+}
+
+export function deleteOpsTeam(id: string): Promise<void> {
+  return mutateNamedOrgGroup(
+    `/api/v1/teams/${encodeURIComponent(id)}`,
+    "DELETE",
+  ) as Promise<void>;
+}
+
+export function fetchApproverGroups(): Promise<NamedOrgGroup[]> {
+  return fetchNamedOrgGroups("/api/v1/approver-groups");
+}
+
+export function createApproverGroup(input: {
+  name: string;
+  description?: string | null;
+  user_ids?: number[];
+}): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup(
+    "/api/v1/approver-groups",
+    "POST",
+    input,
+  ) as Promise<NamedOrgGroup>;
+}
+
+export function updateApproverGroup(
+  id: string,
+  input: { name: string; description?: string | null; user_ids?: number[] },
+): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup(
+    `/api/v1/approver-groups/${encodeURIComponent(id)}`,
+    "PATCH",
+    input,
+  ) as Promise<NamedOrgGroup>;
+}
+
+export function deleteApproverGroup(id: string): Promise<void> {
+  return mutateNamedOrgGroup(
+    `/api/v1/approver-groups/${encodeURIComponent(id)}`,
+    "DELETE",
+  ) as Promise<void>;
 }
 
 export async function inviteMembership(input: {
@@ -999,6 +1257,217 @@ export async function updateTicket(
   if (!res.ok || !body.id) {
     throw new ApiError(res.status, body);
   }
+  return body;
+}
+
+export async function fetchBoards(): Promise<WorkBoard[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/boards`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) throw new ApiError(res.status, body as ApiErrorBody);
+  return unwrapList<WorkBoard>(body);
+}
+
+export async function createBoard(input: {
+  name: string;
+  description?: string;
+}): Promise<{ board: WorkBoard; columns: WorkColumn[] }> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/boards`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      name: input.name,
+      description: input.description ?? '',
+      with_default_columns: true,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    board?: WorkBoard;
+    columns?: WorkColumn[];
+  };
+  if (!res.ok || !body.board?.id) throw new ApiError(res.status, body);
+  return { board: body.board, columns: body.columns ?? [] };
+}
+
+export async function fetchBoardDetail(boardId: string): Promise<WorkBoardDetail> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/boards/${encodeURIComponent(boardId)}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkBoardDetail;
+  if (!res.ok || !body.board?.id) throw new ApiError(res.status, body);
+  return {
+    board: body.board,
+    columns: Array.isArray(body.columns) ? body.columns : [],
+    cards: Array.isArray(body.cards) ? body.cards : [],
+  };
+}
+
+export async function createBoardCard(
+  boardId: string,
+  input: { column_id: string; title: string; description?: string },
+): Promise<WorkCard> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/boards/${encodeURIComponent(boardId)}/cards`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkCard;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function moveBoardCard(
+  boardId: string,
+  cardId: string,
+  input: { column_id: string; position?: number },
+): Promise<WorkCard> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/boards/${encodeURIComponent(boardId)}/cards/${encodeURIComponent(cardId)}/move`,
+    {
+      method: 'POST',
+      headers: {
+        ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = (await parseJson(res)) as ApiErrorBody & WorkCard;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function fetchGmuds(): Promise<GmudRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) throw new ApiError(res.status, body as ApiErrorBody);
+  return unwrapList<GmudRow>(body);
+}
+
+export async function fetchGmud(gmudId: string): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds/${encodeURIComponent(gmudId)}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function createGmud(input: {
+  requesting_area: string;
+  description?: string;
+  approver_user_ids: number[];
+  impl_team_ids?: string[];
+  impl_user_ids?: number[];
+  linked_ticket_ids?: string[];
+  linked_card_ids?: string[];
+  planning?: Record<string, unknown>;
+}): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function patchGmud(
+  gmudId: string,
+  input: {
+    requesting_area?: string;
+    description?: string;
+    approver_user_ids?: number[];
+    impl_team_ids?: string[];
+    impl_user_ids?: number[];
+    linked_ticket_ids?: string[];
+    linked_card_ids?: string[];
+    planning?: Record<string, unknown>;
+  },
+): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds/${encodeURIComponent(gmudId)}`, {
+    method: 'PATCH',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function createBoardColumn(
+  boardId: string,
+  input: { name: string; position?: number },
+): Promise<WorkColumn> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/boards/${encodeURIComponent(boardId)}/columns`, {
+    method: 'POST',
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(input),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & WorkColumn;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function approveGmud(gmudId: string): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds/${encodeURIComponent(gmudId)}/approve`, {
+    method: 'POST',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function advanceGmud(gmudId: string): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds/${encodeURIComponent(gmudId)}/advance`, {
+    method: 'POST',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function cancelGmud(gmudId: string): Promise<GmudRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/gmuds/${encodeURIComponent(gmudId)}/cancel`, {
+    method: 'POST',
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & GmudRow;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
   return body;
 }
 
@@ -1498,6 +1967,8 @@ export type KnowledgeDocSummary = {
   expires_at: string | null;
   created_at: string;
   version: number;
+  /** Default false — hidden from plain members unless the uploader opted in. */
+  visible_to_users?: boolean;
 };
 
 export async function searchKnowledge(query: string): Promise<{
@@ -1569,6 +2040,7 @@ export async function ingestKnowledgeDocument(input: {
   title: string;
   body: string;
   approved?: boolean;
+  visibleToUsers?: boolean;
 }): Promise<KnowledgeIngestResult> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/knowledge', {
@@ -1577,7 +2049,12 @@ export async function ingestKnowledgeDocument(input: {
       ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify(input),
+    body: JSON.stringify({
+      title: input.title,
+      body: input.body,
+      approved: input.approved,
+      visible_to_users: input.visibleToUsers,
+    }),
   });
   const body = (await parseJson(res)) as ApiErrorBody & KnowledgeIngestResult;
   if (!res.ok || !body.id) {
@@ -1767,6 +2244,99 @@ export async function runWorkflowExecution(
     throw new ApiError(res.status, body);
   }
   return body;
+}
+
+export type AlertPriority = "low" | "normal" | "high" | "critical";
+
+export type AlertRow = {
+  id: string;
+  tenant_id: string;
+  sender_user_id: string;
+  title: string;
+  body: string;
+  priority: AlertPriority;
+  recipient_user_ids: string[];
+  scheduled_at: number | null;
+  dispatched_at: number | null;
+  created_at: number;
+};
+
+export type PendingAlert = {
+  receipt_id: string;
+  alert_id: string;
+  title: string;
+  body: string;
+  priority: AlertPriority;
+  color: string;
+  sender_user_id: string;
+  created_at: number;
+  delivered_at: number;
+};
+
+export async function createAlert(input: {
+  title: string;
+  body: string;
+  priority: AlertPriority;
+  audience: "tenant" | "role";
+  role?: string;
+  scheduledAt?: string | null;
+}): Promise<AlertRow> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch("/api/alerts", {
+    method: "POST",
+    headers: {
+      ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      title: input.title,
+      body: input.body,
+      priority: input.priority,
+      audience: input.audience,
+      role: input.role,
+      scheduled_at: input.scheduledAt ?? null,
+    }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & AlertRow;
+  if (!res.ok || !body.id) {
+    throw new ApiError(res.status, body);
+  }
+  return body;
+}
+
+export async function fetchAlertsSent(): Promise<AlertRow[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch("/api/alerts", {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<AlertRow>(body);
+}
+
+export async function fetchAlertsPending(): Promise<PendingAlert[]> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch("/api/alerts/pending", {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = await parseJson(res);
+  if (!res.ok) {
+    throw new ApiError(res.status, body as ApiErrorBody);
+  }
+  return unwrapList<PendingAlert>(body);
+}
+
+export async function acknowledgeAlert(receiptId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(`/api/alerts/${encodeURIComponent(receiptId)}/acknowledge`, {
+    method: "POST",
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  if (!res.ok) {
+    throw new ApiError(res.status, (await parseJson(res)) as ApiErrorBody);
+  }
 }
 
 export type NotificationOutboxRow = {

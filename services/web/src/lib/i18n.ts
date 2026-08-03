@@ -45,6 +45,8 @@ export type Messages = {
   navKanban: string;
   navGmud: string;
   navAgent: string;
+  navOpsTeams: string;
+  navApproverGroups: string;
   navTeam: string;
   navPermissions: string;
   navBilling: string;
@@ -210,6 +212,19 @@ export type Messages = {
   agentReplySend: string;
   agentReplySent: string;
   agentThreadCount: string;
+  opsTeamsTitle: string;
+  opsTeamsLede: string;
+  opsTeamsEmpty: string;
+  opsTeamsCreate: string;
+  approverGroupsTitle: string;
+  approverGroupsLede: string;
+  approverGroupsEmpty: string;
+  approverGroupsCreate: string;
+  orgGroupName: string;
+  orgGroupDescription: string;
+  orgGroupMembers: string;
+  orgGroupMembersCount: string;
+  orgGroupDeleteConfirm: string;
   ticketsDashOpen: string;
   ticketsDashAwaiting: string;
   ticketsDashAtRisk: string;
@@ -647,7 +662,9 @@ const ptBR: Messages = {
   navKanban: "Kanban",
   navGmud: "GMUD",
   navAgent: "Agente",
-  navTeam: "Equipe",
+  navOpsTeams: "Equipes",
+  navApproverGroups: "Grupos",
+  navTeam: "Membros",
   navPermissions: "Permissões",
   navBilling: "Plano",
   navKnowledge: "Base",
@@ -827,6 +844,19 @@ const ptBR: Messages = {
   agentReplySend: "Enviar no ticket",
   agentReplySent: "Resposta enviada na thread do ticket.",
   agentThreadCount: "{n} mensagens na thread",
+  opsTeamsTitle: "Equipes",
+  opsTeamsLede: "Equipes de implantação (N:N com membros). Usadas em GMUD e ops.",
+  opsTeamsEmpty: "Nenhuma equipe ainda.",
+  opsTeamsCreate: "Nova equipe",
+  approverGroupsTitle: "Grupos aprovadores",
+  approverGroupsLede: "Grupos CAB/aprovação (N:N). Expandem para usuários na GMUD.",
+  approverGroupsEmpty: "Nenhum grupo ainda.",
+  approverGroupsCreate: "Novo grupo",
+  orgGroupName: "Nome",
+  orgGroupDescription: "Descrição",
+  orgGroupMembers: "Membros",
+  orgGroupMembersCount: "{n} membros",
+  orgGroupDeleteConfirm: "Excluir este registro?",
   ticketsScopeNote:
     "Mesa do tenant ativo. Chat flutuante e assistente IA (owner/admin) estão no workspace; Knowledge cobre txt/md/csv, PDF/DOCX/XLSX e imagens com OCR.",
   ticketsEmpty: "Nenhum ticket neste filtro. Ajuste filtros ou abra um chamado.",
@@ -1293,7 +1323,9 @@ const en: Messages = {
   navKanban: "Kanban",
   navGmud: "GMUD",
   navAgent: "Agent",
-  navTeam: "Team",
+  navOpsTeams: "Teams",
+  navApproverGroups: "Approver groups",
+  navTeam: "Members",
   navPermissions: "Permissions",
   navBilling: "Plan",
   navKnowledge: "Knowledge",
@@ -1473,6 +1505,19 @@ const en: Messages = {
   agentReplySend: "Send on ticket",
   agentReplySent: "Reply sent on the ticket thread.",
   agentThreadCount: "{n} messages in the thread",
+  opsTeamsTitle: "Teams",
+  opsTeamsLede: "Implementation teams (N:N with members). Used in GMUD and ops.",
+  opsTeamsEmpty: "No teams yet.",
+  opsTeamsCreate: "New team",
+  approverGroupsTitle: "Approver groups",
+  approverGroupsLede: "CAB/approver groups (N:N). Expand to users on GMUD.",
+  approverGroupsEmpty: "No groups yet.",
+  approverGroupsCreate: "New group",
+  orgGroupName: "Name",
+  orgGroupDescription: "Description",
+  orgGroupMembers: "Members",
+  orgGroupMembersCount: "{n} members",
+  orgGroupDeleteConfirm: "Delete this record?",
   ticketsScopeNote:
     "Active-tenant desk. Floating chat and AI assist (owner/admin) are in the workspace; Knowledge covers txt/md/csv, PDF/DOCX/XLSX, and images with OCR.",
   ticketsEmpty: "No tickets for this filter. Adjust filters or open a ticket.",
@@ -1935,7 +1980,9 @@ const es: Messages = {
   navKanban: "Kanban",
   navGmud: "GMUD",
   navAgent: "Agente",
-  navTeam: "Equipo",
+  navOpsTeams: "Equipos",
+  navApproverGroups: "Grupos aprobadores",
+  navTeam: "Miembros",
   navPermissions: "Permisos",
   navBilling: "Plan",
   navKnowledge: "Base",
@@ -2115,6 +2162,19 @@ const es: Messages = {
   agentReplySend: "Enviar en el ticket",
   agentReplySent: "Respuesta enviada en el hilo del ticket.",
   agentThreadCount: "{n} mensajes en el hilo",
+  opsTeamsTitle: "Equipos",
+  opsTeamsLede: "Equipos de implantación (N:N). Usados en GMUD y ops.",
+  opsTeamsEmpty: "Aún no hay equipos.",
+  opsTeamsCreate: "Nuevo equipo",
+  approverGroupsTitle: "Grupos aprobadores",
+  approverGroupsLede: "Grupos CAB/aprobación (N:N). Se expanden a usuarios en GMUD.",
+  approverGroupsEmpty: "Aún no hay grupos.",
+  approverGroupsCreate: "Nuevo grupo",
+  orgGroupName: "Nombre",
+  orgGroupDescription: "Descripción",
+  orgGroupMembers: "Miembros",
+  orgGroupMembersCount: "{n} miembros",
+  orgGroupDeleteConfirm: "¿Eliminar este registro?",
   ticketsScopeNote:
     "Mesa del tenant activo. Chat flotante y asistente IA (owner/admin) están en el workspace; Knowledge cubre txt/md/csv, PDF/DOCX/XLSX e imágenes con OCR.",
   ticketsEmpty: "Ningún ticket en este filtro. Ajusta filtros o abre un ticket.",
