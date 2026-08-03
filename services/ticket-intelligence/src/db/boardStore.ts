@@ -42,6 +42,9 @@ export type BoardStore = {
     description?: string;
     ticketId?: string | null;
     position?: number;
+    assigneeUserId?: number | null;
+    dueAt?: string | null;
+    priority?: 'low' | 'normal' | 'high' | 'urgent';
   }): Promise<BoardCardRow>;
   listCards(tenantId: string, boardId: string): Promise<BoardCardRow[]>;
   findCard(tenantId: string, boardId: string, cardId: string): Promise<BoardCardRow | null>;
@@ -54,6 +57,9 @@ export type BoardStore = {
       description?: string;
       ticketId?: string | null;
       position?: number;
+      assigneeUserId?: number | null;
+      dueAt?: string | null;
+      priority?: 'low' | 'normal' | 'high' | 'urgent';
     },
   ): Promise<BoardCardRow>;
   moveCard(input: {

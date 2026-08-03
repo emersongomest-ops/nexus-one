@@ -445,6 +445,9 @@ export type WorkCard = {
   description: string;
   position: number;
   ticket_id: string | null;
+  assignee_user_id?: number | null;
+  due_at?: string | null;
+  priority?: 'low' | 'normal' | 'high' | 'urgent';
   created_by: number;
 };
 
@@ -1576,7 +1579,14 @@ export async function fetchBoardDetail(boardId: string): Promise<WorkBoardDetail
 
 export async function createBoardCard(
   boardId: string,
-  input: { column_id: string; title: string; description?: string },
+  input: {
+    column_id: string;
+    title: string;
+    description?: string;
+    assignee_user_id?: number | null;
+    due_at?: string | null;
+    priority?: 'low' | 'normal' | 'high' | 'urgent';
+  },
 ): Promise<WorkCard> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/boards/${encodeURIComponent(boardId)}/cards`, {

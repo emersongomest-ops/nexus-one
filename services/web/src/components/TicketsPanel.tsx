@@ -11,6 +11,7 @@ import {
 import type Echo from "laravel-echo";
 import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
+import { ticketCardClassName } from "@/lib/ticketBorder3d";
 import {
   ApiError,
   canUseAiAssist,
@@ -1029,7 +1030,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                 <li key={row.id}>
                   <button
                     type="button"
-                    className="nx-ticket-inbox__item"
+                    className={ticketCardClassName("nx-ticket-inbox__item")}
                     data-testid={`ticket-row-${row.id}`}
                     data-selected={selectedId === row.id ? "true" : "false"}
                     data-status={row.status}
@@ -1105,7 +1106,9 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
                           {cards.map((row) => (
                             <li key={row.id}>
                               <article
-                                className="nx-ticket-kanban__card"
+                                className={ticketCardClassName(
+                                  "nx-ticket-kanban__card",
+                                )}
                                 data-testid={`kanban-card-${row.id}`}
                                 data-selected={
                                   selectedId === row.id ? "true" : "false"

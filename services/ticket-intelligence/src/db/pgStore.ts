@@ -95,6 +95,9 @@ CREATE TABLE IF NOT EXISTS board_cards (
   description TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL DEFAULT 0,
   ticket_id TEXT,
+  assignee_user_id INTEGER,
+  due_at TIMESTAMPTZ,
+  priority TEXT NOT NULL DEFAULT 'normal',
   created_by INTEGER NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL
@@ -131,6 +134,9 @@ ALTER TABLE tickets ADD COLUMN IF NOT EXISTS first_response_at TIMESTAMPTZ;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS team TEXT;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS area TEXT;
 ALTER TABLE tickets ADD COLUMN IF NOT EXISTS number TEXT;
+ALTER TABLE board_cards ADD COLUMN IF NOT EXISTS assignee_user_id INTEGER;
+ALTER TABLE board_cards ADD COLUMN IF NOT EXISTS due_at TIMESTAMPTZ;
+ALTER TABLE board_cards ADD COLUMN IF NOT EXISTS priority TEXT NOT NULL DEFAULT 'normal';
 `;
 
 function parseJsonArray<T>(raw: string | null | undefined, fallback: T[] = []): T[] {
@@ -184,6 +190,21 @@ function conflict(message: string, code: string): Error {
 
 function notFound(message: string): Error {
   return Object.assign(new Error(message), { statusCode: 404, code: 'NOT_FOUND' });
+}
+
+function normalizeBoardCard(row: BoardCardRow): BoardCardRow {
+  const priority = row.priority;
+  const ok =
+    priority === 'low' ||
+    priority === 'normal' ||
+    priority === 'high' ||
+    priority === 'urgent';
+  return {
+    ...row,
+    assignee_user_id: row.assignee_user_id ?? null,
+    due_at: row.due_at ?? null,
+    priority: ok ? priority : 'normal',
+  };
 }
 
 async function allocateNumber(
@@ -589,26 +610,33 @@ export async function openPgStore(databaseUrl: string): Promise<TiStore> {
         description: input.description ?? '',
         position,
         ticket_id: input.ticketId ?? null,
+        assignee_user_id: input.assigneeUserId ?? null,
+        due_at: input.dueAt ?? null,
+        priority: input.priority ?? 'normal',
         created_by: input.userId,
         created_at: now,
         updated_at: now,
       };
       await sql`
         INSERT INTO board_cards
-          (id, board_id, column_id, tenant_id, number, title, description, position, ticket_id, created_by, created_at, updated_at)
+          (id, board_id, column_id, tenant_id, number, title, description, position, ticket_id,
+           assignee_user_id, due_at, priority, created_by, created_at, updated_at)
         VALUES
           (${row.id}, ${row.board_id}, ${row.column_id}, ${row.tenant_id}, ${row.number}, ${row.title},
-           ${row.description}, ${row.position}, ${row.ticket_id}, ${row.created_by}, ${row.created_at}, ${row.updated_at})
+           ${row.description}, ${row.position}, ${row.ticket_id},
+           ${row.assignee_user_id}, ${row.due_at}, ${row.priority},
+           ${row.created_by}, ${row.created_at}, ${row.updated_at})
       `;
       return row;
     },
 
     async listCards(tenantId, boardId) {
-      return await sql<BoardCardRow[]>`
+      const rows = await sql<BoardCardRow[]>`
         SELECT * FROM board_cards
         WHERE tenant_id = ${tenantId} AND board_id = ${boardId}
         ORDER BY column_id ASC, position ASC, created_at ASC
       `;
+      return rows.map(normalizeBoardCard);
     },
 
     async findCard(tenantId, boardId, cardId) {
@@ -616,7 +644,7 @@ export async function openPgStore(databaseUrl: string): Promise<TiStore> {
         SELECT * FROM board_cards
         WHERE tenant_id = ${tenantId} AND board_id = ${boardId} AND id = ${cardId}
       `;
-      return rows[0] ?? null;
+      return rows[0] ? normalizeBoardCard(rows[0]) : null;
     },
 
     async updateCard(tenantId, boardId, cardId, fields) {
@@ -630,13 +658,20 @@ export async function openPgStore(databaseUrl: string): Promise<TiStore> {
         ticket_id:
           fields.ticketId !== undefined ? fields.ticketId : current.ticket_id,
         position: fields.position ?? current.position,
+        assignee_user_id:
+          fields.assigneeUserId !== undefined
+            ? fields.assigneeUserId
+            : current.assignee_user_id,
+        due_at: fields.dueAt !== undefined ? fields.dueAt : current.due_at,
+        priority: fields.priority ?? current.priority,
         updated_at: new Date().toISOString(),
       };
       await sql`
         UPDATE board_cards
         SET title = ${next.title}, description = ${next.description},
             ticket_id = ${next.ticket_id}, position = ${next.position},
-            updated_at = ${next.updated_at}
+            assignee_user_id = ${next.assignee_user_id}, due_at = ${next.due_at},
+            priority = ${next.priority}, updated_at = ${next.updated_at}
         WHERE id = ${cardId} AND tenant_id = ${tenantId} AND board_id = ${boardId}
       `;
       return next;

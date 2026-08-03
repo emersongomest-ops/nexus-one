@@ -3338,6 +3338,58 @@ body.nx-dragging * {
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
+/**
+ * UX-K5 — corner-weighted 3D border (thicker at corners, fades mid-edge).
+ * Opt-out: NEXT_PUBLIC_TICKET_BORDER_3D=0
+ */
+.nx-border-3d {
+  position: relative;
+  border-color: transparent;
+  isolation: isolate;
+}
+
+.nx-border-3d::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+  padding: 2px;
+  background:
+    linear-gradient(
+      135deg,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 70%, transparent) 0%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 18%, transparent) 22%,
+      transparent 38%,
+      transparent 62%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 18%, transparent) 78%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 70%, transparent) 100%
+    ),
+    linear-gradient(
+      45deg,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 70%, transparent) 0%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 18%, transparent) 22%,
+      transparent 38%,
+      transparent 62%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 18%, transparent) 78%,
+      color-mix(in oklab, var(--nx-ink, #1a1a1a) 70%, transparent) 100%
+    );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+
+.nx-border-3d > * {
+  position: relative;
+  z-index: 1;
+}
+
 .nx-ticket-kanban__card-head {
   display: flex;
   align-items: center;

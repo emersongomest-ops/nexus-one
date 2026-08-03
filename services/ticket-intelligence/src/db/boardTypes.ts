@@ -30,6 +30,10 @@ export type BoardCardRow = {
   description: string;
   position: number;
   ticket_id: string | null;
+  /** UX-K1 — optional planner fields (nullable for legacy cards). */
+  assignee_user_id: number | null;
+  due_at: string | null;
+  priority: 'low' | 'normal' | 'high' | 'urgent';
   created_by: number;
   created_at: string;
   updated_at: string;

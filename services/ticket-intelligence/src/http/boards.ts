@@ -245,6 +245,9 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
         description: z.string().trim().max(4000).optional().default(''),
         ticket_id: z.string().trim().min(1).nullable().optional().default(null),
         position: z.number().int().min(0).optional(),
+        assignee_user_id: z.number().int().positive().nullable().optional(),
+        due_at: z.string().datetime().nullable().optional(),
+        priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
       })
       .safeParse(request.body);
     if (!parsed.success) {
@@ -264,6 +267,9 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
         description: parsed.data.description,
         ticketId: parsed.data.ticket_id,
         position: parsed.data.position,
+        assigneeUserId: parsed.data.assignee_user_id,
+        dueAt: parsed.data.due_at,
+        priority: parsed.data.priority,
       });
       return reply.status(201).send(card);
     } catch (err) {
@@ -291,13 +297,19 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
         description: z.string().trim().max(4000).optional(),
         ticket_id: z.string().trim().min(1).nullable().optional(),
         position: z.number().int().min(0).optional(),
+        assignee_user_id: z.number().int().positive().nullable().optional(),
+        due_at: z.string().datetime().nullable().optional(),
+        priority: z.enum(['low', 'normal', 'high', 'urgent']).optional(),
       })
       .refine(
         (v) =>
           v.title !== undefined ||
           v.description !== undefined ||
           v.ticket_id !== undefined ||
-          v.position !== undefined,
+          v.position !== undefined ||
+          v.assignee_user_id !== undefined ||
+          v.due_at !== undefined ||
+          v.priority !== undefined,
         { message: 'At least one field is required.' },
       )
       .safeParse(request.body);
@@ -314,6 +326,9 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
         description: parsed.data.description,
         ticketId: parsed.data.ticket_id,
         position: parsed.data.position,
+        assigneeUserId: parsed.data.assignee_user_id,
+        dueAt: parsed.data.due_at,
+        priority: parsed.data.priority,
       });
       return reply.send(card);
     } catch (err) {

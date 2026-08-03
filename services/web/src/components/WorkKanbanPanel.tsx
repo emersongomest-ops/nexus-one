@@ -11,6 +11,7 @@ import {
 } from "react";
 import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
+import { ticketCardClassName } from "@/lib/ticketBorder3d";
 import {
   ApiError,
   createBoard,
@@ -46,6 +47,10 @@ export function WorkKanbanPanel() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [newTitle, setNewTitle] = useState("");
+  const [newPriority, setNewPriority] = useState<
+    "low" | "normal" | "high" | "urgent"
+  >("normal");
+  const [newDueAt, setNewDueAt] = useState("");
   const [newColName, setNewColName] = useState("");
   const [newBoardName, setNewBoardName] = useState("");
   const [targetColumnId, setTargetColumnId] = useState("");
@@ -151,8 +156,12 @@ export function WorkKanbanPanel() {
       await createBoardCard(boardId, {
         column_id: columnId,
         title: newTitle.trim(),
+        priority: newPriority,
+        due_at: newDueAt.trim() ? new Date(newDueAt).toISOString() : null,
       });
       setNewTitle("");
+      setNewPriority("normal");
+      setNewDueAt("");
       await refreshDetail(boardId);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.ticketsCreateFail);
@@ -410,6 +419,28 @@ export function WorkKanbanPanel() {
               maxLength={255}
               data-testid="work-card-title"
             />
+            <select
+              value={newPriority}
+              onChange={(e) =>
+                setNewPriority(
+                  e.target.value as "low" | "normal" | "high" | "urgent",
+                )
+              }
+              data-testid="work-card-priority"
+              aria-label="priority"
+            >
+              <option value="low">low</option>
+              <option value="normal">normal</option>
+              <option value="high">high</option>
+              <option value="urgent">urgent</option>
+            </select>
+            <input
+              type="datetime-local"
+              value={newDueAt}
+              onChange={(e) => setNewDueAt(e.target.value)}
+              data-testid="work-card-due"
+              aria-label="due"
+            />
             <button
               type="submit"
               className="nx-btn nx-btn-primary"
@@ -514,7 +545,7 @@ export function WorkKanbanPanel() {
                   {colCards.map((card) => (
                     <li key={card.id}>
                       <article
-                        className="nx-ticket-kanban__card"
+                        className={ticketCardClassName("nx-ticket-kanban__card")}
                         draggable={editingCardId !== card.id}
                         data-testid={`work-card-${card.id}`}
                         data-dragging={dragCardId === card.id ? "true" : "false"}
@@ -571,6 +602,18 @@ export function WorkKanbanPanel() {
                         ) : (
                           <span className="nx-ticket-kanban__card-title">{card.title}</span>
                         )}
+                        <span
+                          className="nx-mute nx-work-card-meta"
+                          data-testid={`work-card-meta-${card.id}`}
+                        >
+                          {card.priority ?? "normal"}
+                          {card.due_at
+                            ? ` · ${new Date(card.due_at).toLocaleDateString()}`
+                            : ""}
+                          {card.assignee_user_id
+                            ? ` · #${card.assignee_user_id}`
+                            : ""}
+                        </span>
                         {card.ticket_id ? (
                           <em className="nx-mute" data-testid={`work-card-ticket-${card.id}`}>
                             ticket {card.ticket_id}

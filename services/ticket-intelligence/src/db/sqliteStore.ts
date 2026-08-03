@@ -99,6 +99,9 @@ CREATE TABLE IF NOT EXISTS board_cards (
   description TEXT NOT NULL DEFAULT '',
   position INTEGER NOT NULL DEFAULT 0,
   ticket_id TEXT,
+  assignee_user_id INTEGER,
+  due_at TEXT,
+  priority TEXT NOT NULL DEFAULT 'normal',
   created_by INTEGER NOT NULL,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
@@ -154,6 +157,22 @@ function migrateColumns(db: Database.Database): void {
   }
   if (!names.has('number')) {
     db.exec(`ALTER TABLE tickets ADD COLUMN number TEXT`);
+  }
+
+  const cardCols = db
+    .prepare(`PRAGMA table_info(board_cards)`)
+    .all() as Array<{ name: string }>;
+  const cardNames = new Set(cardCols.map((c) => c.name));
+  if (!cardNames.has('assignee_user_id')) {
+    db.exec(`ALTER TABLE board_cards ADD COLUMN assignee_user_id INTEGER`);
+  }
+  if (!cardNames.has('due_at')) {
+    db.exec(`ALTER TABLE board_cards ADD COLUMN due_at TEXT`);
+  }
+  if (!cardNames.has('priority')) {
+    db.exec(
+      `ALTER TABLE board_cards ADD COLUMN priority TEXT NOT NULL DEFAULT 'normal'`,
+    );
   }
 }
 
@@ -224,6 +243,21 @@ function gmudConflict(message: string, code: string): Error {
 
 function notFound(message: string): Error {
   return Object.assign(new Error(message), { statusCode: 404, code: 'NOT_FOUND' });
+}
+
+function normalizeBoardCard(row: BoardCardRow): BoardCardRow {
+  const priority = row.priority;
+  const ok =
+    priority === 'low' ||
+    priority === 'normal' ||
+    priority === 'high' ||
+    priority === 'urgent';
+  return {
+    ...row,
+    assignee_user_id: row.assignee_user_id ?? null,
+    due_at: row.due_at ?? null,
+    priority: ok ? priority : 'normal',
+  };
 }
 
 export function openSqliteStore(databasePath: string): TiStore {
@@ -644,27 +678,34 @@ export function openSqliteStore(databasePath: string): TiStore {
         description: input.description ?? '',
         position,
         ticket_id: input.ticketId ?? null,
+        assignee_user_id: input.assigneeUserId ?? null,
+        due_at: input.dueAt ?? null,
+        priority: input.priority ?? 'normal',
         created_by: input.userId,
         created_at: now,
         updated_at: now,
       };
       db.prepare(
         `INSERT INTO board_cards
-         (id, board_id, column_id, tenant_id, number, title, description, position, ticket_id, created_by, created_at, updated_at)
+         (id, board_id, column_id, tenant_id, number, title, description, position, ticket_id,
+          assignee_user_id, due_at, priority, created_by, created_at, updated_at)
          VALUES
-         (@id, @board_id, @column_id, @tenant_id, @number, @title, @description, @position, @ticket_id, @created_by, @created_at, @updated_at)`,
+         (@id, @board_id, @column_id, @tenant_id, @number, @title, @description, @position, @ticket_id,
+          @assignee_user_id, @due_at, @priority, @created_by, @created_at, @updated_at)`,
       ).run(row);
       return row;
     },
 
     async listCards(tenantId, boardId) {
-      return db
-        .prepare(
-          `SELECT * FROM board_cards
+      return (
+        db
+          .prepare(
+            `SELECT * FROM board_cards
            WHERE tenant_id = ? AND board_id = ?
            ORDER BY column_id ASC, position ASC, created_at ASC`,
-        )
-        .all(tenantId, boardId) as BoardCardRow[];
+          )
+          .all(tenantId, boardId) as BoardCardRow[]
+      ).map(normalizeBoardCard);
     },
 
     async findCard(tenantId, boardId, cardId) {
@@ -673,7 +714,7 @@ export function openSqliteStore(databasePath: string): TiStore {
           `SELECT * FROM board_cards WHERE tenant_id = ? AND board_id = ? AND id = ?`,
         )
         .get(tenantId, boardId, cardId) as BoardCardRow | undefined;
-      return row ?? null;
+      return row ? normalizeBoardCard(row) : null;
     },
 
     async updateCard(tenantId, boardId, cardId, fields) {
@@ -687,17 +728,27 @@ export function openSqliteStore(databasePath: string): TiStore {
         ticket_id:
           fields.ticketId !== undefined ? fields.ticketId : current.ticket_id,
         position: fields.position ?? current.position,
+        assignee_user_id:
+          fields.assigneeUserId !== undefined
+            ? fields.assigneeUserId
+            : current.assignee_user_id,
+        due_at: fields.dueAt !== undefined ? fields.dueAt : current.due_at,
+        priority: fields.priority ?? current.priority,
         updated_at: new Date().toISOString(),
       };
       db.prepare(
         `UPDATE board_cards
-         SET title = ?, description = ?, ticket_id = ?, position = ?, updated_at = ?
+         SET title = ?, description = ?, ticket_id = ?, position = ?,
+             assignee_user_id = ?, due_at = ?, priority = ?, updated_at = ?
          WHERE id = ? AND tenant_id = ? AND board_id = ?`,
       ).run(
         next.title,
         next.description,
         next.ticket_id,
         next.position,
+        next.assignee_user_id,
+        next.due_at,
+        next.priority,
         next.updated_at,
         cardId,
         tenantId,

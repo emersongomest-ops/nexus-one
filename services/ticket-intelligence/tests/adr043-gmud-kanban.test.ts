@@ -94,12 +94,36 @@ describe('ADR-NX-043 sequence + boards + gmud', () => {
       method: 'POST',
       url: `/api/v1/boards/${boardId}/cards`,
       headers: authHeaders(),
-      payload: { column_id: todo.id, title: 'Ship GMUD schema' },
+      payload: {
+        column_id: todo.id,
+        title: 'Ship GMUD schema',
+        assignee_user_id: 42,
+        due_at: '2026-08-10T18:00:00.000Z',
+        priority: 'high',
+      },
     });
     expect(cardRes.statusCode).toBe(201);
     expect(cardRes.json().number).toMatch(/^KB-\d{4}-\d{4,}$/);
     expect(cardRes.json().column_id).toBe(todo.id);
+    expect(cardRes.json()).toMatchObject({
+      assignee_user_id: 42,
+      due_at: '2026-08-10T18:00:00.000Z',
+      priority: 'high',
+    });
     const cardId = cardRes.json().id as string;
+
+    const patched = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/boards/${boardId}/cards/${cardId}`,
+      headers: authHeaders(),
+      payload: { priority: 'urgent', assignee_user_id: null },
+    });
+    expect(patched.statusCode).toBe(200);
+    expect(patched.json()).toMatchObject({
+      priority: 'urgent',
+      assignee_user_id: null,
+      due_at: '2026-08-10T18:00:00.000Z',
+    });
 
     const moved = await app.inject({
       method: 'POST',
