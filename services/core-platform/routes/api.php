@@ -66,6 +66,12 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'name' => $user->name,
+                // cpf/avatar_url are the owning user's own data, returned only on their own
+                // /me — never exposed via the directory endpoints.
+                'cpf' => $user->cpf,
+                'avatar_url' => $user->avatar_path
+                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path)
+                    : null,
                 'role' => $role ?? ($abac->isPlatformSuper($user) ? 'super' : null),
                 'membership_role' => $role,
                 'platform_super' => $abac->isPlatformSuper($user),
@@ -77,9 +83,14 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
 
         Route::patch('/v1/me', function (UpdateProfileRequest $request) {
             $user = $request->user();
-            $user->forceFill([
-                'name' => $request->string('name')->toString(),
-            ])->save();
+            $update = ['name' => $request->string('name')->toString()];
+            if ($request->exists('cpf')) {
+                $cpf = $request->input('cpf');
+                $update['cpf'] = is_string($cpf) && trim($cpf) !== ''
+                    ? \App\Support\Validation\Cpf::normalize($cpf)
+                    : null;
+            }
+            $user->forceFill($update)->save();
 
             $tenantId = TenantContext::id();
             $memberships = app(\App\Support\Tenant\TenantMembershipService::class);
@@ -92,6 +103,10 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'user_id' => $user->id,
                 'email' => $user->email,
                 'name' => $user->name,
+                'cpf' => $user->cpf,
+                'avatar_url' => $user->avatar_path
+                    ? \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path)
+                    : null,
                 'role' => $role ?? ($abac->isPlatformSuper($user) ? 'super' : null),
                 'membership_role' => $role,
                 'platform_super' => $abac->isPlatformSuper($user),
@@ -100,6 +115,31 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'service' => config('nexus.service'),
             ]);
         })->middleware('throttle:30,1');
+
+        Route::post('/v1/me/avatar', [\App\Http\Controllers\Api\V1\AvatarController::class, 'store'])
+            ->middleware('throttle:10,1');
+        Route::delete('/v1/me/avatar', [\App\Http\Controllers\Api\V1\AvatarController::class, 'destroy'])
+            ->middleware('throttle:10,1');
+
+        /** RN request: "readline igual do Instagram" — reverse-chronological own activity. */
+        Route::get('/v1/me/activity', function () {
+            $user = request()->user();
+            $limitRaw = (int) request()->integer('limit', 30);
+            $limit = max(1, min(100, $limitRaw));
+            $offset = max(0, (int) request()->integer('offset', 0));
+
+            $rows = \App\Models\UserActivityEvent::query()
+                ->where('user_id', $user->id)
+                ->orderByDesc('created_at')
+                ->offset($offset)
+                ->limit($limit)
+                ->get(['id', 'tenant_id', 'type', 'meta', 'created_at']);
+
+            return response()->json([
+                'data' => $rows,
+                'meta' => ['limit' => $limit, 'offset' => $offset, 'has_more' => $rows->count() >= $limit],
+            ]);
+        });
 
         Route::patch('/v1/me/password', function (ChangePasswordRequest $request) {
             $user = $request->user();
@@ -132,6 +172,9 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             ->middleware('throttle:30,1');
         Route::patch('/v1/memberships/{membership}', [TenantMembershipController::class, 'update']);
         Route::delete('/v1/memberships/{membership}', [TenantMembershipController::class, 'destroy']);
+
+        Route::get('/v1/audit/activity', [\App\Http\Controllers\Api\V1\TenantAuditController::class, 'index'])
+            ->middleware('throttle:60,1');
 
         Route::get('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'index']);
         Route::post('/v1/teams', [\App\Http\Controllers\Api\V1\TeamController::class, 'store'])

@@ -54,6 +54,7 @@ export type Messages = {
   navKnowledge: string;
   navWorkflows: string;
   navNotifications: string;
+  navAudit: string;
   navAi: string;
   navAccount: string;
   navDiagnostics: string;
@@ -684,6 +685,16 @@ export type Messages = {
   activityTypeAuthLogout: string;
   activityTypeMembershipInvited: string;
   activityTypeMembershipRevoked: string;
+  auditTitle: string;
+  auditLede: string;
+  auditScopeNote: string;
+  auditFilterType: string;
+  auditFilterAll: string;
+  auditRefresh: string;
+  auditEmpty: string;
+  auditEmptyHint: string;
+  auditLoadFail: string;
+  auditLoadMore: string;
   kpiSubscription: string;
   servicesBadge: string;
   servicesTitle: string;
@@ -801,6 +812,7 @@ const ptBR: Messages = {
   navKnowledge: "Base",
   navWorkflows: "Fluxos",
   navNotifications: "Alertas",
+  navAudit: "Auditoria",
   navAi: "IA",
   navAccount: "Conta",
   navDiagnostics: "Diagnóstico",
@@ -1477,6 +1489,16 @@ const ptBR: Messages = {
   activityTypeAuthLogout: "Sessão encerrada",
   activityTypeMembershipInvited: "Incluído em um time",
   activityTypeMembershipRevoked: "Removido de um time",
+  auditTitle: "Auditoria do tenant",
+  auditLede: "Trilha de ações dos membros deste tenant (login, membership e eventos correlatos).",
+  auditScopeNote: "Papel: visão owner/admin. Sua atividade pessoal continua em Conta; este painel agrega o tenant.",
+  auditFilterType: "Tipo",
+  auditFilterAll: "Todos",
+  auditRefresh: "Atualizar",
+  auditEmpty: "Nenhum evento de auditoria neste filtro.",
+  auditEmptyHint: "Ações de membership e auth dos membros aparecem aqui.",
+  auditLoadFail: "Falha ao carregar auditoria.",
+  auditLoadMore: "Carregar mais",
   kpiSubscription: "Assinatura",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",
@@ -1601,6 +1623,7 @@ const en: Messages = {
   navKnowledge: "Knowledge",
   navWorkflows: "Flows",
   navNotifications: "Alerts",
+  navAudit: "Audit",
   navAi: "AI",
   navAccount: "Account",
   navDiagnostics: "Diagnostics",
@@ -2274,6 +2297,16 @@ const en: Messages = {
   activityTypeAuthLogout: "Signed out",
   activityTypeMembershipInvited: "Added to a team",
   activityTypeMembershipRevoked: "Removed from a team",
+  auditTitle: "Tenant audit",
+  auditLede: "Action trail for members of this tenant (login, membership, and related events).",
+  auditScopeNote: "Role: owner/admin view. Personal activity stays under Account; this panel aggregates the tenant.",
+  auditFilterType: "Type",
+  auditFilterAll: "All",
+  auditRefresh: "Refresh",
+  auditEmpty: "No audit events for this filter.",
+  auditEmptyHint: "Membership and auth actions from members show up here.",
+  auditLoadFail: "Failed to load audit log.",
+  auditLoadMore: "Load more",
   kpiSubscription: "Subscription",
   servicesBadge: "SSO diagnostics",
   servicesTitle: "Diagnostics",
@@ -2397,6 +2430,7 @@ const es: Messages = {
   navKnowledge: "Base",
   navWorkflows: "Flujos",
   navNotifications: "Alertas",
+  navAudit: "Auditoría",
   navAi: "IA",
   navAccount: "Cuenta",
   navDiagnostics: "Diagnóstico",
@@ -3071,6 +3105,16 @@ const es: Messages = {
   activityTypeAuthLogout: "Sesión cerrada",
   activityTypeMembershipInvited: "Añadido a un equipo",
   activityTypeMembershipRevoked: "Eliminado de un equipo",
+  auditTitle: "Auditoría del tenant",
+  auditLede: "Rastro de acciones de miembros de este tenant (login, membership y eventos relacionados).",
+  auditScopeNote: "Rol: vista owner/admin. La actividad personal sigue en Cuenta; este panel agrega el tenant.",
+  auditFilterType: "Tipo",
+  auditFilterAll: "Todos",
+  auditRefresh: "Actualizar",
+  auditEmpty: "Ningún evento de auditoría en este filtro.",
+  auditEmptyHint: "Las acciones de membership y auth de los miembros aparecen aquí.",
+  auditLoadFail: "Error al cargar la auditoría.",
+  auditLoadMore: "Cargar más",
   kpiSubscription: "Suscripción",
   servicesBadge: "Diagnóstico SSO",
   servicesTitle: "Diagnóstico",

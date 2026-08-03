@@ -12,6 +12,7 @@ export type WorkspaceTab =
   | "billing"
   | "workflows"
   | "notifications"
+  | "audit"
   | "agent"
   | "knowledge"
   | "ai"
@@ -43,6 +44,7 @@ type NavCopy = {
   navBilling: string;
   navWorkflows: string;
   navNotifications: string;
+  navAudit: string;
   navDiagnostics: string;
   navMoreOps: string;
   navMoreAdmin: string;
@@ -94,6 +96,7 @@ export function buildMoreNavSections(
         { id: "billing", label: t.navBilling },
         { id: "workflows", label: t.navWorkflows },
         { id: "notifications", label: t.navNotifications },
+        { id: "audit", label: t.navAudit },
       ],
     });
   }

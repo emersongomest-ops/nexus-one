@@ -15,6 +15,7 @@ import {
   updateMe,
   uploadAvatar,
 } from "@/lib/api";
+import { activityTypeLabel } from "@/lib/activityLabels";
 import { clearSession } from "@/lib/session";
 
 function initials(name: string, email: string): string {
@@ -122,18 +123,7 @@ export function AccountPanel() {
   }, []);
 
   function activityLabel(type: string): string {
-    switch (type) {
-      case "auth.login":
-        return t.activityTypeAuthLogin;
-      case "auth.logout":
-        return t.activityTypeAuthLogout;
-      case "membership.invited":
-        return t.activityTypeMembershipInvited;
-      case "membership.revoked":
-        return t.activityTypeMembershipRevoked;
-      default:
-        return type;
-    }
+    return activityTypeLabel(t, type);
   }
 
   async function onSave(e: FormEvent) {

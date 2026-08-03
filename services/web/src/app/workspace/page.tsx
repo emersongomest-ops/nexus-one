@@ -15,6 +15,7 @@ import { AgentHubPanel } from "@/components/AgentHubPanel";
 import { AccountPanel } from "@/components/AccountPanel";
 import { AccountsPanel } from "@/components/AccountsPanel";
 import { AiAssistPanel } from "@/components/AiAssistPanel";
+import { AuditLogsPanel } from "@/components/AuditLogsPanel";
 import { BillingPanel } from "@/components/BillingPanel";
 import { BrandMesh } from "@/components/BrandMesh";
 import { ChatWidget } from "@/components/ChatWidget";
@@ -195,6 +196,7 @@ export default function WorkspacePage() {
         tab === "billing" ||
         tab === "workflows" ||
         tab === "notifications" ||
+        tab === "audit" ||
         tab === "ai") &&
       !canManageTenant(role)
     ) {
@@ -424,6 +426,7 @@ export default function WorkspacePage() {
             {tab === "billing" ? <BillingPanel /> : null}
             {tab === "workflows" ? <WorkflowsPanel /> : null}
             {tab === "notifications" ? <NotificationsPanel role={role} /> : null}
+            {tab === "audit" ? <AuditLogsPanel /> : null}
             {tab === "ai" ? <AiAssistPanel /> : null}
             {tab === "account" ? <AccountPanel /> : null}
             {tab === "diagnostics" ? (

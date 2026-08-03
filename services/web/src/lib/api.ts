@@ -761,6 +761,36 @@ export async function fetchMyActivity(opts?: {
   return { data: body.data ?? [], meta: { has_more: Boolean(body.meta?.has_more) } };
 }
 
+export type TenantAuditEvent = ActivityEvent & {
+  user_id: number;
+  user_name: string | null;
+  user_email: string | null;
+};
+
+export async function fetchTenantAuditActivity(opts?: {
+  limit?: number;
+  offset?: number;
+  type?: string;
+}): Promise<{ data: TenantAuditEvent[]; meta: { has_more: boolean } }> {
+  const { token, tenantId } = await authTenant();
+  const params = new URLSearchParams();
+  if (opts?.limit) params.set('limit', String(opts.limit));
+  if (opts?.offset) params.set('offset', String(opts.offset));
+  if (opts?.type) params.set('type', opts.type);
+  const qs = params.toString();
+  const res = await fetch(`${coreBase()}/api/v1/audit/activity${qs ? `?${qs}` : ''}`, {
+    headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+  });
+  const body = (await parseJson(res)) as ApiErrorBody & {
+    data?: TenantAuditEvent[];
+    meta?: { has_more?: boolean };
+  };
+  if (!res.ok) {
+    throw new ApiError(res.status, body);
+  }
+  return { data: body.data ?? [], meta: { has_more: Boolean(body.meta?.has_more) } };
+}
+
 export async function changePassword(input: {
   password: string;
   password_confirmation: string;

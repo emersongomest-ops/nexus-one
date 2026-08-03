@@ -6108,3 +6108,53 @@ body.nx-dragging * {
 .nx-obs-section__title{margin:1rem 0 .35rem;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;color:var(--nx-mute)}
 .nx-obs-card{padding:.65rem 0}
 .nx-obs-support .nx-list__item{padding:.35rem 0}
+
+/* T7 — tenant audit log panel */
+.nx-audit__filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin: 0.75rem 0 1rem;
+}
+
+.nx-audit__filters .nx-field {
+  margin: 0;
+  min-width: 12rem;
+}
+
+.nx-audit-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--nx-line);
+  border-radius: var(--radius);
+  background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
+}
+
+.nx-audit-list__item {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 0.7rem 0.85rem;
+  border-bottom: 1px solid var(--nx-line);
+}
+
+.nx-audit-list__item:last-child {
+  border-bottom: 0;
+}
+
+.nx-audit-list__main {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.nx-audit-list__when {
+  flex: 0 0 auto;
+  color: var(--nx-mute);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
