@@ -3112,6 +3112,37 @@ body.nx-dragging * {
   margin-top: 0.65rem;
 }
 
+.nx-knowledge-ai-cta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem 1rem;
+  margin-top: 0.85rem;
+}
+
+.nx-knowledge-ai-cta .nx-lede {
+  margin: 0;
+  flex: 1 1 14rem;
+}
+
+.nx-knowledge-publish fieldset.nx-field {
+  border: 1px solid var(--nx-line);
+  border-radius: 0.45rem;
+  padding: 0.65rem 0.75rem;
+}
+
+.nx-knowledge-publish fieldset.nx-field legend {
+  padding: 0 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.nx-knowledge-publish fieldset.nx-field .nx-field--check {
+  display: flex;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
 /* legacy card grid kept for older markup snapshots */
 .nx-knowledge-grid {
   display: grid;

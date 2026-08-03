@@ -2228,6 +2228,9 @@ export type KnowledgeIngestResult = {
   backend?: string;
   version?: number;
   chunk_count?: number;
+  scope?: 'tenant' | 'platform';
+  tenant_ids?: string[];
+  documents?: Array<{ id: string; tenant_id: string; title: string }>;
 };
 
 export type KnowledgeDocSummary = {
@@ -2311,20 +2314,29 @@ export async function ingestKnowledgeDocument(input: {
   body: string;
   approved?: boolean;
   visibleToUsers?: boolean;
+  /** KI-02 — default tenant; platform requires platform.super + tenantIds. */
+  scope?: 'tenant' | 'platform';
+  tenantIds?: string[];
 }): Promise<KnowledgeIngestResult> {
   const { token, tenantId } = await authTenant();
+  const scope = input.scope ?? 'tenant';
+  const payload: Record<string, unknown> = {
+    title: input.title,
+    body: input.body,
+    approved: input.approved,
+    visible_to_users: input.visibleToUsers,
+    scope,
+  };
+  if (scope === 'platform' && input.tenantIds?.length) {
+    payload.tenant_ids = input.tenantIds;
+  }
   const res = await fetch('/api/knowledge', {
     method: 'POST',
     headers: {
       ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({
-      title: input.title,
-      body: input.body,
-      approved: input.approved,
-      visible_to_users: input.visibleToUsers,
-    }),
+    body: JSON.stringify(payload),
   });
   const body = (await parseJson(res)) as ApiErrorBody & KnowledgeIngestResult;
   if (!res.ok || !body.id) {

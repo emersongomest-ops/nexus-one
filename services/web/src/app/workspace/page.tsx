@@ -427,7 +427,13 @@ export default function WorkspacePage() {
             {tab === "kanban" ? <WorkKanbanPanel /> : null}
             {tab === "gmud" ? <GmudEntityPanel /> : null}
             {tab === "agent" ? <AgentHubPanel /> : null}
-            {tab === "knowledge" ? <KnowledgePanel /> : null}
+            {tab === "knowledge" ? (
+              <KnowledgePanel
+                platformSuper={platformSuper}
+                showAiCta={showAi}
+                onOpenAi={() => goTab("ai")}
+              />
+            ) : null}
             {tab === "team" ? <TeamPanel /> : null}
             {tab === "ops-teams" ? <NamedOrgGroupPanel kind="teams" /> : null}
             {tab === "ops-sectors" ? <NamedOrgGroupPanel kind="sectors" /> : null}

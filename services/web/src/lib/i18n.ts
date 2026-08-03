@@ -484,6 +484,17 @@ export type Messages = {
   knowledgeFileReadFail: string;
   knowledgeFileLoaded: string;
   knowledgeBodyTooLong: string;
+  knowledgePublishScopeLabel: string;
+  knowledgePublishScopeTenant: string;
+  knowledgePublishScopePlatform: string;
+  knowledgePublishTenantsLabel: string;
+  knowledgePublishTenantsHint: string;
+  knowledgePublishTenantsFail: string;
+  knowledgePublishNeedTenants: string;
+  knowledgePublishNeedSuper: string;
+  knowledgeIngestOkPlatform: string;
+  knowledgeOpenAiCta: string;
+  knowledgeOpenAiHint: string;
   workflowsTitle: string;
   workflowsLede: string;
   workflowsRules: string;
@@ -1309,6 +1320,20 @@ const ptBR: Messages = {
   knowledgeFileReadFail: "Não foi possível ler o arquivo.",
   knowledgeFileLoaded: "Arquivo carregado no corpo ({name}).",
   knowledgeBodyTooLong: "Corpo acima de 20.000 caracteres — encurte antes de indexar.",
+  knowledgePublishScopeLabel: "Escopo da publicação",
+  knowledgePublishScopeTenant: "Só este ambiente",
+  knowledgePublishScopePlatform: "Vários ambientes (platform.super)",
+  knowledgePublishTenantsLabel: "Ambientes-alvo",
+  knowledgePublishTenantsHint:
+    "Cria uma cópia isolada por ambiente (mesmo título/corpo; isolamento por tenant_id).",
+  knowledgePublishTenantsFail: "Falha ao listar ambientes para publicação.",
+  knowledgePublishNeedTenants: "Selecione ao menos um ambiente.",
+  knowledgePublishNeedSuper: "Publicação multi-ambiente exige platform.super.",
+  knowledgeIngestOkPlatform:
+    "Publicado em {n} ambiente(s) — cópias isoladas no retrieve de cada tenant.",
+  knowledgeOpenAiCta: "Abrir chat da IA",
+  knowledgeOpenAiHint:
+    "A IA só cita documentos aprovados desta Base — publique aqui e converse lá.",
   workflowsTitle: "Automações",
   workflowsLede:
     "Builder SE/ENTÃO (ADR-NX-031). Catálogo allowlisted; execute e alimente o outbox quando houver notificação.",
@@ -2154,6 +2179,20 @@ const en: Messages = {
   knowledgeFileReadFail: "Could not read the file.",
   knowledgeFileLoaded: "File loaded into body ({name}).",
   knowledgeBodyTooLong: "Body over 20,000 characters — shorten before indexing.",
+  knowledgePublishScopeLabel: "Publish scope",
+  knowledgePublishScopeTenant: "This environment only",
+  knowledgePublishScopePlatform: "Multiple environments (platform.super)",
+  knowledgePublishTenantsLabel: "Target environments",
+  knowledgePublishTenantsHint:
+    "Creates one isolated copy per environment (same title/body; tenant_id isolation).",
+  knowledgePublishTenantsFail: "Failed to list environments for publish.",
+  knowledgePublishNeedTenants: "Select at least one environment.",
+  knowledgePublishNeedSuper: "Multi-environment publish requires platform.super.",
+  knowledgeIngestOkPlatform:
+    "Published to {n} environment(s) — isolated copies in each tenant retrieve.",
+  knowledgeOpenAiCta: "Open AI chat",
+  knowledgeOpenAiHint:
+    "AI only cites approved documents from this Knowledge base — publish here, chat there.",
   workflowsTitle: "Automations",
   workflowsLede:
     "IF/THEN builder (ADR-NX-031). Allowlisted catalog; run rules and enqueue Notification when needed.",
@@ -2997,6 +3036,20 @@ const es: Messages = {
   knowledgeFileReadFail: "No se pudo leer el archivo.",
   knowledgeFileLoaded: "Archivo cargado en el cuerpo ({name}).",
   knowledgeBodyTooLong: "Cuerpo sobre 20.000 caracteres — acorta antes de indexar.",
+  knowledgePublishScopeLabel: "Alcance de publicación",
+  knowledgePublishScopeTenant: "Solo este ambiente",
+  knowledgePublishScopePlatform: "Varios ambientes (platform.super)",
+  knowledgePublishTenantsLabel: "Ambientes destino",
+  knowledgePublishTenantsHint:
+    "Crea una copia aislada por ambiente (mismo título/cuerpo; aislamiento por tenant_id).",
+  knowledgePublishTenantsFail: "Fallo al listar ambientes para publicar.",
+  knowledgePublishNeedTenants: "Selecciona al menos un ambiente.",
+  knowledgePublishNeedSuper: "Publicación multi-ambiente exige platform.super.",
+  knowledgeIngestOkPlatform:
+    "Publicado en {n} ambiente(s) — copias aisladas en el retrieve de cada tenant.",
+  knowledgeOpenAiCta: "Abrir chat de IA",
+  knowledgeOpenAiHint:
+    "La IA solo cita documentos aprobados de esta Base — publica aquí y conversa allá.",
   workflowsTitle: "Automatizaciones",
   workflowsLede:
     "Builder SI/ENTONCES (ADR-NX-031). Catálogo allowlisted; ejecuta y alimenta Notification cuando aplica.",

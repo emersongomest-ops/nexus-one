@@ -6,11 +6,13 @@ import {
   ApiError,
   askKnowledgeAgent,
   canManageTenant,
+  fetchTenantsAdmin,
   ingestKnowledgeDocument,
   listKnowledgeDocuments,
   type KnowledgeCitation,
   type KnowledgeContextPack,
   type KnowledgeDocSummary,
+  type TenantAdminRow,
 } from "@/lib/api";
 import {
   KI_BODY_MAX,
@@ -19,6 +21,10 @@ import {
   classifyKnowledgeFile,
   extractKnowledgeFromFile,
 } from "@/lib/knowledgeFile";
+import {
+  buildKnowledgePublishPayload,
+  type KnowledgePublishScope,
+} from "@/lib/knowledgePublish";
 
 /** Extension badge (no emoji) — best-effort from title suffix. */
 function knowledgeDocExt(title: string): string {
@@ -49,7 +55,17 @@ function knowledgeDocExt(title: string): string {
   }
 }
 
-export function KnowledgePanel() {
+type KnowledgePanelProps = {
+  platformSuper?: boolean;
+  showAiCta?: boolean;
+  onOpenAi?: () => void;
+};
+
+export function KnowledgePanel({
+  platformSuper = false,
+  showAiCta = false,
+  onOpenAi,
+}: KnowledgePanelProps) {
   const { t } = usePrefs();
   const manage = canManageTenant();
   const [query, setQuery] = useState("");
@@ -64,6 +80,10 @@ export function KnowledgePanel() {
   const [body, setBody] = useState("");
   const [imageDesc, setImageDesc] = useState("");
   const [visibleToUsers, setVisibleToUsers] = useState(false);
+  const [publishScope, setPublishScope] =
+    useState<KnowledgePublishScope>("tenant");
+  const [targetTenantIds, setTargetTenantIds] = useState<string[]>([]);
+  const [adminTenants, setAdminTenants] = useState<TenantAdminRow[]>([]);
   const [pendingFileKind, setPendingFileKind] = useState<"text" | "image" | null>(
     null,
   );
@@ -82,6 +102,18 @@ export function KnowledgePanel() {
       setDocsError(err instanceof ApiError ? err.message : t.knowledgeDocsFail);
     }
   }, [t]);
+
+  const loadAdminTenants = useCallback(async () => {
+    if (!platformSuper) return;
+    try {
+      const rows = await fetchTenantsAdmin();
+      setAdminTenants(rows.filter((r) => r.status !== "archived"));
+    } catch (err) {
+      setError(
+        err instanceof ApiError ? err.message : t.knowledgePublishTenantsFail,
+      );
+    }
+  }, [platformSuper, t.knowledgePublishTenantsFail]);
 
   const runAsk = useCallback(
     async (q: string) => {
@@ -108,9 +140,28 @@ export function KnowledgePanel() {
     void loadDocs();
   }, [loadDocs]);
 
+  useEffect(() => {
+    if (publishScope === "platform" && platformSuper) {
+      void loadAdminTenants();
+    }
+  }, [publishScope, platformSuper, loadAdminTenants]);
+
+  useEffect(() => {
+    if (!platformSuper && publishScope === "platform") {
+      setPublishScope("tenant");
+      setTargetTenantIds([]);
+    }
+  }, [platformSuper, publishScope]);
+
   async function onAsk(e: FormEvent) {
     e.preventDefault();
     await runAsk(query);
+  }
+
+  function toggleTenant(id: string) {
+    setTargetTenantIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
   }
 
   async function onFileChange(file: File | null) {
@@ -215,11 +266,33 @@ export function KnowledgePanel() {
         setPending(false);
         return;
       }
-      await ingestKnowledgeDocument({
+
+      const built = buildKnowledgePublishPayload({
         title: nextTitle.slice(0, KI_TITLE_MAX),
         body: nextBody,
         approved: true,
         visibleToUsers,
+        scope: publishScope,
+        tenantIds: targetTenantIds,
+        platformSuper,
+      });
+      if (!built.ok) {
+        setError(
+          built.error === "PLATFORM_SUPER_REQUIRED"
+            ? t.knowledgePublishNeedSuper
+            : t.knowledgePublishNeedTenants,
+        );
+        setPending(false);
+        return;
+      }
+
+      const result = await ingestKnowledgeDocument({
+        title: built.body.title,
+        body: built.body.body,
+        approved: built.body.approved,
+        visibleToUsers: built.body.visible_to_users,
+        scope: built.body.scope,
+        tenantIds: built.body.tenant_ids,
       });
       setTitle("");
       setBody("");
@@ -227,7 +300,15 @@ export function KnowledgePanel() {
       setVisibleToUsers(false);
       setPendingFileKind(null);
       if (fileInput) fileInput.value = "";
-      setNotice(t.knowledgeIngestOk);
+      const n =
+        result.tenant_ids?.length ??
+        result.documents?.length ??
+        (publishScope === "platform" ? targetTenantIds.length : 1);
+      setNotice(
+        publishScope === "platform"
+          ? t.knowledgeIngestOkPlatform.replace("{n}", String(n))
+          : t.knowledgeIngestOk,
+      );
       await Promise.all([runAsk(query || nextTitle), loadDocs()]);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : t.knowledgeIngestFail);
@@ -246,6 +327,19 @@ export function KnowledgePanel() {
           <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
             {t.knowledgeScopeNote}
           </p>
+          {showAiCta && onOpenAi ? (
+            <div className="nx-knowledge-ai-cta" data-testid="knowledge-ai-cta">
+              <p className="nx-lede nx-lede--soft">{t.knowledgeOpenAiHint}</p>
+              <button
+                type="button"
+                className="nx-btn nx-btn-primary"
+                data-testid="knowledge-open-ai"
+                onClick={onOpenAi}
+              >
+                {t.knowledgeOpenAiCta}
+              </button>
+            </div>
+          ) : null}
         </div>
       </div>
       {error ? (
@@ -387,6 +481,64 @@ export function KnowledgePanel() {
           >
             <h2 className="nx-knowledge-zone__title">{t.knowledgeIngestTitle}</h2>
             <p className="nx-field-hint">{t.knowledgePublishHint}</p>
+            {platformSuper ? (
+              <fieldset
+                className="nx-field"
+                data-testid="knowledge-publish-scope"
+              >
+                <legend>{t.knowledgePublishScopeLabel}</legend>
+                <label className="nx-field--check">
+                  <input
+                    type="radio"
+                    name="knowledge-publish-scope"
+                    value="tenant"
+                    checked={publishScope === "tenant"}
+                    onChange={() => setPublishScope("tenant")}
+                    data-testid="knowledge-scope-tenant"
+                  />
+                  <span>{t.knowledgePublishScopeTenant}</span>
+                </label>
+                <label className="nx-field--check">
+                  <input
+                    type="radio"
+                    name="knowledge-publish-scope"
+                    value="platform"
+                    checked={publishScope === "platform"}
+                    onChange={() => setPublishScope("platform")}
+                    data-testid="knowledge-scope-platform"
+                  />
+                  <span>{t.knowledgePublishScopePlatform}</span>
+                </label>
+              </fieldset>
+            ) : null}
+            {platformSuper && publishScope === "platform" ? (
+              <fieldset
+                className="nx-field"
+                data-testid="knowledge-publish-tenants"
+              >
+                <legend>{t.knowledgePublishTenantsLabel}</legend>
+                <p className="nx-lede nx-lede--soft">
+                  {t.knowledgePublishTenantsHint}
+                </p>
+                <ul className="nx-list nx-list--compact">
+                  {adminTenants.map((row) => (
+                    <li key={row.id}>
+                      <label className="nx-field--check">
+                        <input
+                          type="checkbox"
+                          checked={targetTenantIds.includes(row.id)}
+                          onChange={() => toggleTenant(row.id)}
+                          data-testid={`knowledge-tenant-${row.slug}`}
+                        />
+                        <span>
+                          {row.name} ({row.slug})
+                        </span>
+                      </label>
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            ) : null}
             <label className="nx-field">
               <span>{t.knowledgeFileLabel}</span>
               <input
