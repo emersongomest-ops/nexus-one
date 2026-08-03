@@ -466,6 +466,33 @@ export type GmudApprover = {
   approved_at: string | null;
 };
 
+export type GmudPlanning = {
+  what_why?: string | null;
+  scheduled_at?: string | null;
+  risk_level?: string | null;
+  impl_window?: string | null;
+  validation_window?: string | null;
+  rollback_plan?: string | null;
+  pre_tests?: string | null;
+  impacted_areas?: string | null;
+  user_impact_during?: string | null;
+  user_impact_after?: string | null;
+  end_users_impacts?: string | null;
+  post_verification?: string | null;
+  closing_notes?: string | null;
+  notes?: string | null;
+  [key: string]: unknown;
+};
+
+export const GMUD_STAGE_ORDER: GmudStage[] = [
+  'aguardando_aprovacao',
+  'aprovado',
+  'analise',
+  'desenvolvimento',
+  'testes',
+  'encerrada',
+];
+
 export type GmudRow = {
   id: string;
   tenant_id: string;
@@ -478,7 +505,7 @@ export type GmudRow = {
   linked_ticket_ids: string[];
   linked_card_ids: string[];
   approvers: GmudApprover[];
-  planning: Record<string, unknown>;
+  planning: GmudPlanning;
   created_by: number;
   created_at: string;
   updated_at: string;
@@ -872,6 +899,36 @@ export function updateApproverGroup(
 export function deleteApproverGroup(id: string): Promise<void> {
   return mutateNamedOrgGroup(
     `/api/v1/approver-groups/${encodeURIComponent(id)}`,
+    "DELETE",
+  ) as Promise<void>;
+}
+
+export function fetchOpsSectors(): Promise<NamedOrgGroup[]> {
+  return fetchNamedOrgGroups("/api/v1/sectors");
+}
+
+export function createOpsSector(input: {
+  name: string;
+  description?: string | null;
+  user_ids?: number[];
+}): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup("/api/v1/sectors", "POST", input) as Promise<NamedOrgGroup>;
+}
+
+export function updateOpsSector(
+  id: string,
+  input: { name: string; description?: string | null; user_ids?: number[] },
+): Promise<NamedOrgGroup> {
+  return mutateNamedOrgGroup(
+    `/api/v1/sectors/${encodeURIComponent(id)}`,
+    "PATCH",
+    input,
+  ) as Promise<NamedOrgGroup>;
+}
+
+export function deleteOpsSector(id: string): Promise<void> {
+  return mutateNamedOrgGroup(
+    `/api/v1/sectors/${encodeURIComponent(id)}`,
     "DELETE",
   ) as Promise<void>;
 }
@@ -1377,7 +1434,7 @@ export async function createGmud(input: {
   impl_user_ids?: number[];
   linked_ticket_ids?: string[];
   linked_card_ids?: string[];
-  planning?: Record<string, unknown>;
+  planning?: GmudPlanning;
 }): Promise<GmudRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`/api/gmuds`, {
@@ -1403,7 +1460,7 @@ export async function patchGmud(
     impl_user_ids?: number[];
     linked_ticket_ids?: string[];
     linked_card_ids?: string[];
-    planning?: Record<string, unknown>;
+    planning?: GmudPlanning;
   },
 ): Promise<GmudRow> {
   const { token, tenantId } = await authTenant();
@@ -1436,6 +1493,80 @@ export async function createBoardColumn(
   const body = (await parseJson(res)) as ApiErrorBody & WorkColumn;
   if (!res.ok || !body.id) throw new ApiError(res.status, body);
   return body;
+}
+
+export async function updateBoardColumn(
+  boardId: string,
+  columnId: string,
+  input: { name?: string; position?: number },
+): Promise<WorkColumn> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/boards/${encodeURIComponent(boardId)}/columns/${encodeURIComponent(columnId)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = (await parseJson(res)) as ApiErrorBody & WorkColumn;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function deleteBoardColumn(boardId: string, columnId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/boards/${encodeURIComponent(boardId)}/columns/${encodeURIComponent(columnId)}`,
+    {
+      method: 'DELETE',
+      headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    },
+  );
+  if (!res.ok && res.status !== 204) {
+    const body = (await parseJson(res)) as ApiErrorBody;
+    throw new ApiError(res.status, body);
+  }
+}
+
+export async function updateBoardCard(
+  boardId: string,
+  cardId: string,
+  input: { title?: string; description?: string; position?: number },
+): Promise<WorkCard> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/boards/${encodeURIComponent(boardId)}/cards/${encodeURIComponent(cardId)}`,
+    {
+      method: 'PATCH',
+      headers: {
+        ...ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+    },
+  );
+  const body = (await parseJson(res)) as ApiErrorBody & WorkCard;
+  if (!res.ok || !body.id) throw new ApiError(res.status, body);
+  return body;
+}
+
+export async function deleteBoardCard(boardId: string, cardId: string): Promise<void> {
+  const { token, tenantId } = await authTenant();
+  const res = await fetch(
+    `/api/boards/${encodeURIComponent(boardId)}/cards/${encodeURIComponent(cardId)}`,
+    {
+      method: 'DELETE',
+      headers: ssoHeaders({ token, tenantId, correlationId: newCorrelationId() }),
+    },
+  );
+  if (!res.ok && res.status !== 204) {
+    const body = (await parseJson(res)) as ApiErrorBody;
+    throw new ApiError(res.status, body);
+  }
 }
 
 export async function approveGmud(gmudId: string): Promise<GmudRow> {
@@ -2103,8 +2234,10 @@ export type WorkflowRule = {
   enabled?: boolean;
   when: string;
   then: string;
+  else?: string;
   when_all?: WorkflowCondition[];
   then_actions?: WorkflowAction[];
+  else_actions?: WorkflowAction[];
 };
 
 export type WorkflowCatalog = {
@@ -2154,6 +2287,7 @@ export async function createWorkflowRule(input: {
   enabled?: boolean;
   when_all: WorkflowCondition[];
   then_actions: WorkflowAction[];
+  else_actions?: WorkflowAction[];
 }): Promise<WorkflowRule> {
   const { token, tenantId } = await authTenant();
   const res = await fetch('/api/workflows?resource=rules', {
@@ -2178,6 +2312,7 @@ export async function updateWorkflowRule(
     enabled?: boolean;
     when_all?: WorkflowCondition[];
     then_actions?: WorkflowAction[];
+    else_actions?: WorkflowAction[];
   },
 ): Promise<WorkflowRule> {
   const { token, tenantId } = await authTenant();
