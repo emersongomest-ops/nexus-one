@@ -46,5 +46,7 @@
       "skipped": true,
       "maxVu": 2000
     }
-  ]
+  ],
+  "honest_label": "ramp-2k-executed",
+  "note": "Despite profile name scale-10k, only ramp-500 and ramp-2k ran; ramp-5k/ramp-10k skipped (maxVu=2000). Do not claim 10k validated from this artifact. Audit PERF-01 2026-08-03."
 }

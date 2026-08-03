@@ -9,7 +9,7 @@ Legenda: **AUTO** = teste automatizado · **N/A** = fora do escopo deste stack �
 |---|-----------|------|-----------------|
 | 1 | Aplicação (injeção, XSS, CSRF, SSRF, XXE, deser, SSTI, path, upload, race, IDOR, lógica, rate) | `vuln-suite` | Buffer overflow (managed); upload sem endpoint |
 | 2 | Rede | smoke portas + HTTP local documentado | ARP/DNS/Wi-Fi/DDoS/firewall prod |
-| 3 | SO | `id -u ≠ 0` nos Node containers | patches host/kernel |
+| 3 | SO | `id -u ≠ 0` nos Node containers (web alinhado 2026-08-03 — AUDIT SEC-02) | patches host/kernel |
 | 4 | AuthZ/AuthN | 401/403, IDOR, throttle | MFA (fora demo) |
 | 5 | Criptografia | grep algos + token ≠ MD5 | TLS prod |
 | 6 | Config | headers CSP/XFO, `.env`/`.git` negados, sem Ignition | — |

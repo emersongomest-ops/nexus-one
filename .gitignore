@@ -70,3 +70,6 @@ graphify-out/
 # Em .env.example: KEY/SECRET/TOKEN/PASSWORD e VITE_*/NEXT_PUBLIC_*_KEY
 # ficam VAZIOS. Nunca colar valor real ou "falso óbvio" (sk-..., nexus-local-key).
 # =============================================================================
+
+# Agent scratch / obsolete prototypes
+.tmp-commit/

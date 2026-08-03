@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-03 · Fatia: **ADR-NX-043** GMUD entity + work Kanban + TK/KB/GM numbers.
+Última revisão: 2026-08-03 · Fatia: auditoria técnica (ver `AUDIT_2026-08-03.md`).
 
 
 
@@ -40,15 +40,16 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-PERF-01 | Saga multi-serviço | MICRO_PERF_MATRIX #2 | Onde RN exigir |
 | D-TEST-01 | Pact formal não adotado | MICRO_FAILURES | Contratos Zod OK |
 | D-PROC-TDD | Fatias code-first vs TESTING_GUIDE | regra `11-tdd-security-load.mdc` | **mitigado** 2026-08-01 — obrigatório fail→pass→code |
-| D-LOAD-10K | Profile `scale-10k` (ramp 500→10k) | `scripts/load/run-load.mjs` + MICRO_FAILURES | **mitigado** lab: stage 500+2k OK (0 err); 5k/10k cap Win `SCALE_10K_MAX_VU` |
+| D-LOAD-10K | Profile `scale-10k` só executou até 2k VUs | `scale-ramp-2k-last-report.json` + AUDIT PERF-01 | **mitigado** rótulo honesto; residual: 5k/10k Linux nativo |
 | D-LOG-SVC | Label `service` + kit logger unificado | satellite-kit + OBSERVABILITY_GUIDE | **pago** 2026-08-01 (analytics/TI → kit; notif contrato espelhado) |
 
 ## P2 — Segurança / lab
 
 | ID | Dívida | Evidência |
 |----|--------|-----------|
-| D-SEC-01 | npm audit high (postcss/sharp via Next) | `docs/security/VULN_FAILURES.md` |
+| D-SEC-01 | npm audit high (postcss/sharp via Next) | `VULN_FAILURES.md` — AUDIT SEC-01; monitorar Next estável |
 | D-SEC-02 | `ALLOW_TEST_ENDPOINTS=1` no Dockerfile notification | lab → override em prod |
+| D-SEC-WEB-ROOT | Web Dockerfile sem USER não-root | **pago** 2026-08-03 — `USER node` + chown (`AUDIT_2026-08-03.md`) |
 | D-SEC-03 | mTLS interno N/A (lab HTTP) | MICRO_FAILURES |
 | D-OPS-01 | Budgets STRICT Win Docker ≠ Linux | MICRO_FAILURES |
 

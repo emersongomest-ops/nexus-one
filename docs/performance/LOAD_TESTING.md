@@ -13,7 +13,7 @@ Runner puro Node (`scripts/load/run-load.mjs`) — sem k6 obrigatório. Mede lat
 | `auth-chain` | token uma vez + martela `/me` + overview |
 | `scale-10k` | **ramp** 500 → 2k → 5k → 10k VUs em `/health` AIG; para no 1º stage falho |
 
-**Não** declarar “10k OK” com profile `heavy`. Relatório JSON: `docs/performance/scale-10k-last-report.json`.
+**Não** declarar “10k OK” com profile `heavy`. Relatório JSON: `docs/performance/scale-10k-last-report.json` (alias) e `docs/performance/scale-ramp-2k-last-report.json` (rótulo honesto). Último lab Win Docker só executou até **2k VUs** — stages 5k/10k skipped.
 
 Lab Win/VPNKit: use `SCALE_10K_MAX_VU=2000` (ou 500) e anote bloqueio em `MICRO_FAILURES.md`. Linux CI: `STRICT=1` sem cap.
 
