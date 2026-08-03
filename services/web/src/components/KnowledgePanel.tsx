@@ -240,6 +240,9 @@ export function KnowledgePanel() {
           <p className="nx-dash-badge">{t.navKnowledge}</p>
           <h1>{t.knowledgeTitle}</h1>
           <p className="nx-lede">{t.knowledgeLede}</p>
+          <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
+            {t.knowledgeScopeNote}
+          </p>
         </div>
       </div>
       {error ? (

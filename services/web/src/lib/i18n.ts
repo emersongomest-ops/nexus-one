@@ -403,6 +403,7 @@ export type Messages = {
   billingForbidden: string;
   knowledgeTitle: string;
   knowledgeLede: string;
+  knowledgeScopeNote: string;
   knowledgeSearch: string;
   knowledgeSearchPlaceholder: string;
   knowledgeSearchFail: string;
@@ -704,6 +705,7 @@ export type Messages = {
   obsNoEmbedNote: string;
   aiTitle: string;
   aiLede: string;
+  aiScopeNote: string;
   aiForbidden: string;
   aiPrompts: string;
   aiPromptsEmpty: string;
@@ -1031,18 +1033,19 @@ const ptBR: Messages = {
   gmudMultiPickSearch: "Buscar…",
   gmudMultiPickEmpty: "Nenhum resultado",
   gmudNoValue: "—",
-  agentTitle: "Agente",
+  agentTitle: "Agente de atendimento",
   agentLede:
-    "Fluxo único: escolher ticket → recuperar na base → sugerir com IA → responder na thread.",
+    "Mesa operacional do ticket: escolher chamado → recuperar na Base → sugerir rascunho com IA → enviar na thread.",
   agentScopeNote:
-    "O agente une Ticket Intelligence, Knowledge (retrieve/citations) e AI Gateway. Base ≠ CRUD de documentos.",
+    "Papel: orquestra Ticket + Base + IA no chamado. Não é a biblioteca de documentos (Base) nem o chat livre (IA).",
   agentStepTicket: "1. Ticket",
-  agentStepKb: "2. Base",
-  agentStepAi: "3. IA e resposta",
+  agentStepKb: "2. Base (retrieve)",
+  agentStepAi: "3. Rascunho IA e envio",
   agentPickTicket: "Chamado",
   agentPickPlaceholder: "Selecione um ticket…",
   agentNeedTicket: "Selecione um ticket com assunto ou descrição.",
-  agentKbHint: "Retrieve no agente de conhecimento a partir do contexto do chamado.",
+  agentKbHint:
+    "Consulta retrieve na Base a partir do ticket — mesmas citations da biblioteca; não abre o chat IA.",
   agentKbAction: "Buscar na base",
   agentKbPending: "Buscando…",
   agentKbFail: "Falha ao consultar a base de conhecimento.",
@@ -1056,7 +1059,7 @@ const ptBR: Messages = {
   agentThreadCount: "{n} mensagens na thread",
   agentEmptyTicketTitle: "Nenhum chamado selecionado",
   agentEmptyTicketHint:
-    "Escolha um ticket aberto acima para buscar contexto na base e redigir a resposta.",
+    "Escolha um ticket aberto acima para buscar contexto na Base e redigir a resposta.",
   opsTeamsTitle: "Equipes",
   opsTeamsLede: "Equipes de implantação (N:N com membros). Usadas em GMUD e ops.",
   opsTeamsEmpty: "Nenhuma equipe ainda.",
@@ -1166,14 +1169,16 @@ const ptBR: Messages = {
   billingFeatures: "Recursos",
   billingLoadFail: "Falha ao carregar billing.",
   billingForbidden: "Só owner/admin alteram a assinatura.",
-  knowledgeTitle: "Agente de conhecimento",
+  knowledgeTitle: "Base de conhecimento",
   knowledgeLede:
-    "Pergunte à base governada — o agente devolve citações ranqueadas (e o mesmo contexto que a IA usa).",
-  knowledgeSearch: "Perguntar",
+    "Biblioteca governada: publicar documentos e testar retrieve com citações ranqueadas.",
+  knowledgeScopeNote:
+    "Papel: acervo e ingestão. Não é o Agente (fluxo de ticket) nem o chat livre da IA — ambos só consomem esta Base.",
+  knowledgeSearch: "Buscar na base",
   knowledgeSearchPlaceholder: "ex.: boleto vencido, SLA, onboarding",
-  knowledgeSearchFail: "Falha ao consultar o agente Knowledge.",
+  knowledgeSearchFail: "Falha ao consultar a Base de conhecimento.",
   knowledgeEmpty: "Nenhuma citação aprovada para esta pergunta.",
-  knowledgeEmptyHint: "Tente outra pergunta ou publique documentos aprovados em Conhecimento.",
+  knowledgeEmptyHint: "Tente outra pergunta ou publique documentos aprovados nesta Base.",
   knowledgeCitationsTitle: "Citações",
   knowledgeMode: "modo",
   knowledgeScore: "score",
@@ -1188,13 +1193,13 @@ const ptBR: Messages = {
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta o pipeline (chunk → embed → grafo) — não é CRUD de tabela.",
-  knowledgeIngestTitle: "Publicar no agente",
+  knowledgeIngestTitle: "Publicar documento",
   knowledgeDocTitle: "Título",
   knowledgeDocBody: "Corpo / texto extraído",
   knowledgeIngest: "Publicar",
-  knowledgeIngestOk: "Publicado — já entra no retrieve e nas citações da IA.",
-  knowledgeIngestFail: "Falha ao publicar no agente.",
-  knowledgeReadonly: "Neste tenant você só pergunta (sem publicar).",
+  knowledgeIngestOk: "Publicado — entra no retrieve do Agente e nas citações da IA.",
+  knowledgeIngestFail: "Falha ao publicar na Base.",
+  knowledgeReadonly: "Neste tenant você só consulta (sem publicar).",
   knowledgeLimitsHint:
     "Limites: título ≤200 · corpo ≤20.000 · arquivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imagens com OCR tesseract.js + descrição opcional).",
   knowledgeFileLabel: "Anexar arquivo",
@@ -1494,7 +1499,9 @@ const ptBR: Messages = {
     "UIs externas abrem no próprio app (auth/CSP). O hub recomendado é o Grafana; Telescope cobre requests do Core.",
   aiTitle: "Assistente IA",
   aiLede:
-    "Converse com o AI Gateway: modos do registry, citações do Knowledge e histórico local.",
+    "Chat livre com o AI Gateway: modos do registry, citações da Base e conversas no servidor.",
+  aiScopeNote:
+    "Papel: conversa genérica. Não fecha ticket (Agente) nem publica documentos (Base) — só lê a Base quando há citations.",
   aiForbidden: "Só owner/admin usam o assistente neste tenant.",
   aiPrompts: "Prompts registrados",
   aiPromptsEmpty: "Nenhum prompt no registry.",
@@ -1823,18 +1830,19 @@ const en: Messages = {
   gmudMultiPickSearch: "Search…",
   gmudMultiPickEmpty: "No results",
   gmudNoValue: "—",
-  agentTitle: "Agent",
+  agentTitle: "Support agent",
   agentLede:
-    "One flow: pick a ticket → retrieve from knowledge → AI draft → reply on the thread.",
+    "Operational ticket desk: pick a ticket → retrieve from the Knowledge base → AI draft → send on the thread.",
   agentScopeNote:
-    "The agent joins Ticket Intelligence, Knowledge (retrieve/citations), and AI Gateway. Knowledge ≠ document CRUD.",
+    "Role: orchestrates Ticket + Knowledge base + AI on a case. Not the document library (Knowledge) and not free-form chat (AI).",
   agentStepTicket: "1. Ticket",
-  agentStepKb: "2. Knowledge",
-  agentStepAi: "3. AI and reply",
+  agentStepKb: "2. Knowledge (retrieve)",
+  agentStepAi: "3. AI draft and send",
   agentPickTicket: "Ticket",
   agentPickPlaceholder: "Select a ticket…",
   agentNeedTicket: "Select a ticket with a subject or description.",
-  agentKbHint: "Retrieve from the knowledge agent using the ticket context.",
+  agentKbHint:
+    "Retrieve from the Knowledge base using the ticket — same citations as the library; does not open AI chat.",
   agentKbAction: "Search knowledge",
   agentKbPending: "Searching…",
   agentKbFail: "Failed to query the knowledge base.",
@@ -1848,7 +1856,7 @@ const en: Messages = {
   agentThreadCount: "{n} messages in the thread",
   agentEmptyTicketTitle: "No ticket selected",
   agentEmptyTicketHint:
-    "Pick an open ticket above to retrieve knowledge context and draft a reply.",
+    "Pick an open ticket above to retrieve Knowledge context and draft a reply.",
   opsTeamsTitle: "Teams",
   opsTeamsLede: "Implementation teams (N:N with members). Used in GMUD and ops.",
   opsTeamsEmpty: "No teams yet.",
@@ -1956,14 +1964,16 @@ const en: Messages = {
   billingFeatures: "Features",
   billingLoadFail: "Failed to load billing.",
   billingForbidden: "Only owners/admins can change the subscription.",
-  knowledgeTitle: "Knowledge agent",
+  knowledgeTitle: "Knowledge base",
   knowledgeLede:
-    "Ask the governed knowledge base — ranked citations (same context pack the AI uses).",
-  knowledgeSearch: "Ask",
+    "Governed library: publish documents and test retrieve with ranked citations.",
+  knowledgeScopeNote:
+    "Role: corpus and ingest. Not the Agent (ticket flow) and not free-form AI chat — both only consume this Knowledge base.",
+  knowledgeSearch: "Search knowledge",
   knowledgeSearchPlaceholder: "e.g. overdue boleto, SLA, onboarding",
-  knowledgeSearchFail: "Knowledge agent query failed.",
+  knowledgeSearchFail: "Failed to query the Knowledge base.",
   knowledgeEmpty: "No approved citations for this question.",
-  knowledgeEmptyHint: "Try another question or publish approved docs in Knowledge.",
+  knowledgeEmptyHint: "Try another question or publish approved docs in this Knowledge base.",
   knowledgeCitationsTitle: "Citations",
   knowledgeMode: "mode",
   knowledgeScore: "score",
@@ -1978,13 +1988,13 @@ const en: Messages = {
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publishing feeds the pipeline (chunk → embed → graph) — not table CRUD.",
-  knowledgeIngestTitle: "Publish to agent",
+  knowledgeIngestTitle: "Publish document",
   knowledgeDocTitle: "Title",
   knowledgeDocBody: "Body / extracted text",
   knowledgeIngest: "Publish",
-  knowledgeIngestOk: "Published — available in retrieve and AI citations.",
-  knowledgeIngestFail: "Failed to publish to the agent.",
-  knowledgeReadonly: "This tenant can ask only (no publish).",
+  knowledgeIngestOk: "Published — available to the Agent retrieve and AI citations.",
+  knowledgeIngestFail: "Failed to publish to the Knowledge base.",
+  knowledgeReadonly: "In this tenant you can only search (no publish).",
   knowledgeLimitsHint:
     "Limits: title ≤200 · body ≤20,000 · file ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; images with tesseract.js OCR + optional description).",
   knowledgeFileLabel: "Attach file",
@@ -2281,9 +2291,11 @@ const en: Messages = {
   obsSupportTitle: "Depth tools",
   obsNoEmbedNote:
     "External UIs open in their own app (auth/CSP). Prefer Grafana as hub; Telescope covers Core requests.",
-  aiTitle: "AI assist",
+  aiTitle: "AI assistant",
   aiLede:
-    "Chat with the AI Gateway: registry modes, Knowledge citations, and local history.",
+    "Free-form chat with the AI Gateway: registry modes, Knowledge citations, and server-side conversations.",
+  aiScopeNote:
+    "Role: general conversation. Does not close tickets (Agent) or publish documents (Knowledge) — only reads Knowledge when citations appear.",
   aiForbidden: "Only owners/admins can use the assistant in this tenant.",
   aiPrompts: "Registered prompts",
   aiPromptsEmpty: "No prompts in the registry.",
@@ -2611,18 +2623,19 @@ const es: Messages = {
   gmudMultiPickSearch: "Buscar…",
   gmudMultiPickEmpty: "Sin resultados",
   gmudNoValue: "—",
-  agentTitle: "Agente",
+  agentTitle: "Agente de atención",
   agentLede:
-    "Un solo flujo: elegir ticket → recuperar en la base → IA → responder en el hilo.",
+    "Mesa operativa del ticket: elegir caso → recuperar en la Base → sugerir borrador con IA → enviar en el hilo.",
   agentScopeNote:
-    "El agente une Ticket Intelligence, Knowledge (retrieve/citations) y AI Gateway. Base ≠ CRUD de documentos.",
+    "Rol: orquesta Ticket + Base + IA en el caso. No es la biblioteca de documentos (Base) ni el chat libre (IA).",
   agentStepTicket: "1. Ticket",
-  agentStepKb: "2. Base",
-  agentStepAi: "3. IA y respuesta",
+  agentStepKb: "2. Base (retrieve)",
+  agentStepAi: "3. Borrador IA y envío",
   agentPickTicket: "Ticket",
   agentPickPlaceholder: "Selecciona un ticket…",
   agentNeedTicket: "Selecciona un ticket con asunto o descripción.",
-  agentKbHint: "Retrieve en el agente de conocimiento a partir del contexto del ticket.",
+  agentKbHint:
+    "Consulta retrieve en la Base a partir del ticket — mismas citations que la biblioteca; no abre el chat IA.",
   agentKbAction: "Buscar en la base",
   agentKbPending: "Buscando…",
   agentKbFail: "Error al consultar la base de conocimiento.",
@@ -2636,7 +2649,7 @@ const es: Messages = {
   agentThreadCount: "{n} mensajes en el hilo",
   agentEmptyTicketTitle: "Ningún ticket seleccionado",
   agentEmptyTicketHint:
-    "Elige un ticket abierto arriba para buscar contexto en la base y redactar la respuesta.",
+    "Elige un ticket abierto arriba para buscar contexto en la Base y redactar la respuesta.",
   opsTeamsTitle: "Equipos",
   opsTeamsLede: "Equipos de implantación (N:N). Usados en GMUD y ops.",
   opsTeamsEmpty: "Aún no hay equipos.",
@@ -2744,14 +2757,16 @@ const es: Messages = {
   billingFeatures: "Recursos",
   billingLoadFail: "Error al cargar billing.",
   billingForbidden: "Solo owner/admin cambian la suscripción.",
-  knowledgeTitle: "Agente de conocimiento",
+  knowledgeTitle: "Base de conocimiento",
   knowledgeLede:
-    "Pregunta a la base gobernada — el agente devuelve citas ranqueadas (el mismo contexto que usa la IA).",
-  knowledgeSearch: "Preguntar",
+    "Biblioteca gobernada: publicar documentos y probar retrieve con citas ranqueadas.",
+  knowledgeScopeNote:
+    "Rol: acervo e ingesta. No es el Agente (flujo de ticket) ni el chat libre de IA — ambos solo consumen esta Base.",
+  knowledgeSearch: "Buscar en la base",
   knowledgeSearchPlaceholder: "ej.: boleto vencido, SLA, onboarding",
-  knowledgeSearchFail: "Error al consultar el agente Knowledge.",
-  knowledgeEmpty: "No hay citas aprobadas para esta pregunta.",
-  knowledgeEmptyHint: "Prueba otra pregunta o publica documentos aprobados en Conocimiento.",
+  knowledgeSearchFail: "Error al consultar la Base de conocimiento.",
+  knowledgeEmpty: "Ninguna cita aprobada para esta pregunta.",
+  knowledgeEmptyHint: "Pruebe otra pregunta o publique documentos aprobados en esta Base.",
   knowledgeCitationsTitle: "Citas",
   knowledgeMode: "modo",
   knowledgeScore: "score",
@@ -2766,13 +2781,13 @@ const es: Messages = {
   knowledgeDocsVersion: "v{n}",
   knowledgePublishHint:
     "Publicar alimenta el pipeline (chunk → embed → grafo) — no es CRUD de tabla.",
-  knowledgeIngestTitle: "Publicar en el agente",
+  knowledgeIngestTitle: "Publicar documento",
   knowledgeDocTitle: "Título",
   knowledgeDocBody: "Cuerpo / texto extraído",
   knowledgeIngest: "Publicar",
-  knowledgeIngestOk: "Publicado — ya entra en retrieve y citas de la IA.",
-  knowledgeIngestFail: "Error al publicar en el agente.",
-  knowledgeReadonly: "En este tenant solo preguntas (sin publicar).",
+  knowledgeIngestOk: "Publicado — entra en el retrieve del Agente y en las citas de la IA.",
+  knowledgeIngestFail: "Error al publicar en la Base.",
+  knowledgeReadonly: "En este tenant solo consulta (sin publicar).",
   knowledgeLimitsHint:
     "Límites: título ≤200 · cuerpo ≤20.000 · archivo ≤512 KB (txt/md/csv/json, PDF, DOCX, XLSX; imágenes con OCR tesseract.js + descripción opcional).",
   knowledgeFileLabel: "Adjuntar archivo",
@@ -3072,7 +3087,9 @@ const es: Messages = {
     "Las UIs externas abren en su propia app (auth/CSP). Preferir Grafana; Telescope cubre requests del Core.",
   aiTitle: "Asistente IA",
   aiLede:
-    "Chatea con el AI Gateway: modos del registry, citas de Knowledge e historial local.",
+    "Chat libre con el AI Gateway: modos del registry, citas de la Base y conversaciones en el servidor.",
+  aiScopeNote:
+    "Rol: conversación genérica. No cierra tickets (Agente) ni publica documentos (Base) — solo lee la Base cuando hay citas.",
   aiForbidden: "Solo owner/admin usan el asistente en este tenant.",
   aiPrompts: "Prompts registrados",
   aiPromptsEmpty: "No hay prompts en el registry.",

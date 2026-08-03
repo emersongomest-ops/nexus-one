@@ -547,6 +547,9 @@ export function AiAssistPanel() {
             <p className="nx-dash-badge">{t.navAi}</p>
             <h1>{t.aiTitle}</h1>
             <p className="nx-lede">{t.aiForbidden}</p>
+            <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
+              {t.aiScopeNote}
+            </p>
           </div>
         </div>
       </section>
@@ -676,6 +679,9 @@ export function AiAssistPanel() {
         <header className="nx-ai-main__bar">
           <div className="nx-ai-main__title">
             <p className="nx-dash-badge">{t.navAi}</p>
+            <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
+              {t.aiScopeNote}
+            </p>
             <div className="nx-ai-main__title-row">
               <h1 data-testid="ai-title">
                 {active && renamingId === active.id

@@ -182,6 +182,9 @@ export function AgentHubPanel() {
           <p className="nx-dash-badge">{t.navAgent}</p>
           <h1>{t.agentTitle}</h1>
           <p className="nx-lede">{t.agentLede}</p>
+          <p className="nx-lede nx-lede--soft" data-testid="panel-role-note">
+            {t.agentScopeNote}
+          </p>
         </div>
       </div>
 

@@ -33,7 +33,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-ROAD-E | LGPD, crypto sensíveis, auditoria money int em todo path | ADR-NX-001..023+029+033+037 | **mitigado** 2026-08-02 — residual: CX contact / chat-AIG body encrypt |
 | D-OBS-UI | Grafana/Loki/Jaeger/Prometheus sem superfície no produto | ADR-NX-024; ServicesHubPanel | **mitigado** 2026-08-02 — links lab; dashboards Grafana residual |
 | D-WF-NOCODE | Workflows lab ≠ builder nocode | ADR-NX-031+034+038; ruleStore SQLite | **mitigado** 2026-08-02 — form + canvas DnD + SQLite; graph editor free-form residual |
-| D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010/042; `AgentHubPanel` | **mitigado** 2026-08-03 — streaming no hub residual |
+| D-KI-AGENT | Unificar Ticket/Base/IA como agente LLM-like | ADR-NX-009/010/042; `AgentHubPanel` | **pago** 2026-08-03 — T4 copy Agente≠Base≠IA; streaming no hub residual |
 | D-NOTIF-01 | Consumer = log sink; saga multi-serviço GAP | ADR-NX-025+041; deliverySink+emailProvider | **mitigado** 2026-08-02 — JSONL+webhook+email HTTP; SMTP nativo + saga residual |
 | D-CHAT-01 | DM via Notification SQLite — sem sync multi-device | ADR-NX-028; chatFanout.ts | **mitigado** 2026-08-02 — private user room + Core bridge |
 | D-CHAT-02 | Broadcast “características” = só papel | ADR-NX-036; ChatTag + audience=tag | **mitigado** 2026-08-02 — attrs taxonomia livre residual |

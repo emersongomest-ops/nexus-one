@@ -18,4 +18,5 @@ Aceito — 2026-08-03
 ## Consequências
 
 - `D-KI-AGENT` **mitigado**.  
-- Streaming/Reverb no hub = residual (usa complete sync; chat IA continua com rooms).
+- Streaming/Reverb no hub = residual (usa complete sync; chat IA continua com rooms).  
+- **T4 (2026-08-03):** copy/UI distingue papéis — Agente = mesa do ticket; Base = biblioteca/ingest; IA = chat livre (`knowledgeTitle` deixa de ser “Agente de conhecimento”; `panel-role-note` em cada superfície).
