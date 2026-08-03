@@ -15,6 +15,8 @@ export type SlaPhase = 'met' | 'ok' | 'at_risk' | 'breached' | 'awaiting';
 export type TicketRow = {
   id: string;
   tenant_id: string;
+  /** Persistent display number TK-YYYY-NNNN (ADR-NX-043). */
+  number: string;
   created_by: number;
   subject: string;
   description: string;

@@ -60,4 +60,5 @@ RF/RNF/RN → ADR → TASK → Commit → Teste → Doc/Summary
 | RNF-NX-004 G4 | — | tech-debt-inventory | (este commit) | `docs/engineering/TECH_DEBT.md` + P3 higiene |
 | DOM-AIG / ADR-NX-005 | — | conversation-state | `3086b7c` | SQLite conversations + BFF + migrate localStorage |
 | DOM-AIG / ADR-NX-005 | — | ai-sse-stream | (este commit) | SSE completions/stream; rooms Reverb residual |
+| RN-TI-005 / D-ROAD-C | ADR-NX-043 | gmud-entity-kanban-numbers | (pendente OK commit) | TK/KB/GM; boards; GMUD entity; Core Teams/Groups; web BFF+panels; BDD+e2e |
 

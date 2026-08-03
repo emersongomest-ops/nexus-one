@@ -79,6 +79,7 @@
 | 2026-08-02 | AIG classifier+loop | feature risk score + 2-round tool loop stream/POST; ADR-NX-039 | D-AIG-04 residual mitigado |
 | 2026-08-02 | Billing seat sync | Core mirror + push pós-subscribe; ADR-NX-040 | D-ROAD-B HTTP sync mitigado |
 | 2026-08-02 | Notif email HTTP | HttpEmailSink allowlist + templates; ADR-NX-041 | D-NOTIF-01 email residual mitigado |
+| 2026-08-03 | GMUD entity + work Kanban + TK/KB/GM | Sequence allocator; boards≠ticket status; ADR-NX-043 supersede parcial ADR-014 | ADR-NX-043 / D-ROAD-C |
 
 
 

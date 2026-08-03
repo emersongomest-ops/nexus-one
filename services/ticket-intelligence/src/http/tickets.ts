@@ -9,12 +9,27 @@ import type { UpdateTicketStatusAction } from '../application/updateTicketStatus
 import { classifySlaPhase } from '../domain/slaClock.js';
 import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketMessage, TicketRow } from '../db/types.js';
-import { DomainError } from '../domain/errors.js';
+import { DomainError, ticketForbiddenError } from '../domain/errors.js';
+
+/**
+ * Security review finding (P1): create/patch/reply/sla-breach all accepted an authenticated
+ * principal with no role check — any tenant member could reassign, reprioritize, or close
+ * any ticket by calling the API directly (the UI's own restrictions are not a security
+ * control). Opening and replying stay open to any tenant member (that is the point of a
+ * ticket system), but changing ticket state/ownership or declaring an SLA breach is
+ * restricted server-side to staff roles.
+ */
+function canManageTickets(role: string): boolean {
+  return role === 'owner' || role === 'admin' || role === 'agent';
+}
 
 function serializeTicket(ticket: TicketRow, atRiskMs: number) {
   return {
     id: ticket.id,
-    number: `#${ticket.id.slice(-8).toUpperCase()}`,
+    number:
+      ticket.number && ticket.number.length > 0
+        ? ticket.number
+        : `#${ticket.id.slice(-8).toUpperCase()}`,
     tenant_id: ticket.tenant_id,
     subject: ticket.subject,
     description: ticket.description,
@@ -70,6 +85,7 @@ const replyBodySchema = z.object({
   body: z.string().trim().min(1).max(4000),
 });
 
+/** `gmud` status kept for back-compat (ADR-NX-014); prefer GMUD entity (ADR-NX-043). */
 const patchBodySchema = z
   .object({
     status: z.enum(['open', 'gmud', 'sla_breached', 'closed']).optional(),
@@ -139,6 +155,7 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
       parsed.data.assignee_user_id,
       parsed.data.team ?? null,
       parsed.data.area ?? null,
+      request.correlationId,
     );
 
     return reply.status(201).send(ser(ticket));
@@ -164,6 +181,10 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
 
   app.patch('/api/v1/tickets/:ticketId', async (request, reply) => {
     const principal = request.principal!;
+    if (!canManageTickets(principal.role)) {
+      const e = ticketForbiddenError();
+      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
+    }
     const { ticketId } = request.params as { ticketId: string };
     const parsed = patchBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -228,6 +249,10 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
 
   app.post('/api/v1/tickets/:ticketId/sla-breach', async (request, reply) => {
     const principal = request.principal!;
+    if (!canManageTickets(principal.role)) {
+      const e = ticketForbiddenError();
+      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
+    }
     const { ticketId } = request.params as { ticketId: string };
 
     try {

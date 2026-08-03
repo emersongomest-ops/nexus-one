@@ -8,20 +8,27 @@ import { ReplyToTicketAction } from './application/replyToTicket.js';
 import { UpdateTicketStatusAction } from './application/updateTicketStatus.js';
 import type { AppConfig } from './config.js';
 import { openTicketStore } from './db/openStore.js';
-import type { TicketStore } from './db/ticketStore.js';
-import { DomainEvents, createCoreSlaNotifier } from './observability/events.js';
+import type { TiStore } from './db/tiStore.js';
+import {
+  DomainEvents,
+  createCoreSlaNotifier,
+  createCoreTicketOpenedNotifier,
+} from './observability/events.js';
 import { MetricsRegistry } from './observability/metrics.js';
 import { registerAuth } from './http/auth.js';
+import { registerBoardRoutes } from './http/boards.js';
 import { registerCorrelation } from './http/correlation.js';
 import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
+import { registerGmudRoutes } from './http/gmuds.js';
 import { registerTicketRoutes } from './http/tickets.js';
 import { registerErasureRoute } from '@nexus-one/satellite-kit';
+import { startSlaScheduler } from './scheduler.js';
 
 declare module 'fastify' {
   interface FastifyInstance {
     config: AppConfig;
     metrics: MetricsRegistry;
-    tickets: TicketStore;
+    tickets: TiStore;
   }
 }
 
@@ -31,6 +38,7 @@ export type BuildAppOptions = {
   databasePath?: string;
   databaseUrl?: string | null;
   notifyCore?: import('./observability/events.js').CoreBroadcastNotifier;
+  notifyCoreTicketOpened?: import('./observability/events.js').CoreTicketOpenedNotifier;
 };
 
 export async function buildApp(options: BuildAppOptions): Promise<FastifyInstance> {
@@ -46,18 +54,25 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
       coreBroadcastUrl: config.coreBroadcastUrl,
       internalToken: config.internalToken,
     });
-  const events = new DomainEvents(options.logger, metrics, notifyCore);
+  const notifyCoreTicketOpened =
+    options.notifyCoreTicketOpened ??
+    createCoreTicketOpenedNotifier({
+      coreBroadcastUrl: config.coreBroadcastUrl,
+      internalToken: config.internalToken,
+    });
+  const events = new DomainEvents(options.logger, metrics, notifyCore, notifyCoreTicketOpened);
   const createTicket = new CreateTicketAction(
     tickets,
     metrics,
     config.slaFirstResponseHours,
+    events,
   );
   const markSlaBreached = new MarkTicketSlaBreachedAction(tickets, events);
   const updateStatus = new UpdateTicketStatusAction(tickets);
   const replyToTicket = new ReplyToTicketAction(tickets);
   const evaluateSla = new EvaluateFirstResponseSlaAction(tickets, events);
   const atRiskMs = config.slaAtRiskMinutes * 60 * 1000;
-  const dashboard = new GetTicketDashboardAction(tickets, evaluateSla, atRiskMs);
+  const dashboard = new GetTicketDashboardAction(tickets, evaluateSla, atRiskMs, tickets);
 
   const app = Fastify({
     loggerInstance: options.logger,
@@ -81,6 +96,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     if (reply.statusCode >= 400) {
       metrics.incHttpError();
     }
+  });
+
+  // Security review P2 (2nd pass) — this service builds its Fastify app manually (not via
+  // satellite-kit's createSatelliteApp), so it needs the same baseline headers directly.
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    );
   });
 
   app.setErrorHandler((error, request, reply) => {
@@ -141,8 +168,21 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     dashboard,
     atRiskMs,
   });
+  registerBoardRoutes(app, tickets);
+  registerGmudRoutes(app, tickets);
+
+  const scheduler =
+    config.slaSchedulerIntervalMs > 0
+      ? startSlaScheduler({
+          tickets,
+          evaluateSla,
+          logger: options.logger,
+          intervalMs: config.slaSchedulerIntervalMs,
+        })
+      : null;
 
   app.addHook('onClose', async () => {
+    scheduler?.stop();
     await tickets.close();
   });
 

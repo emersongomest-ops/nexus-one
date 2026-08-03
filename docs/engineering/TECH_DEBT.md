@@ -4,7 +4,7 @@ Inventário vivo (RNF-NX-004 G4). Débito aceito só com ADR + **data de expira�
 
 Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops · **P3** higiene/docs.
 
-Última revisão: 2026-08-03 · Fatia: **ADR-NX-042** Agent hub Ticket+KB+IA.
+Última revisão: 2026-08-03 · Fatia: **ADR-NX-043** GMUD entity + work Kanban + TK/KB/GM numbers.
 
 
 
@@ -22,7 +22,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | ADR-NX-026; knowledgeOcr.ts | **mitigado** 2026-08-02 — tesseract.js por+eng; qualidade/server residual |
 | D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
 | D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012+040 | **mitigado** 2026-08-02 — seats+include+sync HTTP; reconciliação cancel residual |
-| D-ROAD-C | Epic C (SLA + kanban/GMUD + team/area) | ADR-NX-013..015 | **mitigado** 2026-08-02 — taxonomia team fechada residual |
+| D-ROAD-C | Epic C (SLA + kanban/GMUD + team/area) | ADR-NX-013..015+**043** | **mitigado** 2026-08-03 — entity GMUD + work boards; legacy status `gmud` back-compat |
 
 
 

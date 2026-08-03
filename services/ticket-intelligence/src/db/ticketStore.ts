@@ -49,6 +49,12 @@ export type TicketStore = {
   /** Open tickets past first-response due without response (RN-TI-003). */
   listOverdueFirstResponse(tenantId: string, nowIso: string): Promise<TicketRow[]>;
   /**
+   * RN request: SLA must auto-breach on its own, not only when someone happens to load a
+   * dashboard. The scheduler (src/scheduler.ts) polls this to know which tenants currently
+   * have open work, instead of needing a cross-service tenant registry call.
+   */
+  listTenantIdsWithOpenTickets(): Promise<string[]>;
+  /**
    * ADR-NX-033 — redact free-text authored by subject; clear assignee.
    * Pseudonymous user ids remain (Core already anonymized the account).
    */

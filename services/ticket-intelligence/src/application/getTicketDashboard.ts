@@ -1,14 +1,16 @@
 import { classifySlaPhase } from '../domain/slaClock.js';
+import type { GmudStore } from '../db/gmudStore.js';
 import type { TicketStore } from '../db/ticketStore.js';
 import type { TicketDashboard } from '../db/types.js';
 import type { EvaluateFirstResponseSlaAction } from './evaluateFirstResponseSla.js';
 
-/** RN-TI-004: aggregate ticket SLA dashboard after evaluate. */
+/** RN-TI-004 + ADR-NX-043: SLA counts + active GMUD entities (not ticket.status=gmud). */
 export class GetTicketDashboardAction {
   constructor(
     private readonly tickets: TicketStore,
     private readonly evaluate: EvaluateFirstResponseSlaAction,
     private readonly atRiskMs: number,
+    private readonly gmuds?: Pick<GmudStore, 'listGmuds'>,
   ) {}
 
   async execute(tenantId: string, correlationId: string): Promise<TicketDashboard> {
@@ -25,6 +27,13 @@ export class GetTicketDashboardAction {
       closed: 0,
     };
 
+    if (this.gmuds) {
+      const gmudRows = await this.gmuds.listGmuds(tenantId, 500);
+      dash.gmud = gmudRows.filter(
+        (g) => g.stage !== 'encerrada' && g.stage !== 'cancelada',
+      ).length;
+    }
+
     for (const ticket of rows) {
       if (ticket.status === 'closed') {
         dash.closed += 1;
@@ -34,8 +43,8 @@ export class GetTicketDashboardAction {
         dash.breached += 1;
         continue;
       }
+      // Legacy ticket.status=gmud no longer feeds dash.gmud (ADR-NX-043).
       if (ticket.status === 'gmud') {
-        dash.gmud += 1;
         continue;
       }
       if (ticket.status === 'open') {

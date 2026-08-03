@@ -20,11 +20,14 @@ async function makeApp(): Promise<FastifyInstance> {
   return buildApp({ config, logger, databasePath: ':memory:', databaseUrl: null });
 }
 
+/** Default role is 'agent' (can manage tickets) — RBAC boundary itself is covered by the
+ * dedicated 'member cannot mutate tickets' tests below, using role: 'member' explicitly. */
 function authHeaders(extra: Record<string, string> = {}) {
   return {
     authorization: 'Bearer test-token',
     'x-tenant-id': '01TENANT000000000000000000',
     'x-user-id': '7',
+    'x-tenant-role': 'agent',
     ...extra,
   };
 }
@@ -78,7 +81,7 @@ describe('ticket-intelligence API', () => {
       created_by: 7,
       tenant_id: '01TENANT000000000000000000',
     });
-    expect(created.json().number).toMatch(/^#[A-Z0-9]{8}$/);
+    expect(created.json().number).toMatch(/^TK-\d{4}-\d{4,}$/);
     expect(created.json().sla_due_at).toBeTruthy();
 
     const listed = await app.inject({
@@ -292,6 +295,83 @@ describe('ticket-intelligence API', () => {
     });
   });
 
+  it('ticket creation notifies Core so the team room gets it (RN: notify by area)', async () => {
+    const notified: unknown[] = [];
+    const config = {
+      ...loadConfig({
+        NEXUS_AUTH_MODE: 'dev',
+        SERVICE_NAME: 'ticket-intelligence',
+        DATABASE_URL: '',
+      }),
+      databasePath: ':memory:',
+      databaseUrl: null,
+      authMode: 'dev' as const,
+    };
+    app = await buildApp({
+      config,
+      logger,
+      databasePath: ':memory:',
+      databaseUrl: null,
+      notifyCoreTicketOpened: async (payload) => {
+        notified.push(payload);
+      },
+    });
+
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders({ 'x-correlation-id': 'corr-open-1' }),
+      payload: { subject: 'Notify support team', team: 'support', area: 'n1' },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(notified).toHaveLength(1);
+    expect(notified[0]).toMatchObject({
+      event: 'ticket.opened',
+      ticket_id: id,
+      subject: 'Notify support team',
+      team: 'support',
+      area: 'n1',
+      correlation_id: 'corr-open-1',
+    });
+  });
+
+  it('ticket creation without a team still notifies Core (ops-only room)', async () => {
+    const notified: unknown[] = [];
+    const config = {
+      ...loadConfig({
+        NEXUS_AUTH_MODE: 'dev',
+        SERVICE_NAME: 'ticket-intelligence',
+        DATABASE_URL: '',
+      }),
+      databasePath: ':memory:',
+      databaseUrl: null,
+      authMode: 'dev' as const,
+    };
+    app = await buildApp({
+      config,
+      logger,
+      databasePath: ':memory:',
+      databaseUrl: null,
+      notifyCoreTicketOpened: async (payload) => {
+        notified.push(payload);
+      },
+    });
+
+    await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'No team set' },
+    });
+
+    await new Promise((r) => setTimeout(r, 20));
+    expect(notified).toHaveLength(1);
+    expect(notified[0]).toMatchObject({ event: 'ticket.opened', team: null });
+  });
+
   it('requires auth on ticket routes', async () => {
     app = await makeApp();
     const res = await app.inject({ method: 'GET', url: '/api/v1/tickets' });
@@ -421,7 +501,7 @@ describe('ticket-intelligence API', () => {
     expect(dash.json().open + dash.json().breached).toBeGreaterThanOrEqual(2);
   });
 
-  it('PATCH moves ticket to gmud (RN-TI-005)', async () => {
+  it('PATCH moves ticket to gmud (legacy back-compat; dashboard uses GMUD entity)', async () => {
     app = await makeApp();
     const created = await app.inject({
       method: 'POST',
@@ -445,7 +525,8 @@ describe('ticket-intelligence API', () => {
       url: '/api/v1/tickets/dashboard',
       headers: authHeaders(),
     });
-    expect(dash.json().gmud).toBeGreaterThanOrEqual(1);
+    // ADR-NX-043: dash.gmud counts active GMUD entities, not ticket.status=gmud
+    expect(dash.json().gmud).toBe(0);
   });
 
   it('create and patch team/area (RN-TI-006)', async () => {
@@ -472,6 +553,76 @@ describe('ticket-intelligence API', () => {
     });
     expect(patched.statusCode).toBe(200);
     expect(patched.json()).toMatchObject({ team: 'ops', area: 'n2' });
+  });
+
+  it('member CAN create and reply, but CANNOT patch/breach a ticket (RBAC, security review)', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders({ 'x-tenant-role': 'member' }),
+      payload: { subject: 'Opened by a plain member' },
+    });
+    expect(created.statusCode).toBe(201);
+    const id = created.json().id as string;
+
+    const reply = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/replies`,
+      headers: authHeaders({ 'x-tenant-role': 'member' }),
+      payload: { body: 'Reply from the reporter.' },
+    });
+    expect(reply.statusCode).toBe(201);
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders({ 'x-tenant-role': 'member' }),
+      payload: { priority: 'urgent', assignee_user_id: 999 },
+    });
+    expect(patch.statusCode).toBe(403);
+    expect(patch.json().error).toBe('FORBIDDEN');
+
+    const breach = await app.inject({
+      method: 'POST',
+      url: `/api/v1/tickets/${id}/sla-breach`,
+      headers: authHeaders({ 'x-tenant-role': 'member' }),
+    });
+    expect(breach.statusCode).toBe(403);
+    expect(breach.json().error).toBe('FORBIDDEN');
+
+    // Confirms the block actually did nothing — ticket state is unchanged.
+    const after = await app.inject({
+      method: 'GET',
+      url: `/api/v1/tickets/${id}`,
+      headers: authHeaders(),
+    });
+    expect(after.json().ticket).toMatchObject({
+      priority: 'normal',
+      assignee_user_id: null,
+      status: 'open',
+    });
+  });
+
+  it('owner and admin (not just agent) can patch tickets', async () => {
+    app = await makeApp();
+    const created = await app.inject({
+      method: 'POST',
+      url: '/api/v1/tickets',
+      headers: authHeaders(),
+      payload: { subject: 'Role matrix' },
+    });
+    const id = created.json().id as string;
+
+    for (const role of ['owner', 'admin']) {
+      const patch = await app.inject({
+        method: 'PATCH',
+        url: `/api/v1/tickets/${id}`,
+        headers: authHeaders({ 'x-tenant-role': role }),
+        payload: { priority: 'high' },
+      });
+      expect(patch.statusCode).toBe(200);
+    }
   });
 
   it('internal erasure redacts subject free-text (ADR-NX-033)', async () => {
