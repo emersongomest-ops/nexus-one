@@ -20,10 +20,6 @@ import {
   extractKnowledgeFromFile,
 } from "@/lib/knowledgeFile";
 
-function citationUri(c: KnowledgeCitation): string {
-  return `knowledge://${c.doc_id}#${c.chunk_id}`;
-}
-
 /** Titles are usually the filename with its extension stripped (see knowledgeFile.ts), so
  * this is a best-effort glyph, not real file-type metadata — falls back to a plain document
  * icon rather than guessing wrong. */
@@ -244,7 +240,6 @@ export function KnowledgePanel() {
           <p className="nx-dash-badge">{t.navKnowledge}</p>
           <h1>{t.knowledgeTitle}</h1>
           <p className="nx-lede">{t.knowledgeLede}</p>
-          <p className="nx-lede nx-lede--soft">{t.knowledgeLimitsHint}</p>
         </div>
       </div>
       {error ? (
@@ -277,7 +272,7 @@ export function KnowledgePanel() {
           {t.knowledgeSearch}
         </button>
         {mode || backend ? (
-          <span className="nx-lede nx-lede--soft" data-testid="knowledge-mode">
+          <span className="nx-panel-meta nx-lede--soft" data-testid="knowledge-mode">
             {mode ? `${t.knowledgeMode}: ${mode}` : null}
             {mode && backend ? " · " : null}
             {backend ? `backend: ${backend}` : null}
@@ -287,9 +282,12 @@ export function KnowledgePanel() {
 
       <div className="nx-account-form nx-account-form--full" data-testid="knowledge-citations">
         <h2 className="nx-account-form__title">{t.knowledgeCitationsTitle}</h2>
-        {citations.length === 0 ? (
-          <p className="nx-lede nx-lede--soft">{t.knowledgeEmpty}</p>
-        ) : (
+        {citations.length === 0 && !pending ? (
+          <div className="nx-empty nx-empty--compact">
+            <p className="nx-empty__title">{t.knowledgeEmpty}</p>
+            <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
+          </div>
+        ) : citations.length === 0 ? null : (
           <ol className="nx-list">
             {citations.map((c, i) => (
               <li key={c.chunk_id} className="nx-list__item">
@@ -297,13 +295,6 @@ export function KnowledgePanel() {
                   [{i + 1}] {c.title}
                 </strong>
                 <p className="nx-lede nx-lede--soft">{c.excerpt}</p>
-                <p className="nx-lede nx-lede--soft">
-                  <code>{citationUri(c)}</code>
-                  {" · "}
-                  {t.knowledgeScore}: {c.score}
-                  {" · v"}
-                  {c.version}
-                </p>
               </li>
             ))}
           </ol>
@@ -337,7 +328,10 @@ export function KnowledgePanel() {
             {docsError}
           </p>
         ) : docs.length === 0 ? (
-          <p className="nx-lede nx-lede--soft">{t.knowledgeDocsEmpty}</p>
+          <div className="nx-empty nx-empty--compact">
+            <p className="nx-empty__title">{t.knowledgeDocsEmpty}</p>
+            <p className="nx-empty__hint">{t.knowledgeEmptyHint}</p>
+          </div>
         ) : (
           <div className="nx-knowledge-grid" data-testid="knowledge-docs-grid">
             {docs.map((d) => (
@@ -382,7 +376,7 @@ export function KnowledgePanel() {
           data-testid="knowledge-ingest-form"
         >
           <h2 className="nx-account-form__title">{t.knowledgeIngestTitle}</h2>
-          <p className="nx-lede nx-lede--soft">{t.knowledgePublishHint}</p>
+          <p className="nx-field-hint">{t.knowledgePublishHint}</p>
           <label className="nx-field">
             <span>{t.knowledgeFileLabel}</span>
             <input

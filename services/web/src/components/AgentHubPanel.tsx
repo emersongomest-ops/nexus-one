@@ -182,7 +182,6 @@ export function AgentHubPanel() {
           <p className="nx-dash-badge">{t.navAgent}</p>
           <h1>{t.agentTitle}</h1>
           <p className="nx-lede">{t.agentLede}</p>
-          <p className="nx-lede nx-lede--soft">{t.agentScopeNote}</p>
         </div>
       </div>
 
@@ -239,6 +238,11 @@ export function AgentHubPanel() {
                 </p>
               ) : null}
             </article>
+          ) : !loadingDetail && !selectedId ? (
+            <div className="nx-empty" data-testid="agent-empty-ticket">
+              <p className="nx-empty__title">{t.agentEmptyTicketTitle}</p>
+              <p className="nx-empty__hint">{t.agentEmptyTicketHint}</p>
+            </div>
           ) : null}
         </section>
 
@@ -255,7 +259,7 @@ export function AgentHubPanel() {
             {kbPending ? t.agentKbPending : t.agentKbAction}
           </button>
           {kbMeta ? (
-            <p className="nx-panel-meta" data-testid="agent-kb-meta">
+            <p className="nx-panel-meta nx-lede--soft" data-testid="agent-kb-meta">
               {kbMeta}
             </p>
           ) : null}
@@ -270,6 +274,10 @@ export function AgentHubPanel() {
                 </li>
               ))}
             </ul>
+          ) : detail && !kbPending && !kbMeta ? (
+            <div className="nx-empty nx-empty--compact" data-testid="agent-empty-kb">
+              <p className="nx-empty__hint">{t.agentKbEmpty}</p>
+            </div>
           ) : null}
         </section>
 
