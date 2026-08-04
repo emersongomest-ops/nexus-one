@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 
 /**
@@ -7,6 +8,32 @@ import type { FastifyInstance } from 'fastify';
  * Core (`SatelliteErasureFanout`) treats every satellite uniformly.
  */
 export type ErasureResult = Record<string, unknown>;
+
+/**
+ * Constant-time comparison of the internal service token (SEC4-01).
+ *
+ * `crypto.timingSafeEqual` throws when buffer lengths differ, which is itself
+ * a timing/behavioral oracle if callers short-circuit on that exception. To
+ * avoid leaking the expected token's length via response timing, a length
+ * mismatch still runs a same-cost dummy comparison (`expectedBuf` against
+ * itself) before returning `false`, so the "wrong length" and "right length,
+ * wrong content" paths cost the same.
+ */
+export function verifyInternalToken(
+  expected: string,
+  provided: string,
+): boolean {
+  if (!expected || !provided) {
+    return false;
+  }
+  const expectedBuf = Buffer.from(expected, 'utf8');
+  const providedBuf = Buffer.from(provided, 'utf8');
+  if (expectedBuf.length !== providedBuf.length) {
+    timingSafeEqual(expectedBuf, expectedBuf);
+    return false;
+  }
+  return timingSafeEqual(expectedBuf, providedBuf);
+}
 
 /** Optional subject hints captured by Core before anonymization (ADR-NX-033). */
 export type ErasureContext = {
@@ -36,7 +63,7 @@ export function registerErasureRoute(
       });
     }
     const provided = String(request.headers['x-nexus-internal-token'] ?? '');
-    if (!provided || provided !== expected) {
+    if (!verifyInternalToken(expected, provided)) {
       return reply.status(401).send({
         message: 'Invalid internal service token.',
         error: 'UNAUTHORIZED',

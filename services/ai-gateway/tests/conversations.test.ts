@@ -226,6 +226,26 @@ describe('conversation state', () => {
     });
     expect(denied.statusCode).toBe(401);
 
+    // SEC4-01 — same-length wrong token must be rejected too, not just a
+    // missing/short one (guards against a naive `!==` timing side-channel).
+    const wrongSameLength = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'lab-erase-tokeN' },
+      payload: { user_id: '1' },
+    });
+    expect(wrongSameLength.statusCode).toBe(401);
+
+    // SEC4-01 — a token with a different length must not throw (would happen
+    // with a naive crypto.timingSafeEqual call on mismatched buffer lengths).
+    const wrongDifferentLength = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'short' },
+      payload: { user_id: '1' },
+    });
+    expect(wrongDifferentLength.statusCode).toBe(401);
+
     const erased = await app.inject({
       method: 'POST',
       url: '/api/v1/internal/erasure',

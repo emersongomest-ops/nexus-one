@@ -130,6 +130,68 @@ describe('ai-gateway', () => {
     expect(body.answer).toMatch(/Hi — thanks for reaching out/);
   });
 
+  it('LIVE4-03: stub ticket reply never echoes raw prompt/template text', async () => {
+    // Deliberately long, space-free prompt so any leftover slice()/truncation
+    // would have to cut mid-word to fit — regression guard for the audit finding.
+    const longPrompt = `AssuntoContextoDaSolicitacao${'x'.repeat(400)}SemEspacos`;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: { prompt: longPrompt, prompt_id: 'nx.tickets.suggest_reply' },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.answer).not.toContain(longPrompt);
+    expect(body.answer).not.toContain(longPrompt.slice(0, 120));
+    expect(body.answer).not.toMatch(/trecho do prompt|prompt snippet|fragmento del prompt/i);
+    // Ends with a clear, self-contained lab disclaimer — not a truncated fragment.
+    expect(body.answer.trim()).toMatch(/\[resposta stub · sem provider de ia externo configurado neste lab\]$/i);
+    expect(body.provider).toBe('stub');
+    expect(body.stub).toBe(true);
+  });
+
+  it('LIVE4-03: stub generic reply never echoes raw prompt text either', async () => {
+    const longPrompt = `SemEspacosNenhum${'y'.repeat(400)}FimDaFrase`;
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: { prompt: longPrompt, prompt_id: 'nx.generic.assist' },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.answer).not.toContain(longPrompt);
+    expect(body.answer).not.toContain(longPrompt.slice(0, 200));
+    expect(body.answer).toMatch(/Resposta stub \(sem provider externo\)/);
+    expect(body.stub).toBe(true);
+  });
+
+  it('LIVE4-03: response exposes explicit stub meta flag for UI badging', async () => {
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/ai/completions',
+      headers: {
+        authorization: 'Bearer lab',
+        'x-tenant-id': 'ten-demo',
+        'x-user-id': '1',
+      },
+      payload: { prompt: 'qualquer coisa', prompt_id: 'nx.generic.assist' },
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.provider).toBe('stub');
+    expect(body.stub).toBe(true);
+  });
+
   it('rejects empty prompt', async () => {
     const res = await app.inject({
       method: 'POST',

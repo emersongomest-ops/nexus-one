@@ -1226,10 +1226,45 @@ a {
 
 .nx-nav-icon {
   flex: 0 0 auto;
-  width: 1.05rem;
-  height: 1.05rem;
-  opacity: 0.88;
+  width: 1.15rem;
+  height: 1.15rem;
+  opacity: 1;
+  color: inherit;
+  display: block;
 }
+
+.nx-rail__menu .nx-nav__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.nx-tag-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.28rem;
+  max-width: 14rem;
+}
+
+.nx-tag-chip {
+  border: 1px solid var(--nx-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--nx-mute);
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  padding: 0.18rem 0.45rem;
+  cursor: pointer;
+  line-height: 1.2;
+}
+
+.nx-tag-chip[data-on="1"] {
+  border-color: color-mix(in oklab, var(--nx-signal) 45%, var(--nx-line));
+  background: color-mix(in oklab, var(--nx-signal) 14%, var(--nx-surface));
+  color: var(--nx-ink);
+}
+
 
 .nx-rail__item:hover,
 .nx-rail__more-btn:hover {
@@ -6049,6 +6084,28 @@ body.nx-dragging * {
   font-size: 0.92rem;
   line-height: 1.5;
   color: var(--nx-ink);
+}
+
+.nx-ai-bubble__role-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/** LIVE4-03 — badge flags stub answers (AI_PROVIDER=stub / no OPENROUTER_API_KEY) so the lab UI never presents them as a real model response. */
+.nx-ai-badge--stub {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--nx-line);
+  background: color-mix(in oklab, var(--nx-signal) 14%, var(--nx-surface));
+  color: var(--nx-mute);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: help;
 }
 
 .nx-ai-cites {

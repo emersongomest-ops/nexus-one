@@ -35,7 +35,8 @@ final class InviteMemberRequest extends FormRequest
             // Existing emails keep anti-hijack (password never applied); see InviteTenantMemberAction.
             'name' => [$isNew ? 'required' : 'sometimes', 'nullable', 'string', 'min:3', 'max:120'],
             'cpf' => [$isNew ? 'required' : 'sometimes', 'nullable', 'string', 'max:18'],
-            'job_title' => ['sometimes', 'nullable', 'string', 'max:120'],
+            // REM4-02 / R4: equipe + cargo + perfil obrigatórios no include.
+            'job_title' => ['required', 'string', 'min:2', 'max:120'],
             'password' => [
                 Rule::requiredIf($isNew),
                 'nullable',
@@ -44,10 +45,9 @@ final class InviteMemberRequest extends FormRequest
                 Password::defaults(),
             ],
             'password_confirmation' => [$isNew ? 'required' : 'sometimes', 'nullable', 'string'],
-            'team_id' => ['sometimes', 'nullable', 'string', 'ulid', 'exists:teams,id'],
+            'team_id' => ['required', 'string', 'ulid', 'exists:teams,id'],
             'permission_profile_id' => [
-                'sometimes',
-                'nullable',
+                'required',
                 'string',
                 'ulid',
                 'exists:permission_profiles,id',

@@ -245,36 +245,41 @@ export function TeamPanel() {
                   <td>{row.permission_profile_name ?? "—"}</td>
                   <td>
                     {manage ? (
-                      <select
-                        className="nx-select"
-                        multiple
-                        size={3}
-                        value={row.tags ?? []}
-                        aria-label={`${t.teamTags} ${row.email ?? row.id}`}
+                      <div
+                        className="nx-tag-chips"
                         data-testid={`team-tags-${row.id}`}
-                        onChange={(e) => {
-                          const selected = Array.from(
-                            e.target.selectedOptions,
-                          ).map((o) => o.value);
-                          void updateMembership(row.id, {
-                            tags: selected,
-                          }).then(
-                            reload,
-                            (err: unknown) =>
-                              setError(
-                                err instanceof ApiError
-                                  ? err.message
-                                  : t.teamLoadFail,
-                              ),
-                          );
-                        }}
                       >
-                        {CHAT_TAGS.map((tag) => (
-                          <option key={tag} value={tag}>
-                            {tag}
-                          </option>
-                        ))}
-                      </select>
+                        {CHAT_TAGS.map((tag) => {
+                          const on = (row.tags ?? []).includes(tag);
+                          return (
+                            <button
+                              key={tag}
+                              type="button"
+                              className="nx-tag-chip"
+                              data-on={on ? "1" : "0"}
+                              aria-pressed={on}
+                              onClick={() => {
+                                const cur = new Set(row.tags ?? []);
+                                if (on) cur.delete(tag);
+                                else cur.add(tag);
+                                void updateMembership(row.id, {
+                                  tags: Array.from(cur),
+                                }).then(
+                                  reload,
+                                  (err: unknown) =>
+                                    setError(
+                                      err instanceof ApiError
+                                        ? err.message
+                                        : t.teamLoadFail,
+                                    ),
+                                );
+                              }}
+                            >
+                              {tag}
+                            </button>
+                          );
+                        })}
+                      </div>
                     ) : (
                       (row.tags ?? []).join(", ") || "—"
                     )}
@@ -355,6 +360,8 @@ export function TeamPanel() {
               <span>{t.teamJobTitle}</span>
               <input
                 className="nx-input-plain"
+                required
+                minLength={2}
                 value={jobTitle}
                 onChange={(e) => setJobTitle(e.target.value)}
                 data-testid="team-invite-job"
@@ -379,11 +386,14 @@ export function TeamPanel() {
               <span>{t.teamSelectTeam}</span>
               <select
                 className="nx-select"
+                required
                 value={teamId}
                 onChange={(e) => setTeamId(e.target.value)}
                 data-testid="team-invite-team"
               >
-                <option value="">—</option>
+                <option value="" disabled>
+                  —
+                </option>
                 {teams.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}
@@ -395,11 +405,14 @@ export function TeamPanel() {
               <span>{t.teamSelectProfile}</span>
               <select
                 className="nx-select"
+                required
                 value={profileId}
                 onChange={(e) => setProfileId(e.target.value)}
                 data-testid="team-invite-profile"
               >
-                <option value="">—</option>
+                <option value="" disabled>
+                  —
+                </option>
                 {profiles.map((row) => (
                   <option key={row.id} value={row.id}>
                     {row.name}

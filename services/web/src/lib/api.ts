@@ -1837,6 +1837,8 @@ export type AiCompletion = {
   id?: string;
   answer: string;
   provider: string;
+  /** LIVE4-03 — explicit flag from the gateway so callers don't have to string-match `provider`. */
+  stub?: boolean;
   model?: string;
   prompt_id: string;
   conversation_id?: string;

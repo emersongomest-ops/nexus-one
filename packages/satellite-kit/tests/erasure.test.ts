@@ -2,7 +2,48 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyInstance } from 'fastify';
 import { createLogger } from '../src/logger.js';
 import { createSatelliteApp } from '../src/createApp.js';
-import { registerErasureRoute } from '../src/erasure.js';
+import { registerErasureRoute, verifyInternalToken } from '../src/erasure.js';
+
+describe('verifyInternalToken — SEC4-01 timing-safe internal token compare', () => {
+  it('returns true when tokens match exactly', () => {
+    expect(verifyInternalToken('secret-token', 'secret-token')).toBe(true);
+  });
+
+  it('returns false when tokens differ but have the same length', () => {
+    expect(verifyInternalToken('secret-token', 'secret-tokeN')).toBe(false);
+  });
+
+  it('returns false when the provided token is shorter than expected', () => {
+    expect(verifyInternalToken('secret-token', 'secret')).toBe(false);
+  });
+
+  it('returns false when the provided token is longer than expected', () => {
+    expect(verifyInternalToken('secret-token', 'secret-token-extra')).toBe(false);
+  });
+
+  it('returns false when the provided token is empty', () => {
+    expect(verifyInternalToken('secret-token', '')).toBe(false);
+  });
+
+  it('returns false when the expected token is empty', () => {
+    expect(verifyInternalToken('', 'secret-token')).toBe(false);
+  });
+
+  it('returns false when both tokens are empty', () => {
+    expect(verifyInternalToken('', '')).toBe(false);
+  });
+
+  it('never throws on length mismatches (would leak a timing/exception oracle)', () => {
+    expect(() => verifyInternalToken('a', 'a'.repeat(5000))).not.toThrow();
+    expect(verifyInternalToken('a', 'a'.repeat(5000))).toBe(false);
+  });
+
+  it('is not fooled by prototype/own-property tricks on strings', () => {
+    // eslint-disable-next-line no-new-wrappers
+    const provided = new String('secret-token').toString();
+    expect(verifyInternalToken('secret-token', provided)).toBe(true);
+  });
+});
 
 describe('registerErasureRoute — ADR-NX-029 shared DSAR fan-out target', () => {
   let app: FastifyInstance;
@@ -49,6 +90,18 @@ describe('registerErasureRoute — ADR-NX-029 shared DSAR fan-out target', () =>
       method: 'POST',
       url: '/api/v1/internal/erasure',
       headers: { 'x-nexus-internal-token': 'wrong' },
+      payload: { user_id: '42' },
+    });
+    expect(res.statusCode).toBe(401);
+    expect(res.json().error).toBe('UNAUTHORIZED');
+  });
+
+  it('401s when the provided token has the same length as expected but differs (SEC4-01)', async () => {
+    await buildApp('secret-token');
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/v1/internal/erasure',
+      headers: { 'x-nexus-internal-token': 'secret-tokeN' },
       payload: { user_id: '42' },
     });
     expect(res.statusCode).toBe(401);

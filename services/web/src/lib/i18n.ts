@@ -809,6 +809,8 @@ export type Messages = {
   aiCitationsShow: string;
   aiCitationsHide: string;
   aiEvalMeta: string;
+  aiStubBadge: string;
+  aiStubBadgeHint: string;
   aiSearch: string;
   aiSearchPlaceholder: string;
   aiSearchEmpty: string;
@@ -1676,6 +1678,8 @@ const ptBR: Messages = {
   aiCitationsShow: "Ver citações",
   aiCitationsHide: "Ocultar citações",
   aiEvalMeta: "Confiança {confidence} · risco alucinação {risk} · tools {tools}",
+  aiStubBadge: "Modo stub",
+  aiStubBadgeHint: "Resposta gerada em modo stub — sem provider de IA externo configurado neste lab.",
   aiSearch: "Buscar conversas",
   aiSearchPlaceholder: "Buscar conversas…",
   aiSearchEmpty: "Nenhuma conversa encontrada.",
@@ -2541,6 +2545,8 @@ const en: Messages = {
   aiCitationsShow: "Show citations",
   aiCitationsHide: "Hide citations",
   aiEvalMeta: "Confidence {confidence} · hallucination risk {risk} · tools {tools}",
+  aiStubBadge: "Stub mode",
+  aiStubBadgeHint: "Answer generated in stub mode — no external AI provider configured in this lab.",
   aiSearch: "Search chats",
   aiSearchPlaceholder: "Search chats…",
   aiSearchEmpty: "No chats found.",
@@ -3409,6 +3415,8 @@ const es: Messages = {
   aiCitationsShow: "Ver citas",
   aiCitationsHide: "Ocultar citas",
   aiEvalMeta: "Confianza {confidence} · riesgo alucinación {risk} · tools {tools}",
+  aiStubBadge: "Modo stub",
+  aiStubBadgeHint: "Respuesta generada en modo stub — sin provider de IA externo configurado en este lab.",
   aiSearch: "Buscar conversaciones",
   aiSearchPlaceholder: "Buscar conversaciones…",
   aiSearchEmpty: "No se encontraron conversaciones.",

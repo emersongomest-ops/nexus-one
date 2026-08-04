@@ -38,6 +38,8 @@ type AiMessage = {
   confidence?: number;
   hallucinationRisk?: number;
   toolsUsed?: number;
+  /** LIVE4-03 — true when the AI Gateway answered via the stub provider (no OPENROUTER_API_KEY). */
+  stub?: boolean;
   createdAt: number;
 };
 
@@ -515,6 +517,7 @@ export function AiAssistPanel() {
         confidence: completion.confidence ?? completion.eval?.confidence,
         hallucinationRisk: completion.eval?.hallucination_risk,
         toolsUsed: completion.eval?.tools_used,
+        stub: completion.stub ?? completion.provider === "stub",
         createdAt: Date.now(),
       };
       working = {
@@ -751,8 +754,19 @@ export function AiAssistPanel() {
                   data-role={msg.role}
                   data-testid={`ai-msg-${msg.role}`}
                 >
-                  <span className="nx-ai-bubble__role">
-                    {msg.role === "user" ? t.aiYou : t.aiAssistant}
+                  <span className="nx-ai-bubble__role-row">
+                    <span className="nx-ai-bubble__role">
+                      {msg.role === "user" ? t.aiYou : t.aiAssistant}
+                    </span>
+                    {msg.role === "assistant" && msg.stub ? (
+                      <span
+                        className="nx-ai-badge--stub"
+                        data-testid={`ai-stub-badge-${msg.id}`}
+                        title={t.aiStubBadgeHint}
+                      >
+                        {t.aiStubBadge}
+                      </span>
+                    ) : null}
                   </span>
                   <div className="nx-ai-bubble__body">{msg.content}</div>
                   {msg.role === "assistant" &&

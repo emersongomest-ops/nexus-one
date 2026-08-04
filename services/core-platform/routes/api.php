@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\DsarController;
 use App\Http\Controllers\Api\V1\Internal\ChatDmBroadcastController;
 use App\Http\Controllers\Api\V1\Internal\SeatQuotaSyncController;
 use App\Http\Controllers\Api\V1\Internal\ConversationAiBroadcastController;
+use App\Http\Controllers\Api\V1\Internal\TicketOpenedBroadcastController;
 use App\Http\Controllers\Api\V1\Internal\TicketSlaBroadcastController;
 use App\Http\Controllers\Api\V1\PasswordResetController;
 use App\Http\Controllers\Api\V1\PrivacyConsentController;
@@ -24,6 +25,10 @@ Route::post('/v1/auth/token', [AuthTokenController::class, 'store'])
     ->middleware('throttle:auth-token');
 
 Route::post('/v1/internal/tickets/sla-breached', [TicketSlaBroadcastController::class, 'store'])
+    ->middleware([VerifyInternalServiceToken::class, 'throttle:60,1']);
+
+/** SEC4-02 — ticket-intelligence calls this after opening a ticket; route was missing (404). */
+Route::post('/v1/internal/tickets/opened', [TicketOpenedBroadcastController::class, 'store'])
     ->middleware([VerifyInternalServiceToken::class, 'throttle:60,1']);
 
 Route::post('/v1/internal/ai/conversation-stream', [ConversationAiBroadcastController::class, 'store'])

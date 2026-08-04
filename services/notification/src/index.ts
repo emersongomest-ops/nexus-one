@@ -1,7 +1,12 @@
 import Fastify from 'fastify';
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import { registerAuth, resolveAuthMode, type AuthPrincipal } from '@nexus-one/satellite-kit';
+import {
+  registerAuth,
+  resolveAuthMode,
+  verifyInternalToken,
+  type AuthPrincipal,
+} from '@nexus-one/satellite-kit';
 import { AlertStore, ALERT_PRIORITIES, type AlertPriority } from './alerts.js';
 import { ChatStore } from './chat.js';
 import {
@@ -574,7 +579,7 @@ app.post('/api/v1/internal/erasure', async (request, reply) => {
     });
   }
   const provided = String(request.headers['x-nexus-internal-token'] ?? '');
-  if (!provided || provided !== expected) {
+  if (!verifyInternalToken(expected, provided)) {
     return reply.status(401).send({
       message: 'Invalid internal service token.',
       error: 'UNAUTHORIZED',

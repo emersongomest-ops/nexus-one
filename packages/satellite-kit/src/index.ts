@@ -5,6 +5,7 @@ export {
   type AuthPrincipal,
   type SatelliteAuthConfig,
 } from './auth.js';
+export { resolveAuthMode } from './authMode.js';
 export { registerCorrelation } from './correlation.js';
 export { parseAllowedOrigins, registerBrowserCors } from './cors.js';
 export { MetricsRegistry, type MetricsSnapshot } from './metrics.js';
@@ -16,7 +17,9 @@ export {
 } from './createApp.js';
 export {
   registerErasureRoute,
+  verifyInternalToken,
   type ErasureResult,
   type ErasureContext,
   type RegisterErasureRouteOptions,
 } from './erasure.js';
+export { FixedWindowLimiter, ConcurrencyLimiter } from './rateLimit.js';
