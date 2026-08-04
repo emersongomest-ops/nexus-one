@@ -1,3 +1,4 @@
+import { resolveAuthMode } from '@nexus-one/satellite-kit';
 import { assertEmbedBaseUrl } from './agent/embedder.js';
 
 export type AppConfig = {
@@ -5,6 +6,7 @@ export type AppConfig = {
   serviceName: string;
   authMode: 'dev' | 'introspect';
   coreIntrospectUrl: string | null;
+  internalToken: string | null;
   logLevel: string;
   databaseUrl: string | null;
   neo4jUri: string | null;
@@ -35,8 +37,10 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 8004),
     serviceName: env.SERVICE_NAME ?? 'knowledge-intelligence',
-    authMode: env.NEXUS_AUTH_MODE === 'introspect' ? 'introspect' : 'dev',
+    // Security review P0 (2nd pass): fail-closed default — see satellite-kit/authMode.ts.
+    authMode: resolveAuthMode(env, env.SERVICE_NAME ?? 'knowledge-intelligence'),
     coreIntrospectUrl: env.CORE_INTROSPECT_URL?.trim() || null,
+    internalToken: env.NEXUS_INTERNAL_TOKEN?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',
     databaseUrl: env.DATABASE_URL?.trim() || null,
     neo4jUri: env.NEO4J_URI?.trim() || null,

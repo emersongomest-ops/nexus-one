@@ -1,0 +1,150 @@
+{
+  "audit_round_4": {
+    "title": "Auditoria Técnica — Nexus One (Rodada 4)",
+    "subtitle": "Varredura exaustiva + evidência visual ao vivo do usuário",
+    "date": "2026-08-03/04",
+    "note": "Rodada mais profunda a pedido do usuário, complementada com screenshots reais do ambiente rodando (incluindo a navegação completa).",
+    "code_review_findings": [
+      {
+        "id": "SEC4-01",
+        "severity": "high",
+        "title": "Comparação de token interno vulnerável a timing attack em todos os endpoints DSAR de erasure Node",
+        "evidence": "packages/satellite-kit/src/erasure.ts (5 serviços) + cópias hand-rolled em notification e ai-gateway usam !==. core-platform e billing (PHP) usam hash_equals() corretamente.",
+        "recommendation": "Trocar !== por crypto.timingSafeEqual no satellite-kit e nas 2 duplicatas.",
+        "status": "open_new_finding"
+      },
+      {
+        "id": "SEC4-02",
+        "severity": "medium",
+        "title": "Rota ausente para TicketOpenedBroadcastController",
+        "evidence": "Controller/Request/Event prontos; ticket-intelligence chama /api/v1/internal/tickets/opened, mas a rota nunca foi registrada.",
+        "recommendation": "Registrar a rota em routes/api.php com VerifyInternalServiceToken + throttle.",
+        "status": "open_new_finding"
+      },
+      {
+        "id": "SEC4-03",
+        "severity": "info",
+        "title": "Varredura completa dos 19 controllers de core-platform sem gaps de autorização",
+        "evidence": "Todos usam Gate::authorize, viewableTenant()/manageableTenant(), ou abort_if(401/400).",
+        "recommendation": "Nenhuma ação.",
+        "status": "verified_ok"
+      },
+      {
+        "id": "REM4-01",
+        "severity": "info",
+        "title": "ENV-01 implementado no código (rota incluída)",
+        "evidence": "TenantController + rota /v1/tenants confirmados no routes/api.php atual (linhas 207-211).",
+        "recommendation": "Ver LIVE4-02 — ambiente ao vivo não reflete isso ainda.",
+        "status": "confirmed_fixed_in_source"
+      },
+      {
+        "id": "REM4-02",
+        "severity": "info",
+        "title": "USR-01 parcialmente implementado",
+        "evidence": "name/cpf/password/confirmation obrigatórios só para usuário novo; team_id/permission_profile_id/job_title continuam opcionais. Confirmado ao vivo: colunas CARGO e PERFIL DE PERMISSÃO vazias no painel Equipe.",
+        "recommendation": "Tornar required se a intenção original deve valer.",
+        "status": "confirmed_partially_fixed"
+      },
+      {
+        "id": "DATA4-01",
+        "severity": "info",
+        "title": "Migrations sem colunas _id desindexadas",
+        "evidence": "27 migrations core-platform + 5 billing revisadas.",
+        "recommendation": "Nenhuma ação.",
+        "status": "verified_ok"
+      },
+      {
+        "id": "DATA4-02",
+        "severity": "info",
+        "title": "Cobertura de testes por amostra — saudável, workflow-engine mais magro",
+        "evidence": "ai-gateway 14/11, notification 9/7, workflow-engine 5/3.",
+        "recommendation": "Rodar vitest --coverage por serviço.",
+        "status": "partial_verification"
+      }
+    ],
+    "live_environment_findings": [
+      {
+        "id": "LIVE4-01",
+        "severity": "critical",
+        "title": "Tabela user_activity_events ausente no banco do ambiente ao vivo",
+        "evidence": "Erro SQL cru na tela em 2 lugares: Auditoria do tenant e Atividade da Conta — 'Base table or view not found: 1146 ... user_activity_events doesn't exist'. A migration já existe no código-fonte atual (create_user_activity_events_table.php + índice em cima).",
+        "recommendation": "Rodar php artisan migrate no ambiente ao vivo do core-platform.",
+        "status": "environment_out_of_sync_not_a_code_bug"
+      },
+      {
+        "id": "LIVE4-02",
+        "severity": "high",
+        "title": "Rotas /api/v1/tenants e /api/v1/permission-profiles/capabilities retornam 404 ao vivo, apesar de existirem no código-fonte atual",
+        "evidence": "Telas Ambientes e Permissões mostram 'The route ... could not be found', com botões de criar desabilitados. Conferido: as rotas estão em routes/api.php linhas 199-211 no código atual.",
+        "recommendation": "Rebuildar/reiniciar o container core-platform e rodar php artisan route:clear — provável cache de rotas desatualizado.",
+        "status": "environment_out_of_sync_not_a_code_bug"
+      },
+      {
+        "id": "LIVE4-03",
+        "severity": "high",
+        "title": "Assistente de IA vaza texto cru de prompt/stub para o usuário, truncado no meio de palavra",
+        "evidence": "Resposta visível termina em '[stub · trecho do prompt: Assunto: ... Contexto da]' — modo stub do AI Gateway (sem OPENROUTER_API_KEY, ADR-NX-005) ecoando o próprio template em vez de responder, e cortando o texto no meio.",
+        "recommendation": "Corrigir o gerador de resposta stub do ai-gateway: nunca ecoar o prompt cru, nunca truncar no meio de palavra; idealmente sinalizar na UI quando a resposta é modo stub.",
+        "status": "real_code_bug"
+      },
+      {
+        "id": "LIVE4-04",
+        "severity": "medium",
+        "title": "Mensagens de erro de banco cruas (host/porta/nome do banco) expostas na tela",
+        "evidence": "Erro mostra 'Host: mysql-core, Port: 3306, Database: nexus_core_platform' diretamente na UI — efeito de APP_DEBUG=true (esperado em lab) combinado com LIVE4-01.",
+        "recommendation": "Garantir que respostas de API nunca devolvam a mensagem crua da exception, independente de APP_DEBUG; manter detalhe completo só em log.",
+        "status": "hardening_recommendation"
+      },
+      {
+        "id": "LIVE4-05",
+        "severity": "medium",
+        "title": "Navegação completa (rail 'Lateral') confirmada sem ícones, itens todos no mesmo nível",
+        "evidence": "Screenshot da nav completa: Dashboard/Contas/Tickets/Kanban/GMUD/Agente/Base/IA em texto puro, sem ícone; 'Mais' fixo embaixo. Bate exatamente com o código (workspaceNav.ts) já analisado na rodada 3 (UX-K6).",
+        "recommendation": "Adicionar ícone (lucide-react) a cada item — maior impacto visual por menor esforço; considerar agrupamento visual sutil entre itens de produto e administrativos.",
+        "status": "confirmed_ux_k6_live"
+      },
+      {
+        "id": "LIVE4-06",
+        "severity": "low",
+        "title": "Painel Equipe: CARGO/PERFIL vazios + multi-select de tags visualmente quebrado",
+        "evidence": "Linha do usuário demo mostra '—' em CARGO e PERFIL DE PERMISSÃO; controle de TAGS é um <select multiple> nativo empilhado com setas de rolagem, destoante do resto da UI.",
+        "recommendation": "Popular cargo/perfil se passarem a ser obrigatórios (REM4-02); trocar o multi-select nativo por chips consistentes com o design system.",
+        "status": "confirmed_ux_gap"
+      },
+      {
+        "id": "LIVE4-07",
+        "severity": "low",
+        "title": "Kanban ao vivo: visual básico, sem diferenciação",
+        "evidence": "Select nativo para nome do quadro; colunas sem cor/ícone; 3 quadros com 0 cards.",
+        "recommendation": "Ver UX-K1 (rodada 3): enriquecer o modelo de dados do card antes/junto do redesenho visual.",
+        "status": "confirmed_ux_k1_live"
+      },
+      {
+        "id": "LIVE4-08",
+        "severity": "info",
+        "title": "GMUD funcional ao vivo, sem bug — só input de data nativo destoante",
+        "evidence": "Formulário completo (aprovadores, equipes, responsáveis com busca) funcionando; campo de agendamento usa input de data nativo do navegador.",
+        "recommendation": "Trocar por componente de data/hora do design system, se relevante.",
+        "status": "verified_ok_minor_polish"
+      },
+      {
+        "id": "LIVE4-09",
+        "severity": "info",
+        "title": "Workflow builder e Observability hub confirmam análise de código sem surpresas",
+        "evidence": "Builder de raias fixas funcionando como projetado (UX-K2); hub de observabilidade só com links externos (OBS-01).",
+        "recommendation": "Nenhuma ação nova.",
+        "status": "verified_ok"
+      }
+    ],
+    "priority_recommendations": [
+      "Rodar php artisan migrate no ambiente ao vivo do core-platform (resolve o CRÍTICO imediatamente)",
+      "Reiniciar/rebuildar o container core-platform + php artisan route:clear (resolve os 2 404 ao vivo)",
+      "Corrigir o gerador de resposta stub do AI Gateway (vazamento de prompt cru + truncamento)",
+      "Corrigir comparação de token interno para tempo constante (satellite-kit + notification + ai-gateway)",
+      "Registrar a rota /v1/internal/tickets/opened",
+      "Considerar teste automatizado de cobertura de rotas (padrão 'controller pronto, rota esquecida/desatualizada' apareceu 3 vezes nesta rodada)",
+      "Decidir obrigatoriedade de equipe/cargo/perfil no CRUD de usuário",
+      "Ajustes visuais de menor prioridade: ícones na navegação, cards do Kanban, input de data da GMUD, multi-select de tags"
+    ]
+  }
+}

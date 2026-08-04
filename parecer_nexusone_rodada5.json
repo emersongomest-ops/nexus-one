@@ -1,0 +1,85 @@
+{
+  "audit_round_5": {
+    "title": "Parecer Técnico — Nexus One (Rodada 5)",
+    "subtitle": "Avaliação mais completa até aqui: arquitetura, SOLID, segurança, TDD/BDD, performance, observabilidade, UX",
+    "date": "2026-08-04",
+    "note": "Resposta detalhada a uma lista extensa de queixas do usuário, com evidência de código para cada uma, mais avaliação técnica ampla (TDD/BDD, arquitetura/SOLID, Big-O, observabilidade, escalabilidade).",
+    "critical_and_high_findings": [
+      {
+        "id": "R5-01",
+        "severity": "critical",
+        "title": "Sistema de Permission Profiles é decorativo — capacidades não aplicam nada",
+        "evidence": "Comentário no próprio código (PermissionCapability.php): capacidades são 'additive hints ... NOT yet the sole enforcement point; the underlying role ceiling ... still apply everywhere'. PermissionProfileCrudTest.php testa só o CRUD, nenhum teste afirma que uma capability bloqueia/libera uma ação.",
+        "recommendation": "Implementar enforcement real por capability nos módulos correspondentes, ou remover a tela até existir — hoje passa falsa sensação de controle granular.",
+        "status": "confirmed_critical_gap",
+        "maps_to_user_complaint": "Permissões está cagada a regra de negócios"
+      },
+      {
+        "id": "R5-02",
+        "severity": "high",
+        "title": "platform.super não recebe todos os ambientes no login",
+        "evidence": "IssueAuthTokenAction.php usa activeTenantsForUser($user->id) para todo mundo, sem branch especial para is_platform_super — o seletor de ambientes no frontend nunca mostra tenants que o super não é literalmente membro, mesmo o backend de autorização permitindo acesso cross-tenant.",
+        "recommendation": "Corrigir IssueAuthTokenAction (e /me) para retornar todos os tenants ativos quando is_platform_super=true.",
+        "status": "confirmed_root_cause",
+        "maps_to_user_complaint": "Não consigo me movimentar entre os ambientes"
+      },
+      {
+        "id": "R5-03",
+        "severity": "high",
+        "title": "Erro de ULID em Assinatura — provável dado desatualizado, não bug de código",
+        "evidence": "BillingPlan usa HasUlids corretamente; frontend envia plan.id (não plan.code); validação 'ulid' está correta. Padrão idêntico ao já visto na rodada 4 (tabela/rotas ausentes no ambiente ao vivo apesar do código estar certo).",
+        "recommendation": "Re-rodar BillingPlanSeeder (ou migrate:fresh --seed) no banco de billing do ambiente ao vivo.",
+        "status": "likely_environment_out_of_sync",
+        "maps_to_user_complaint": "Assinatura não tem nada"
+      },
+      {
+        "id": "R5-04",
+        "severity": "high",
+        "title": "Workflow: raia fixa, não grafo sequencial livre + fragilidade draggable+onClick",
+        "evidence": "Arquitetura atual é evento fixo + até 3 listas paralelas (quando/então/senão) — sem conceito de nó 2 depois do nó 1 em sequência. Consistente com D-WF-NOCODE já documentado. Chips da paleta são draggable E onClick simultaneamente — padrão que pode suprimir o clique silenciosamente em navegadores reais.",
+        "recommendation": "Tratar sequência de passos real como redesenho de arquitetura, não ajuste pontual. Testar/corrigir a fragilidade de interação separadamente.",
+        "status": "confirmed_architecture_limit_plus_interaction_risk",
+        "maps_to_user_complaint": "Fluxo não é funcional, impossível passar do primeiro nó"
+      }
+    ],
+    "screen_by_screen": [
+      { "screen": "Contas", "diagnosis": "Conversão usa cotação atual na exibição, mas não persiste/mostra a moeda original de cada conta criada individualmente.", "classification": "gap_real_produto" },
+      { "screen": "Tickets", "diagnosis": "Estrutural funcional; falta hierarquia visual (prioridade, cor, avatar).", "classification": "ux_visual_ux_k1" },
+      { "screen": "Kanban", "diagnosis": "WorkCard sem responsável/prazo/prioridade/etiqueta — gap de modelo de dado.", "classification": "gap_modelo_dado" },
+      { "screen": "GMUD", "diagnosis": "Modelo de dado rico; usabilidade provavelmente é sobre apresentação (form longo, sem wizard).", "classification": "ux_precisa_exemplo_concreto" },
+      { "screen": "Agente", "diagnosis": "Fluxo de 3 passos funcional; falta estado visual entre passos.", "classification": "ux_polimento_estado" },
+      { "screen": "Base", "diagnosis": "Isolamento por tenant correto; opção 'Vários ambientes' não tem seletor de quais tenants (diferente do padrão já usado em Permissões).", "classification": "inconsistente_com_permissoes" },
+      { "screen": "IA", "diagnosis": "Modo stub agora rotulado corretamente, mas resposta genérica sem tentar simular resposta real.", "classification": "comportamento_correto_comunicacao_fraca" },
+      { "screen": "Membros", "diagnosis": "CONFIRMADO: cargo e perfil de permissão são só texto no código, sem input/select — só papel e tags são editáveis inline.", "classification": "gap_real_confirmado" },
+      { "screen": "Permissões", "diagnosis": "Ver R5-01.", "classification": "critico" },
+      { "screen": "Assinatura", "diagnosis": "Ver R5-03.", "classification": "ambiente_desatualizado_provavel" },
+      { "screen": "Fluxo/Workflow", "diagnosis": "Ver R5-04.", "classification": "gap_arquitetural_real" },
+      { "screen": "Alertas", "diagnosis": "CONFIRMADO: campo template é input de texto livre, sem catálogo real.", "classification": "gap_real_confirmado" },
+      { "screen": "Logs/Logs App/Auditoria", "diagnosis": "Duas telas distintas por design, cross-linkadas; AppLogsPanel falha porque Loki roda sob --profile obs não iniciado.", "classification": "ambiente_mais_design_questionavel" },
+      { "screen": "Diagnóstico", "diagnosis": "CONFIRMADO de novo: só probes + links externos, nenhum gráfico embutido.", "classification": "gap_real_confirmado_repetido" },
+      { "screen": "Navegação entre ambientes", "diagnosis": "Ver R5-02.", "classification": "alto" }
+    ],
+    "broad_technical_assessment": [
+      { "area": "TDD/BDD", "finding": "Módulos com bug de negócio confirmado (Permissões, Alertas) têm teste de CRUD/shell, não teste de comportamento de negócio esperado.", "recommendation": "Adicionar teste de contrato de negócio por capability antes de declarar pronto." },
+      { "area": "Arquitetura/SOLID", "finding": "Separação Controller→Action/Service→Policy consistente e com bom SRP no backend (reconfirmado em Billing e Permissions). Frontend: WorkflowsPanel.tsx (837 linhas) mistura DnD+form+render — ponto fraco de SRP.", "recommendation": "Quebrar WorkflowsPanel em pedaços menores se/quando o Workflow for redesenhado." },
+      { "area": "Big-O / recursos Laravel", "finding": "Comentários de complexidade explícitos no código (O(1)/O(M) documentados), preventLazyLoading ativo fora de produção, migrations bem indexadas, uso idiomático de Policy/Gate. Sem uso de PHP Fibers (roda em php-fpm, não Octane).", "recommendation": "Avaliar Laravel Octane como item de arquitetura à parte se concorrência de I/O for prioridade." },
+      { "area": "Observabilidade/rastreabilidade", "finding": "Propagação de X-Correlation-Id confirmada ponta a ponta desde a rodada 1. Gap está em consumir isso: AppLogsPanel no ar mas bloqueado (profile obs), sem tracing visual embutido.", "recommendation": "Rodar profile obs; no médio prazo, embutir consulta por correlation_id na própria tela." },
+      { "area": "Escalabilidade/carga", "finding": "Não foi possível rodar teste de carga nesta rodada (sem Docker no sandbox). Únicos dados reais continuam sendo scale-ramp-2k da rodada 1 (5k/10k ainda residual).", "recommendation": "Repetir a recomendação de rodar load test completo assim que houver Docker disponível." }
+    ],
+    "product_readiness_verdict": [
+      { "area": "Backend / autorização multi-tenant", "verdict": "Perto de produto — isolamento, teto de privilégio, DSAR e ABAC sólidos e testados." },
+      { "area": "Funcionalidades administrativas (ambientes/usuários/permissões)", "verdict": "Ainda parece rascunho avançado — cada uma tem uma lacuna que impede confiar sem supervisão." },
+      { "area": "Módulos de produto (Kanban/GMUD/Agente/Base/IA/Workflow)", "verdict": "Ainda parece rascunho avançado — dados bem modelados, apresentação e (no Workflow) capacidade de expressar lógica ainda não sustentam a comparação com Trello/Jira/n8n." },
+      { "area": "Observabilidade/monitoramento como recurso do produto", "verdict": "Não parece produto ainda — é um painel de links, depende de abrir outra aplicação por fora." }
+    ],
+    "priority_recommendations": [
+      "Decidir o destino do sistema de Permissões: enforcement real ou tirar do ar",
+      "Corrigir IssueAuthTokenAction para platform.super ver todos os ambientes",
+      "Re-seedar billing_plans no ambiente ao vivo",
+      "Tratar Workflow sequencial como decisão de arquitetura própria",
+      "Fechar gaps de CRUD confirmados: edição de cargo/perfil em Membros, catálogo de templates em Alertas, seletor de tenants na Base",
+      "Rodar profile obs para desbloquear Logs App",
+      "Rodar load test completo assim que houver Docker disponível, e revalidar UX com ambiente sincronizado ao código atual"
+    ]
+  }
+}

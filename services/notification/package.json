@@ -10,6 +10,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@nexus-one/satellite-kit": "file:../../packages/satellite-kit",
     "amqplib": "^0.10.8",
     "better-sqlite3": "^11.10.0",
     "fastify": "^5.4.0",

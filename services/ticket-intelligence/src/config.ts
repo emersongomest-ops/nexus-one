@@ -1,3 +1,5 @@
+import { resolveAuthMode } from '@nexus-one/satellite-kit';
+
 export type AppConfig = {
   port: number;
   serviceName: string;
@@ -12,10 +14,13 @@ export type AppConfig = {
   slaFirstResponseHours: number;
   /** Minutes before due considered at_risk. */
   slaAtRiskMinutes: number;
+  /** RN request: standing background SLA sweep, not just on-request. 0 disables it (tests). */
+  slaSchedulerIntervalMs: number;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
-  const authMode = env.NEXUS_AUTH_MODE === 'introspect' ? 'introspect' : 'dev';
+  // Security review P0 (2nd pass): fail-closed default — see satellite-kit/authMode.ts.
+  const authMode = resolveAuthMode(env, env.SERVICE_NAME ?? 'ticket-intelligence');
 
   return {
     port: Number(env.PORT ?? 8003),
@@ -29,5 +34,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     logLevel: env.LOG_LEVEL ?? 'info',
     slaFirstResponseHours: Math.max(1, Number(env.SLA_FIRST_RESPONSE_HOURS ?? 4)),
     slaAtRiskMinutes: Math.max(1, Number(env.SLA_AT_RISK_MINUTES ?? 60)),
+    // 0 (default) = disabled — tests build many short-lived apps and must not leave a real
+    // timer running; the compose manifest turns this on for the actual deployment.
+    slaSchedulerIntervalMs: Math.max(0, Number(env.SLA_SCHEDULER_INTERVAL_MS ?? 0)),
   };
 }

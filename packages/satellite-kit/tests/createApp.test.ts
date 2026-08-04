@@ -47,4 +47,24 @@ describe('createSatelliteApp log + X-Service contract', () => {
     expect(res.json().service).toBe('workflow-engine');
     expect(res.headers['x-service']).toBe('workflow-engine');
   });
+
+  it('security review P2 (2nd pass): sets baseline HTTP security headers on every response', async () => {
+    app = await createSatelliteApp({
+      config: {
+        port: 0,
+        logLevel: 'silent',
+        serviceName: 'customer-experience',
+        authMode: 'dev',
+        coreIntrospectUrl: 'http://127.0.0.1:9/me',
+      },
+      logger: createLogger('customer-experience', 'silent'),
+      registerRoutes: () => {},
+    });
+
+    const res = await app.inject({ method: 'GET', url: '/health' });
+    expect(res.headers['x-content-type-options']).toBe('nosniff');
+    expect(res.headers['x-frame-options']).toBe('DENY');
+    expect(res.headers['referrer-policy']).toBe('no-referrer');
+    expect(res.headers['content-security-policy']).toContain("default-src 'none'");
+  });
 });

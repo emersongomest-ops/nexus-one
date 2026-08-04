@@ -49,3 +49,10 @@ Broadcast::channel('tenant.{tenantId}.user.{userId}', function ($user, string $t
     return app(TenantMembershipService::class)
         ->userHasActiveMembership((int) $user->id, $tenantId);
 });
+
+// RN: "ticket aberto notifica quem tem a mesma área" — only members tagged with this
+// team may join the room, so only the right people ever receive the broadcast.
+Broadcast::channel('tenant.{tenantId}.team.{team}', function ($user, string $tenantId, string $team) {
+    return in_array((int) $user->id, app(TenantMembershipService::class)
+        ->activeUserIdsWithTag($tenantId, $team), true);
+});

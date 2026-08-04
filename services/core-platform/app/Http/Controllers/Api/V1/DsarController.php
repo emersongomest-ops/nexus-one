@@ -67,6 +67,8 @@ final class DsarController
         $subjectName = (string) $user->name;
         $correlationId = $request->header('X-Correlation-Id');
 
+        $avatarPath = $user->avatar_path;
+
         DB::transaction(function () use ($user, $userId): void {
             TenantMembership::query()
                 ->where('user_id', $userId)
@@ -80,12 +82,20 @@ final class DsarController
                 'password' => Hash::make(Str::random(64)),
                 'notes_internal' => null,
                 'support_pin' => null,
+                'cpf' => null,
+                'avatar_path' => null,
                 'remember_token' => null,
                 'email_verified_at' => null,
                 'is_platform_super' => false,
                 'platform_diagnostics' => false,
             ])->save();
+
+            \App\Models\UserActivityEvent::query()->where('user_id', $userId)->delete();
         });
+
+        if ($avatarPath) {
+            \Illuminate\Support\Facades\Storage::disk('public')->delete($avatarPath);
+        }
 
         $satellites = $this->satelliteErasure->fanout(
             $userId,

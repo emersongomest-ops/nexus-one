@@ -4,6 +4,7 @@ import { IntrospectGate } from './resilience/introspectGate.js';
 export type AuthPrincipal = {
   userId: number;
   tenantId: string;
+  role: string;
 };
 
 declare module 'fastify' {
@@ -43,7 +44,11 @@ async function resolveDevPrincipal(request: FastifyRequest): Promise<AuthPrincip
     throw unauthorized('X-User-Id required in NEXUS_AUTH_MODE=dev.', 'UNAUTHENTICATED');
   }
 
-  return { userId, tenantId };
+  const role = ((request.headers['x-tenant-role'] as string | undefined) ?? 'member')
+    .trim()
+    .toLowerCase() || 'member';
+
+  return { userId, tenantId, role };
 }
 
 const introspectGate = new IntrospectGate();
@@ -71,7 +76,7 @@ async function resolveIntrospectPrincipal(request: FastifyRequest): Promise<Auth
       tenantId,
       correlationId: request.correlationId,
     });
-    return { userId: result.userId, tenantId };
+    return { userId: result.userId, tenantId, role: result.role };
   } catch (e) {
     const err = e as Error & { statusCode?: number; code?: string };
     if (err.statusCode && err.code) {

@@ -10,6 +10,12 @@ export type KnowledgeDoc = {
   version: number;
   /** ADR-NX-021 — default internal. */
   classification: import('./../agent/classification.js').DataClassification;
+  /**
+   * RN request: docs a super attaches should apply to the environments they choose, but stay
+   * hidden from regular (non-admin) tenant users unless explicitly opted in. Default false —
+   * the catalog stays admin-only until someone deliberately flips this.
+   */
+  visible_to_users: boolean;
 };
 
 export type KnowledgeDocSummary = {
@@ -20,6 +26,7 @@ export type KnowledgeDocSummary = {
   created_at: string;
   version: number;
   classification: import('./../agent/classification.js').DataClassification;
+  visible_to_users: boolean;
 };
 
 export type KnowledgeChunk = {

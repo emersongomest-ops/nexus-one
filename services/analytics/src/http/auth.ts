@@ -84,7 +84,13 @@ async function resolveIntrospect(request: FastifyRequest): Promise<AuthPrincipal
 
 function isPublicPath(url: string): boolean {
   const path = url.split('?')[0] ?? url;
-  return path === '/health' || path === '/up' || path === '/metrics';
+  return (
+    path === '/health' ||
+    path === '/up' ||
+    path === '/metrics' ||
+    // Internal service bridges verify X-Nexus-Internal-Token themselves (ADR-NX-029).
+    path.startsWith('/api/v1/internal/')
+  );
 }
 
 export function registerAuth(app: FastifyInstance): void {

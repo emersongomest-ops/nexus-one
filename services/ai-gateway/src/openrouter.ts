@@ -54,20 +54,39 @@ export async function completeViaOpenRouter(
 
   const model = input.model ?? cfg.openRouterModel;
   const useTools = input.tools !== false;
-  const res = await fetch(`${cfg.openRouterBaseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      ...openRouterHeaders(cfg),
-      Accept: 'application/json',
-    },
-    body: JSON.stringify({
-      model,
-      messages: input.messages,
-      ...(useTools
-        ? { tools: toOpenAiTools(), tool_choice: 'auto' }
-        : {}),
-    }),
-  });
+  // Security review P1 (2nd pass) — no timeout meant a slow/hung OpenRouter response could tie
+  // up a request indefinitely; a stuck upstream call is itself a resource-exhaustion vector.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cfg.openRouterTimeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.openRouterBaseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        ...openRouterHeaders(cfg),
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        model,
+        messages: input.messages,
+        ...(useTools
+          ? { tools: toOpenAiTools(), tool_choice: 'auto' }
+          : {}),
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if ((err as { name?: string }).name === 'AbortError') {
+      throw new OpenRouterError(
+        `OpenRouter request timed out after ${cfg.openRouterTimeoutMs}ms.`,
+        504,
+        'OPENROUTER_TIMEOUT',
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   const raw = await res.text();
   let body: {
@@ -144,20 +163,39 @@ export async function* streamViaOpenRouter(
   }
 
   const model = input.model ?? cfg.openRouterModel;
-  const res = await fetch(`${cfg.openRouterBaseUrl}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      ...openRouterHeaders(cfg),
-      Accept: 'text/event-stream',
-    },
-    body: JSON.stringify({
-      model,
-      messages: input.messages,
-      stream: true,
-    }),
-  });
+  // Security review P1 (2nd pass) — same timeout guard as the non-streaming path; a stream
+  // that never sends its first byte would otherwise hold the connection open forever.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), cfg.openRouterTimeoutMs);
+  let res: Response;
+  try {
+    res = await fetch(`${cfg.openRouterBaseUrl}/chat/completions`, {
+      method: 'POST',
+      headers: {
+        ...openRouterHeaders(cfg),
+        Accept: 'text/event-stream',
+      },
+      body: JSON.stringify({
+        model,
+        messages: input.messages,
+        stream: true,
+      }),
+      signal: controller.signal,
+    });
+  } catch (err) {
+    clearTimeout(timer);
+    if ((err as { name?: string }).name === 'AbortError') {
+      throw new OpenRouterError(
+        `OpenRouter request timed out after ${cfg.openRouterTimeoutMs}ms.`,
+        504,
+        'OPENROUTER_TIMEOUT',
+      );
+    }
+    throw err;
+  }
 
   if (!res.ok) {
+    clearTimeout(timer);
     const raw = await res.text();
     let message = `OpenRouter HTTP ${res.status}`;
     try {
@@ -172,6 +210,10 @@ export async function* streamViaOpenRouter(
       'OPENROUTER_HTTP_ERROR',
     );
   }
+
+  // Headers arrived within the timeout window — clear it. The remainder of the stream (token
+  // delivery) is bounded by the SSE connection itself, not this connect/response-headers timer.
+  clearTimeout(timer);
 
   if (!res.body) {
     throw new OpenRouterError(

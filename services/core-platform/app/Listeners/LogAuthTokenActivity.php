@@ -6,6 +6,7 @@ namespace App\Listeners;
 
 use App\Events\AuthTokenIssued;
 use App\Events\AuthTokenRevoked;
+use App\Models\UserActivityEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
@@ -35,12 +36,22 @@ final class LogAuthTokenActivity implements ShouldQueue
                 'ip' => $event->ip,
                 'device_name' => $event->deviceName,
             ]);
+            // RN request: user-facing activity timeline (see UserActivityEvent). Kept
+            // alongside the structured Log call above, not instead of it — ops still wants
+            // the log stream regardless of whether the DB write below succeeds.
+            UserActivityEvent::record($event->userId, null, 'auth.login', [
+                'ip' => $event->ip,
+                'device_name' => $event->deviceName,
+            ]);
 
             return;
         }
 
         Log::info('auth.token.revoked', [
             'user_id' => $event->userId,
+            'ip' => $event->ip,
+        ]);
+        UserActivityEvent::record($event->userId, null, 'auth.logout', [
             'ip' => $event->ip,
         ]);
     }

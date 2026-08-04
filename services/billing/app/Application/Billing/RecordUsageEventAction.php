@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Application\Billing;
 
 use App\Models\UsageEvent;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Date;
 use InvalidArgumentException;
 
@@ -39,13 +40,30 @@ final class RecordUsageEventAction
             return $existing;
         }
 
-        return UsageEvent::query()->create([
-            'tenant_id' => $tenantId,
-            'request_id' => $requestId,
-            'meter' => $meter,
-            'units' => $units,
-            'meta' => $meta,
-            'recorded_at' => Date::now(),
-        ]);
+        // Security review finding (P1 #5): the whole point of this unique constraint is
+        // idempotent re-posts, but two concurrent posts of the SAME request_id used to race
+        // right past that guarantee — both see "no existing row" and both insert; the loser
+        // got an uncaught 500 from the constraint instead of the existing row it asked for.
+        // That defeats idempotency exactly when it matters (client retries after a timeout).
+        try {
+            return UsageEvent::query()->create([
+                'tenant_id' => $tenantId,
+                'request_id' => $requestId,
+                'meter' => $meter,
+                'units' => $units,
+                'meta' => $meta,
+                'recorded_at' => Date::now(),
+            ]);
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() !== '23000') {
+                throw $e;
+            }
+
+            return UsageEvent::query()
+                ->where('tenant_id', $tenantId)
+                ->where('request_id', $requestId)
+                ->where('meter', $meter)
+                ->firstOrFail();
+        }
     }
 }

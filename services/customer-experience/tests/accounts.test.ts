@@ -15,6 +15,7 @@ function authHeaders(extra: Record<string, string> = {}) {
     authorization: 'Bearer test-token',
     'x-tenant-id': '01TENANTDEMO00000000000000',
     'x-user-id': '7',
+    'x-tenant-role': 'admin',
     ...extra,
   };
 }

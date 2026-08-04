@@ -1,3 +1,5 @@
+import { resolveAuthMode } from '@nexus-one/satellite-kit';
+
 export type AppConfig = {
   port: number;
   serviceName: string;
@@ -12,7 +14,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 8002),
     serviceName: env.SERVICE_NAME ?? 'customer-experience',
-    authMode: env.NEXUS_AUTH_MODE === 'introspect' ? 'introspect' : 'dev',
+    // Security review P0 (2nd pass): fail-closed default instead of silently trusting
+    // caller-supplied identity headers when NEXUS_AUTH_MODE is unset/typoed.
+    authMode: resolveAuthMode(env, env.SERVICE_NAME ?? 'customer-experience'),
     coreIntrospectUrl: env.CORE_INTROSPECT_URL?.trim() || null,
     internalToken: env.NEXUS_INTERNAL_TOKEN?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',

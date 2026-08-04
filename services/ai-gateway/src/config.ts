@@ -1,3 +1,5 @@
+import { resolveAuthMode } from '@nexus-one/satellite-kit';
+
 export type AppConfig = {
   port: number;
   serviceName: string;
@@ -10,6 +12,13 @@ export type AppConfig = {
   openRouterBaseUrl: string;
   openRouterHttpReferer: string | null;
   openRouterAppTitle: string | null;
+  /** Security review P1 (2nd pass) — explicit upstream timeout, was previously unbounded. */
+  openRouterTimeoutMs: number;
+  /** Requests per rolling window, per tenant+user (Security review P1, 2nd pass). */
+  completionsRateLimitMax: number;
+  completionsRateLimitWindowMs: number;
+  /** Max concurrent in-flight OpenRouter calls across all tenants. */
+  completionsMaxConcurrency: number;
   kiBaseUrl: string | null;
   databasePath: string;
   coreBroadcastUrl: string | null;
@@ -56,7 +65,9 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
   return {
     port: Number(env.PORT ?? 8005),
     serviceName: env.SERVICE_NAME ?? 'ai-gateway',
-    authMode: env.NEXUS_AUTH_MODE === 'introspect' ? 'introspect' : 'dev',
+    // Security review P0 (2nd pass): fail-closed default, throws instead of silently
+    // downgrading to header-trust dev mode. See packages/satellite-kit/src/authMode.ts.
+    authMode: resolveAuthMode(env, env.SERVICE_NAME ?? 'ai-gateway'),
     coreIntrospectUrl: env.CORE_INTROSPECT_URL?.trim() || null,
     logLevel: env.LOG_LEVEL ?? 'info',
     aiProvider,
@@ -66,6 +77,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): AppConfig {
     openRouterBaseUrl: baseUrl,
     openRouterHttpReferer: env.OPENROUTER_HTTP_REFERER?.trim() || null,
     openRouterAppTitle: env.OPENROUTER_APP_TITLE?.trim() || 'Nexus One',
+    openRouterTimeoutMs: Math.max(1000, Number(env.OPENROUTER_TIMEOUT_MS ?? 30000) || 30000),
+    completionsRateLimitMax: Math.max(1, Number(env.AI_RATE_LIMIT_MAX ?? 20) || 20),
+    completionsRateLimitWindowMs: Math.max(
+      1000,
+      Number(env.AI_RATE_LIMIT_WINDOW_MS ?? 60000) || 60000,
+    ),
+    completionsMaxConcurrency: Math.max(1, Number(env.AI_MAX_CONCURRENCY ?? 8) || 8),
     kiBaseUrl: env.KI_BASE_URL?.trim() || null,
     databasePath:
       env.DATABASE_PATH?.trim() || './data/ai-gateway.sqlite',

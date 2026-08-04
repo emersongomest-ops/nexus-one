@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { newCorrelationId, notificationBase } from "@/lib/services";
+import { isAllowedNotificationTemplate } from "@/lib/notificationTemplates";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,11 +37,32 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const base = notificationBase().replace(/\/$/, "");
-  const payload = await req.text();
+  const raw = await req.text();
+  let payload: { channel?: string; template?: string };
+  try {
+    payload = JSON.parse(raw) as typeof payload;
+  } catch {
+    return NextResponse.json(
+      { message: "Invalid JSON.", error: "VALIDATION_ERROR" },
+      { status: 422 },
+    );
+  }
+  const templateRaw =
+    typeof payload.template === "string" ? payload.template.trim().toLowerCase() : "";
+  const template = templateRaw || "generic";
+  if (!isAllowedNotificationTemplate(template)) {
+    return NextResponse.json(
+      {
+        message: "Invalid template. Allowed: catalog template ids only.",
+        error: "INVALID_TEMPLATE",
+      },
+      { status: 422 },
+    );
+  }
   const res = await fetch(`${base}/api/v1/notifications/enqueue`, {
     method: "POST",
     headers: upstreamHeaders(req),
-    body: payload,
+    body: raw,
     cache: "no-store",
   });
   const body = await res.text();

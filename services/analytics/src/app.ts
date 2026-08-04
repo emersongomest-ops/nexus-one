@@ -7,6 +7,7 @@ import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
 import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerOverviewRoutes } from './http/overview.js';
+import { registerErasureRoute } from '@nexus-one/satellite-kit';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -50,6 +51,18 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
   });
 
+  // Security review P2 (2nd pass) — this service builds its Fastify app manually (not via
+  // satellite-kit's createSatelliteApp), so it needs the same baseline headers directly.
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    );
+  });
+
   app.setErrorHandler((error, request, reply) => {
     const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
     const code = (error as { code?: string }).code ?? 'INTERNAL_ERROR';
@@ -78,6 +91,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   app.get('/metrics', async () => metrics.snapshot());
 
   registerOverviewRoutes(app, metrics);
+
+  /** ADR-NX-029 — overview/catalog data is tenant-aggregate, not per-user PII. */
+  registerErasureRoute(app, {
+    serviceName: config.serviceName,
+    internalToken: config.internalToken,
+    onErase: () => ({
+      note: 'no_pii_duplicated_analytics_data_is_tenant_aggregate',
+    }),
+  });
 
   app.addHook('onClose', async () => {
     db.close();

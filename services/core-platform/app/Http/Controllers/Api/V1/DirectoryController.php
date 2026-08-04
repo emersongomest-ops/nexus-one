@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api\V1;
 use App\Domain\Shared\ChatTag;
 use App\Http\Controllers\Controller;
 use App\Models\Tenant;
-use App\Policies\TenantPolicy;
 use App\Support\Tenant\TenantContext;
 use App\Support\Tenant\TenantMembershipService;
 use Illuminate\Http\JsonResponse;
@@ -27,7 +26,8 @@ final class DirectoryController extends Controller
         $tenant = Tenant::query()->findOrFail($tenantId);
         Gate::authorize('viewDirectory', $tenant);
 
-        $rows = $this->memberships->listActiveDirectoryForTenant($tenant->id)
+        [$limit, $offset] = $this->pagination();
+        $rows = $this->memberships->listActiveDirectoryForTenant($tenant->id, $limit, $offset)
             ->map(static function ($m): array {
                 $user = $m->user;
 
@@ -50,6 +50,7 @@ final class DirectoryController extends Controller
         return response()->json([
             'data' => $rows,
             'tag_catalog' => ChatTag::ALLOWED,
+            'meta' => ['limit' => $limit, 'offset' => $offset, 'has_more' => $rows->count() >= $limit],
         ]);
     }
 
@@ -57,16 +58,31 @@ final class DirectoryController extends Controller
     {
         $user = request()->user();
         abort_if($user === null, 401);
-        abort_unless(
-            app(TenantPolicy::class)->viewPlatformDirectory($user),
-            403,
-        );
+        Gate::authorize('viewPlatformDirectory');
 
-        $rows = $this->memberships->listPlatformDirectory()->values();
+        [$limit, $offset] = $this->pagination();
+        $rows = $this->memberships->listPlatformDirectory($limit, $offset)->values();
 
         return response()->json([
             'data' => $rows,
             'tag_catalog' => ChatTag::ALLOWED,
+            'meta' => ['limit' => $limit, 'offset' => $offset, 'has_more' => $rows->count() >= $limit],
         ]);
+    }
+
+    /**
+     * @return array{0: int, 1: int} [limit, offset] — quality review finding: these listings
+     * used to be a plain unbounded get(); every caller now pages, even if the UI itself
+     * doesn't expose paging controls yet.
+     */
+    private function pagination(): array
+    {
+        $limit = min(
+            max(1, (int) request()->integer('limit', TenantMembershipService::DEFAULT_PAGE_SIZE)),
+            TenantMembershipService::MAX_PAGE_SIZE,
+        );
+        $offset = max(0, (int) request()->integer('offset', 0));
+
+        return [$limit, $offset];
     }
 }

@@ -43,4 +43,37 @@ final class BelongsToTenantScopeTest extends TestCase
             'enabled' => true,
         ]);
     }
+
+    /**
+     * Fail-closed (was fail-open): a read with no tenant context must throw, not silently
+     * return every tenant's rows. Guards against a future Job/Command touching this model
+     * outside an HTTP request and forgetting to set TenantContext.
+     */
+    public function test_reading_without_context_throws_instead_of_returning_everything(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        TenantContext::set($tenantA->id);
+        FeatureFlag::factory()->create(['tenant_id' => $tenantA->id, 'key' => 'a_only']);
+        TenantContext::clear();
+
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Tenant context is not set');
+
+        FeatureFlag::query()->get();
+    }
+
+    public function test_reading_without_context_still_works_via_explicit_opt_out(): void
+    {
+        $tenantA = Tenant::factory()->create();
+        TenantContext::set($tenantA->id);
+        FeatureFlag::factory()->create(['tenant_id' => $tenantA->id, 'key' => 'a_only']);
+        TenantContext::clear();
+
+        $keys = FeatureFlag::query()
+            ->withoutGlobalScope(\App\Models\Concerns\BelongsToTenantScope::class)
+            ->pluck('key')
+            ->all();
+
+        $this->assertSame(['a_only'], $keys);
+    }
 }

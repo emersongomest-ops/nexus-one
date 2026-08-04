@@ -48,6 +48,21 @@ export async function createSatelliteApp(
     metrics.incHttpRequest();
     (request as { _startedAt?: number })._startedAt = Date.now();
   });
+
+  // Security review P2 (2nd pass) — every satellite built on this factory (ai-gateway,
+  // customer-experience, workflow-engine, knowledge-intelligence) was missing baseline HTTP
+  // security headers that Laravel/notification already set. These are pure JSON APIs (no HTML
+  // ever rendered), so the CSP can be maximally strict — there's nothing legitimate for a
+  // browser to execute or embed from these origins.
+  app.addHook('onSend', async (_request, reply) => {
+    reply.header('X-Content-Type-Options', 'nosniff');
+    reply.header('X-Frame-Options', 'DENY');
+    reply.header('Referrer-Policy', 'no-referrer');
+    reply.header(
+      'Content-Security-Policy',
+      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+    );
+  });
   app.addHook('onResponse', async (request, reply) => {
     if (reply.statusCode >= 400) {
       metrics.incHttpError();

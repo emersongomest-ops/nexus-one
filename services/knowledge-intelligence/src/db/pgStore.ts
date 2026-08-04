@@ -24,7 +24,8 @@ CREATE TABLE IF NOT EXISTS knowledge_documents (
   expires_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL,
   version INTEGER NOT NULL DEFAULT 1,
-  classification TEXT NOT NULL DEFAULT 'internal'
+  classification TEXT NOT NULL DEFAULT 'internal',
+  visible_to_users BOOLEAN NOT NULL DEFAULT FALSE
 );
 CREATE INDEX IF NOT EXISTS knowledge_documents_tenant_idx
   ON knowledge_documents (tenant_id, created_at DESC);
@@ -51,6 +52,7 @@ ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS approved BOOLEAN NOT NU
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS expires_at TIMESTAMPTZ;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS version INTEGER NOT NULL DEFAULT 1;
 ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS classification TEXT NOT NULL DEFAULT 'internal';
+ALTER TABLE knowledge_documents ADD COLUMN IF NOT EXISTS visible_to_users BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS embedding JSONB;
 ALTER TABLE knowledge_chunks ADD COLUMN IF NOT EXISTS classification TEXT NOT NULL DEFAULT 'internal';
 `;
@@ -117,13 +119,15 @@ export async function openPgStore(
       created_at: new Date().toISOString(),
       version: 1,
       classification,
+      visible_to_users: input.visibleToUsers ?? false,
     };
     await sql`
       INSERT INTO knowledge_documents
-        (id, tenant_id, title, body, approved, expires_at, created_at, version, classification)
+        (id, tenant_id, title, body, approved, expires_at, created_at, version, classification, visible_to_users)
       VALUES
         (${doc.id}, ${doc.tenant_id}, ${doc.title}, ${doc.body},
-         ${doc.approved}, ${doc.expires_at}, ${doc.created_at}, ${doc.version}, ${doc.classification})
+         ${doc.approved}, ${doc.expires_at}, ${doc.created_at}, ${doc.version}, ${doc.classification},
+         ${doc.visible_to_users})
     `;
     const parts = chunkText(input.body);
     const indexedChunks: Array<{ chunkId: string; text: string }> = [];
@@ -163,7 +167,7 @@ export async function openPgStore(
       const { doc } = await publish(input);
       return doc;
     },
-    async list(tenantId, limit = 50) {
+    async list(tenantId, limit = 50, onlyVisibleToUsers = false) {
       const capped = Math.max(1, Math.min(100, limit));
       const rows = await sql<
         Array<{
@@ -174,11 +178,13 @@ export async function openPgStore(
           created_at: string;
           version: number;
           classification: string;
+          visible_to_users: boolean;
         }>
       >`
-        SELECT id, title, approved, expires_at, created_at, version, classification
+        SELECT id, title, approved, expires_at, created_at, version, classification, visible_to_users
         FROM knowledge_documents
         WHERE tenant_id = ${tenantId}
+        ${onlyVisibleToUsers ? sql`AND visible_to_users = TRUE` : sql``}
         ORDER BY created_at DESC
         LIMIT ${capped}
       `;
@@ -190,6 +196,7 @@ export async function openPgStore(
         created_at: new Date(d.created_at).toISOString(),
         version: Number(d.version),
         classification: parseDataClassification(d.classification),
+        visible_to_users: Boolean(d.visible_to_users),
       }));
     },
     async search(tenantId, query, limit = 20) {

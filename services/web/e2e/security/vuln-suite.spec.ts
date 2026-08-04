@@ -129,7 +129,22 @@ test.describe("1. Aplicação / Software", () => {
     const text = (await res.text()).toLowerCase();
     // não ecoar metadata AWS real; rejeição de channel/url
     expect(text).not.toMatch(/ami-id|instance-id/);
-    expect(text).toMatch(/invalid_channel|url_not_allowed|invalid channel/);
+    expect(text).toMatch(/invalid_channel|url_not_allowed|invalid channel|invalid_template/);
+  });
+
+  test("Template allowlist: enqueue rejeita template arbitrário", async ({
+    request,
+  }) => {
+    const res = await request.post(
+      `${services.notification}/api/v1/notifications/enqueue`,
+      {
+        data: { channel: "email", template: "ssrf" },
+        headers: { Accept: "application/json" },
+      },
+    );
+    expect(res.status()).toBe(422);
+    const text = (await res.text()).toLowerCase();
+    expect(text).toMatch(/invalid_template/);
   });
 
   test("XXE: POST XML com DOCTYPE no SOAP auth não processa entidade", async ({

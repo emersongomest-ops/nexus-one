@@ -8,7 +8,7 @@ test.describe("notification outbox + rabbit", () => {
     test.setTimeout(45_000);
     const key = `e2e-${Date.now()}`;
     const res = await request.post(`${notif}/api/v1/notifications/enqueue`, {
-      data: { channel: "email", template: "e2e-welcome" },
+      data: { channel: "email", template: "welcome" },
       headers: {
         Accept: "application/json",
         "Idempotency-Key": key,

@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
+use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
@@ -69,7 +70,12 @@ class DatabaseSeeder extends Seeder
 
     private function upsertMembership(string $tenantId, int $userId, MembershipRole $role): void
     {
-        TenantMembership::query()->updateOrCreate(
+        // Seeders run outside any HTTP request, so there is no TenantContext to satisfy the
+        // fail-closed BelongsToTenantScope — opt out explicitly, same as
+        // TenantMembershipService's cross-tenant reads. tenant_id is already the WHERE match
+        // above, so this does not weaken isolation, it just runs it without a request-scoped
+        // context that will never exist here.
+        TenantMembership::query()->withoutGlobalScope(BelongsToTenantScope::class)->updateOrCreate(
             [
                 'tenant_id' => $tenantId,
                 'user_id' => $userId,

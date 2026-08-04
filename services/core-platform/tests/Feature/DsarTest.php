@@ -46,9 +46,19 @@ final class DsarTest extends TestCase
         $this->withHeader('X-Tenant-Id', $tenant->id)
             ->postJson('/api/v1/me/erasure', ['confirm' => true])
             ->assertOk()
-            ->assertJsonPath('erased', true)
+            ->assertJsonPath('core_erased', true)
+            // No satellite URL is configured in the test env, so none can confirm — the
+            // response must say "partial", never claim full erasure it didn't verify.
+            ->assertJsonPath('satellites_complete', false)
+            ->assertJsonPath('status', 'partial')
             ->assertJsonPath('satellites.notification.status', 'skipped')
-            ->assertJsonPath('satellites.ai_gateway.status', 'skipped');
+            ->assertJsonPath('satellites.ai_gateway.status', 'skipped')
+            ->assertJsonPath('satellites.ticket_intelligence.status', 'skipped')
+            ->assertJsonPath('satellites.billing.status', 'skipped')
+            ->assertJsonPath('satellites.customer_experience.status', 'skipped')
+            ->assertJsonPath('satellites.knowledge_intelligence.status', 'skipped')
+            ->assertJsonPath('satellites.analytics.status', 'skipped')
+            ->assertJsonPath('satellites.workflow_engine.status', 'skipped');
 
         $user->refresh();
         $this->assertSame('Erased User', $user->name);

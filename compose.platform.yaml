@@ -421,13 +421,13 @@ services:
 
   notification:
     build:
-      context: ./services/notification
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: services/notification/Dockerfile
     environment:
       PORT: 8010
       SERVICE_NAME: notification
       RABBITMQ_URL: amqp://nexus:${RABBITMQ_PASSWORD:-nexus}@rabbitmq:5672
-      DATABASE_PATH: /app/data/notification.sqlite
+      DATABASE_PATH: /workspace/services/notification/data/notification.sqlite
       NEXUS_AUTH_MODE: ${NEXUS_AUTH_MODE:-introspect}
       CORE_INTROSPECT_URL: ${CORE_INTROSPECT_URL:-http://core:8001/api/v1/me}
       CORE_BROADCAST_URL: ${CORE_BROADCAST_URL:-http://core:8001}

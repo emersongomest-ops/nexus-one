@@ -35,6 +35,7 @@ export function openMemoryStore(options?: {
       created_at: new Date().toISOString(),
       version,
       classification,
+      visible_to_users: input.visibleToUsers ?? false,
     };
     docs.set(doc.id, doc);
 
@@ -74,10 +75,10 @@ export function openMemoryStore(options?: {
       const { doc } = await publish(input);
       return doc;
     },
-    async list(tenantId, limit = 50) {
+    async list(tenantId, limit = 50, onlyVisibleToUsers = false) {
       const capped = Math.max(1, Math.min(100, limit));
       return [...docs.values()]
-        .filter((d) => d.tenant_id === tenantId)
+        .filter((d) => d.tenant_id === tenantId && (!onlyVisibleToUsers || d.visible_to_users))
         .sort((a, b) => b.created_at.localeCompare(a.created_at))
         .slice(0, capped)
         .map((d) => ({
@@ -88,6 +89,7 @@ export function openMemoryStore(options?: {
           created_at: d.created_at,
           version: d.version,
           classification: d.classification,
+          visible_to_users: d.visible_to_users,
         }));
     },
     async search(tenantId, query, limit = 20) {

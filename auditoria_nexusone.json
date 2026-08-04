@@ -1,0 +1,236 @@
+{
+  "audit": {
+    "title": "Auditoria Técnica — Nexus One",
+    "subtitle": "Revisão de código, segurança, performance e conformidade (LGPD)",
+    "date": "2026-08-03",
+    "scope": "Monorepo completo (9 serviços)",
+    "methodology": [
+      "Leitura da documentação de arquitetura/segurança/performance (SECURITY_GUIDE, VULN_MATRIX, VULN_FAILURES, SENSITIVE_FIELDS, ENV_POLICY, ADRs 001, 002, 011, 020-023, 029, 033, 037) comparada ao código real",
+      "Varredura por padrões de risco em todo o monorepo (eval/exec, innerHTML, SQL concatenado, CORS wildcard, TLS desabilitado, segredos hardcoded)",
+      "npm audit executado nos 8 serviços Node",
+      "composer.lock inspecionado manualmente (billing, core-platform)",
+      "Leitura direta de middlewares, policies, DSAR controller, fan-out de erasure, Money VO, Dockerfiles, docker-compose.yml, compose.platform.yaml",
+      "Revisão do estado do git (status, lock file) e diretórios atípicos (.tmp-commit/, _wip_alerts/)",
+      "Dados reais de carga de docs/performance/scale-10k-last-report.json e MICRO_FAILURES.md"
+    ],
+    "summary": {
+      "text": "Postura de segurança e conformidade acima da média para um projeto deste porte: ABAC deny-by-default, isolamento de tenant fail-closed, DSAR com allowlist anti-SSRF e relato honesto de erasure parcial, dinheiro sempre em inteiro (nunca float). Achados abertos são pontuais: 1 vulnerabilidade alta de supply chain sem patch upstream, inconsistência de hardening de container, e relatório de carga rotulado '10k' que só testou até 2.000 VUs.",
+      "counts_by_severity": { "critical": 0, "high": 1, "medium": 3, "low": 7, "info": 9 },
+      "counts_by_category": [
+        { "category": "security", "critical": 0, "high": 1, "medium": 1, "low": 3, "info": 3 },
+        { "category": "compliance_lgpd", "critical": 0, "high": 0, "medium": 0, "low": 1, "info": 3 },
+        { "category": "performance", "critical": 0, "high": 0, "medium": 1, "low": 2, "info": 2 },
+        { "category": "code_quality", "critical": 0, "high": 0, "medium": 1, "low": 1, "info": 1 }
+      ]
+    },
+    "findings": [
+      {
+        "id": "SEC-01",
+        "category": "security",
+        "severity": "high",
+        "title": "Supply chain: postcss/sharp vulneráveis via next@16.2.12",
+        "evidence": "npm audit em services/web confirma postcss <=8.5.17 (XSS via </style> não escapado; leitura arbitrária de arquivo e path traversal via sourceMappingURL) e sharp <0.35.0 (CVEs de libvips), ambos herdados de next@16.2.12. Checado npm registry em 2026-08-03: versão estável mais recente é 16.3.0-preview.10 (pré-lançamento) — sem patch disponível.",
+        "recommendation": "Monitorar semanalmente por release estável do Next que resolva postcss/sharp; não usar `npm audit fix --force` (quebra para next@9). Considerar mitigação intermediária de CSP/WAF até o patch.",
+        "status": "open",
+        "already_documented": true
+      },
+      {
+        "id": "SEC-02",
+        "category": "security",
+        "severity": "medium",
+        "title": "Container de web roda como root",
+        "evidence": "services/web/Dockerfile nunca define USER não-root no estágio final. Todos os outros 7 microsserviços Node (ai-gateway, analytics, customer-experience, knowledge-intelligence, ticket-intelligence, workflow-engine, notification) definem USER node. Contradiz a baseline documentada em VULN_MATRIX.md ('SO: id -u ≠ 0 nos containers Node').",
+        "recommendation": "Adicionar criação de usuário não-root + USER node no último estágio do Dockerfile de web, alinhando com os demais serviços.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "SEC-03",
+        "category": "security",
+        "severity": "low",
+        "title": "Credenciais fracas/padrão em compose local",
+        "evidence": "POSTGRES_PASSWORD=nexus, GRAFANA_PASSWORD=admin (.env.platform); MYSQL_ROOT_PASSWORD=password, NEO4J_AUTH=neo4j/changeme (docker-compose.yml). Portas coladas em localhost, mas nada impede subir em rede compartilhada.",
+        "recommendation": "Recusar subir com senhas padrão fora de ambiente local, ou gerar senhas aleatórias no primeiro `up`.",
+        "status": "open",
+        "already_documented": true
+      },
+      {
+        "id": "SEC-04",
+        "category": "security",
+        "severity": "low",
+        "title": "Chaves duplicadas em .env local do core-platform",
+        "evidence": "services/core-platform/.env (não versionado) tem BROADCAST_CONNECTION, REVERB_APP_ID, REVERB_APP_KEY e REVERB_APP_SECRET duplicados com valores conflitantes (última ocorrência vence).",
+        "recommendation": "Limpar entradas duplicadas; considerar dotenv-linter no pre-commit.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "SEC-05",
+        "category": "security",
+        "severity": "low",
+        "title": "Lock de git obsoleto",
+        "evidence": ".git/index.lock (0 bytes) presente na raiz; comandos git falharam de forma não determinística ('unable to unlink') durante a auditoria.",
+        "recommendation": "Remover o lock manualmente após confirmar que nenhum processo git está ativo.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "SEC-06",
+        "category": "security",
+        "severity": "info",
+        "title": "Diretório .tmp-commit/ solto na raiz",
+        "evidence": "Não rastreado, não ignorado; contém cópias .head/.full de ErrorCode.php e routes/api.php (scratch de ferramenta de diff/patch). Conteúdo idêntico ao código real, sem segredos.",
+        "recommendation": "Adicionar ao .gitignore ou remover.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "SEC-07",
+        "category": "security",
+        "severity": "info",
+        "title": "Código morto: _wip_alerts/",
+        "evidence": "Não rastreado no git, sem histórico, não importado em services/web. Protótipo superado do 'alerts gate' — comparado à implementação real em services/web/src/app/api/alerts, a real resolve o autor via Core /api/v1/me em vez de confiar em header do cliente.",
+        "recommendation": "Excluir do repositório.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "SEC-08",
+        "category": "security",
+        "severity": "info",
+        "title": "Controles positivos confirmados no código",
+        "evidence": "hash_equals() em VerifyInternalServiceToken; allowlist de host anti-SSRF em SatelliteErasureFanout::assertAllowedUrl; global scope fail-closed de tenant (BelongsToTenantScope lança exceção em vez de vazar linhas); CORS sempre allow-list (nenhum '*' em todo o monorepo); nenhum eval/exec/child_process, innerHTML não sanitizado, SQL concatenado ou segredo hardcoded em produção; rate limit 5/min por IP em login e reset de senha.",
+        "recommendation": "Manter — nenhuma ação necessária.",
+        "status": "verified_ok",
+        "already_documented": false
+      },
+      {
+        "id": "COMP-01",
+        "category": "compliance_lgpd",
+        "severity": "info",
+        "title": "Modelo Money sem float, conforme ADR-001/020",
+        "evidence": "Money.php (billing e core-platform) usa int em unidade menor + moeda ISO; fromDecimalInput() rejeita float explicitamente. Verificado no código-fonte dos dois serviços.",
+        "recommendation": "Nenhuma ação — manter MoneyTest como gate de regressão.",
+        "status": "verified_ok",
+        "already_documented": false
+      },
+      {
+        "id": "COMP-02",
+        "category": "compliance_lgpd",
+        "severity": "info",
+        "title": "Encrypt-at-rest conforme ADR-003/021/037",
+        "evidence": "users.notes_internal, support_pin, cpf e privacy_consents.ip/user_agent usam cast 'encrypted' — verificado lendo os Models diretamente, bate 100% com SENSITIVE_FIELDS.md.",
+        "recommendation": "Nenhuma ação. Gap residual autodocumentado: chat body e mensagens do AI Gateway seguem em texto plano.",
+        "status": "verified_ok",
+        "already_documented": false
+      },
+      {
+        "id": "COMP-03",
+        "category": "compliance_lgpd",
+        "severity": "info",
+        "title": "DSAR (export + erasure) robusto",
+        "evidence": "erase() roda anonimização do Core em transação, revoga tokens, fan-out best-effort para 8 satélites com allowlist anti-SSRF. Resposta distingue 'complete' de 'partial' e nomeia satélite que falhou.",
+        "recommendation": "Nenhuma ação corretiva. Evolução sugerida: fila de retry assíncrona para satélites que falharem.",
+        "status": "verified_ok",
+        "already_documented": false
+      },
+      {
+        "id": "COMP-04",
+        "category": "compliance_lgpd",
+        "severity": "low",
+        "title": "Consentimento anônimo depende de localStorage",
+        "evidence": "Consentimento é server-side e versionado para usuários autenticados (ADR-022), mas o fluxo e2e anônimo (pré-login) ainda usa cache local sem trilha de auditoria server-side.",
+        "recommendation": "Sem ação obrigatória — comportamento aceito e documentado.",
+        "status": "accepted_risk",
+        "already_documented": true
+      },
+      {
+        "id": "PERF-01",
+        "category": "performance",
+        "severity": "medium",
+        "title": "Relatório 'scale-10k' só testou até 2.000 VUs",
+        "evidence": "scale-10k-last-report.json marca os estágios ramp-5k/ramp-10k como skipped:true. Em 500 VUs, /health (sem I/O) já mostra p50=3.6s/p95=6.0s; em 2.000 VUs, p50=11.5s/p95=13.2s. 'pass:true' só porque os budgets (8s/15s) foram calibrados para acomodar esses números já degradados.",
+        "recommendation": "Renomear o artefato para refletir o teste real (ramp-2k) e rodar 5k/10k de fato em Linux nativo antes de validar os budgets.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "PERF-02",
+        "category": "performance",
+        "severity": "info",
+        "title": "preventLazyLoading só ativo fora de produção",
+        "evidence": "Model::preventLazyLoading(!app()->isProduction()) em AppServiceProvider — N+1 lança exceção em dev/test, permitido silenciosamente em produção.",
+        "recommendation": "Considerar métricas de contagem de queries por request em produção para pegar regressões de N+1.",
+        "status": "accepted_risk",
+        "already_documented": false
+      },
+      {
+        "id": "PERF-03",
+        "category": "performance",
+        "severity": "info",
+        "title": "Nenhum índice de FK ausente na amostragem",
+        "evidence": "privacy_consents, tenant_seat_quotas e outras migrations usam foreignId()->constrained() consistentemente, que já indexa automaticamente.",
+        "recommendation": "Nenhuma ação.",
+        "status": "verified_ok",
+        "already_documented": false
+      },
+      {
+        "id": "PERF-04",
+        "category": "performance",
+        "severity": "low",
+        "title": "Rate limiter só em memória de processo",
+        "evidence": "FixedWindowLimiter/ConcurrencyLimiter do satellite-kit são in-process — documentado como limitação de instância única.",
+        "recommendation": "Migrar para store compartilhado (Redis) antes de deploy com mais de uma réplica por serviço.",
+        "status": "accepted_risk",
+        "already_documented": true
+      },
+      {
+        "id": "PERF-05",
+        "category": "performance",
+        "severity": "low",
+        "title": "Saga multi-serviço ainda é GAP",
+        "evidence": "MICRO_FAILURES.md documenta que só o outbox+RabbitMQ do notification fecha dual-write de um único serviço; não há saga formal multi-serviço.",
+        "recommendation": "Aceitável para escopo de laboratório; documentar como pré-requisito para produção.",
+        "status": "accepted_risk",
+        "already_documented": true
+      },
+      {
+        "id": "CQ-01",
+        "category": "code_quality",
+        "severity": "medium",
+        "title": "Working set não commitado muito grande",
+        "evidence": "git status mostrava 419 arquivos modificados + 44 não rastreados no momento da auditoria, abrangendo quase todos os ADRs e vários controllers/migrations/tests novos.",
+        "recommendation": "Quebrar em commits temáticos menores antes que cresça mais; considerar checkpoint imediato.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "CQ-02",
+        "category": "code_quality",
+        "severity": "low",
+        "title": "APP_KEY vazio em billing/.env local",
+        "evidence": "services/billing/.env tem APP_KEY= vazio — criptografia/assinatura de sessão do Laravel falha até `php artisan key:generate`.",
+        "recommendation": "Gerar a chave localmente; considerar script de bootstrap que gere APP_KEY se vazio.",
+        "status": "open",
+        "already_documented": false
+      },
+      {
+        "id": "CQ-03",
+        "category": "code_quality",
+        "severity": "info",
+        "title": "Suspeita de IDOR investigada e descartada (TeamController)",
+        "evidence": "Team::query()->whereKey($team)->first() sem filtro explícito de tenant_id pareceu suspeito, mas o model Team usa o trait BelongsToTenant, que aplica global scope fail-closed (lança exceção se contexto de tenant não estiver setado). Não há vulnerabilidade real.",
+        "recommendation": "Nenhuma ação — manter esse padrão em qualquer novo model tenant-owned.",
+        "status": "false_positive_ruled_out",
+        "already_documented": false
+      }
+    ],
+    "priority_recommendations": [
+      "Corrigir hardening de container de services/web (USER não-root)",
+      "Corrigir/renomear o relatório de carga scale-10k-last-report.json e rodar 5k/10k real em Linux nativo",
+      "Remover .git/index.lock, limpar .tmp-commit/ e _wip_alerts/, e commitar o working set pendente em fatias temáticas",
+      "Monitorar semanalmente por release estável do Next.js (postcss/sharp)",
+      "Corrigir duplicação de chaves em services/core-platform/.env local"
+    ]
+  }
+}

@@ -12,6 +12,15 @@ use RuntimeException;
 
 /**
  * Global scope: rows limited to current TenantContext (RNF-NX-001).
+ *
+ * Fail-closed by design: a query with no tenant context throws instead of silently running
+ * unfiltered. The earlier fail-open behavior was safe under normal HTTP traffic (middleware
+ * always sets the context before a controller runs) but was a footgun for any future
+ * Job/Command/queue worker that touches these models outside a request — it would have
+ * quietly returned every tenant's rows instead of erroring loudly. Genuine cross-tenant
+ * reads (platform.super directory, etc.) already opt in explicitly via
+ * ->withoutGlobalScope(BelongsToTenantScope::class) — see TenantMembershipService — so they
+ * are unaffected by this change.
  */
 final class BelongsToTenantScope implements Scope
 {
@@ -19,7 +28,12 @@ final class BelongsToTenantScope implements Scope
     {
         $tenantId = TenantContext::check();
         if ($tenantId === null) {
-            return;
+            throw new RuntimeException(sprintf(
+                'Tenant context is not set — refusing to run an unscoped query against %s. '.
+                'If this is an intentional cross-tenant read, use ->withoutGlobalScope(%s::class) explicitly.',
+                $model::class,
+                self::class,
+            ));
         }
 
         $builder->where($model->qualifyColumn('tenant_id'), $tenantId);

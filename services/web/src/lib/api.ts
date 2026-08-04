@@ -1083,7 +1083,13 @@ export async function includeMembership(input: {
 
 export async function updateMembership(
   membershipId: string,
-  patch: { role?: string; status?: string; tags?: string[] },
+  patch: {
+    role?: string;
+    status?: string;
+    tags?: string[];
+    job_title?: string | null;
+    permission_profile_id?: string | null;
+  },
 ): Promise<MembershipRow> {
   const { token, tenantId } = await authTenant();
   const res = await fetch(`${coreBase()}/api/v1/memberships/${membershipId}`, {

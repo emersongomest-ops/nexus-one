@@ -576,6 +576,13 @@ export type Messages = {
   notificationsInAppOnly: string;
   notificationsChannelInApp: string;
   notificationsTemplate: string;
+  notificationsTemplateHint: string;
+  notificationsTemplateOpsManual: string;
+  notificationsTemplateWelcome: string;
+  notificationsTemplateAlert: string;
+  notificationsTemplatePasswordReset: string;
+  notificationsTemplateGeneric: string;
+  notificationsTemplateTicketSla: string;
   notificationsOutbox: string;
   notificationsEmpty: string;
   notificationsDelivered: string;
@@ -1427,6 +1434,13 @@ const ptBR: Messages = {
   notificationsInAppOnly: "Só no aplicativo neste momento.",
   notificationsChannelInApp: "No aplicativo",
   notificationsTemplate: "Template",
+  notificationsTemplateHint: "Catálogo fixo — texto livre não é aceito por segurança.",
+  notificationsTemplateOpsManual: "Manual (lab)",
+  notificationsTemplateWelcome: "Boas-vindas",
+  notificationsTemplateAlert: "Alerta",
+  notificationsTemplatePasswordReset: "Redefinição de senha",
+  notificationsTemplateGeneric: "Genérico",
+  notificationsTemplateTicketSla: "SLA de ticket estourado",
   notificationsOutbox: "Outbox recente",
   notificationsEmpty: "Outbox vazio.",
   notificationsDelivered: "Entregues (sink)",
@@ -2296,6 +2310,13 @@ const en: Messages = {
   notificationsInAppOnly: "In-app only for now.",
   notificationsChannelInApp: "In-app",
   notificationsTemplate: "Template",
+  notificationsTemplateHint: "Fixed catalog — free-text templates are rejected for security.",
+  notificationsTemplateOpsManual: "Manual (lab)",
+  notificationsTemplateWelcome: "Welcome",
+  notificationsTemplateAlert: "Alert",
+  notificationsTemplatePasswordReset: "Password reset",
+  notificationsTemplateGeneric: "Generic",
+  notificationsTemplateTicketSla: "Ticket SLA breached",
   notificationsOutbox: "Recent outbox",
   notificationsEmpty: "Outbox empty.",
   notificationsDelivered: "Delivered (sink)",
@@ -3164,6 +3185,13 @@ const es: Messages = {
   notificationsInAppOnly: "Solo en la aplicación por ahora.",
   notificationsChannelInApp: "En la aplicación",
   notificationsTemplate: "Template",
+  notificationsTemplateHint: "Catálogo fijo — plantillas libres se rechazan por seguridad.",
+  notificationsTemplateOpsManual: "Manual (lab)",
+  notificationsTemplateWelcome: "Bienvenida",
+  notificationsTemplateAlert: "Alerta",
+  notificationsTemplatePasswordReset: "Restablecer contraseña",
+  notificationsTemplateGeneric: "Genérico",
+  notificationsTemplateTicketSla: "SLA de ticket incumplido",
   notificationsOutbox: "Outbox reciente",
   notificationsEmpty: "Outbox vacío.",
   notificationsDelivered: "Entregadas (sink)",

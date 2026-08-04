@@ -27,6 +27,32 @@ const accountBodySchema = z.object({
 
 const accountPatchSchema = accountBodySchema.partial();
 
+const MAX_PAGE_SIZE = 200;
+const DEFAULT_PAGE_SIZE = 50;
+
+function clampLimit(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return DEFAULT_PAGE_SIZE;
+  return Math.min(MAX_PAGE_SIZE, Math.trunc(n));
+}
+
+function clampOffset(raw: unknown): number {
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < 0) return 0;
+  return Math.trunc(n);
+}
+
+/**
+ * Security review P1 (2nd pass) — CRM mutation routes only checked `principal.tenantId`, so
+ * any authenticated member of the tenant (not just owner/admin/agent) could create, edit, or
+ * delete accounts via a direct API call, regardless of what the UI chose to show/hide. The UI
+ * hiding a button is not authorization; the server must enforce it. Mirrors the same
+ * owner/admin/agent-only gate already applied to ticket mutations (ticket-intelligence).
+ */
+function canManageAccounts(role: string | undefined): boolean {
+  return role === 'owner' || role === 'admin' || role === 'agent';
+}
+
 function serializeAccount(row: AccountRecord) {
   return {
     id: row.id,
@@ -65,13 +91,12 @@ export function registerCxRoutes(
   app.get('/api/v1/cx/summary', async (request) => {
     metrics.incDomainOp();
     const tenantId = request.principal!.tenantId;
-    const accounts = deps.accounts.listByTenant(tenantId);
-    const risk = accounts.filter((a) => a.health === 'risk').length;
+    const { total, risk } = deps.accounts.summaryByTenant(tenantId);
     return {
       nps: 42,
       csat: 3.8,
       open_journeys: JOURNEYS.length,
-      accounts: accounts.length,
+      accounts: total,
       churn_risk: risk,
       tenant_id: tenantId,
       correlation_id: request.correlationId,
@@ -81,12 +106,25 @@ export function registerCxRoutes(
   app.get('/api/v1/cx/accounts', async (request, reply) => {
     metrics.incDomainOp();
     const tenantId = request.principal!.tenantId;
-    const rows = deps.accounts.listByTenant(tenantId);
-    return reply.send({ data: rows.map(serializeAccount) });
+    const query = request.query as { limit?: string; offset?: string };
+    const limit = clampLimit(query.limit);
+    const offset = clampOffset(query.offset);
+    const rows = deps.accounts.listByTenant(tenantId, { limit, offset });
+    const total = deps.accounts.countByTenant(tenantId);
+    return reply.send({
+      data: rows.map(serializeAccount),
+      meta: { limit, offset, total, has_more: offset + rows.length < total },
+    });
   });
 
   app.post('/api/v1/cx/accounts', async (request, reply) => {
     metrics.incDomainOp();
+    if (!canManageAccounts(request.principal?.role)) {
+      return reply.status(403).send({
+        message: 'Only owner/admin/agent can create CRM accounts.',
+        error: 'FORBIDDEN',
+      });
+    }
     const parsed = accountBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -101,6 +139,12 @@ export function registerCxRoutes(
 
   app.patch('/api/v1/cx/accounts/:accountId', async (request, reply) => {
     metrics.incDomainOp();
+    if (!canManageAccounts(request.principal?.role)) {
+      return reply.status(403).send({
+        message: 'Only owner/admin/agent can edit CRM accounts.',
+        error: 'FORBIDDEN',
+      });
+    }
     const { accountId } = request.params as { accountId: string };
     const parsed = accountPatchSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -126,6 +170,12 @@ export function registerCxRoutes(
 
   app.delete('/api/v1/cx/accounts/:accountId', async (request, reply) => {
     metrics.incDomainOp();
+    if (!canManageAccounts(request.principal?.role)) {
+      return reply.status(403).send({
+        message: 'Only owner/admin/agent can delete CRM accounts.',
+        error: 'FORBIDDEN',
+      });
+    }
     const { accountId } = request.params as { accountId: string };
     const ok = deps.accounts.remove(request.principal!.tenantId, accountId);
     if (!ok) {

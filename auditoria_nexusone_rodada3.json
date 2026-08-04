@@ -1,0 +1,145 @@
+{
+  "audit_round_3": {
+    "title": "Auditoria Técnica — Nexus One (Rodada 3)",
+    "subtitle": "Feedback de produto: multi-tenant, permissões, observabilidade, logs, CRUD de usuários e UX",
+    "date": "2026-08-03",
+    "note": "Investiga os pontos trazidos diretamente pelo usuário após uso do produto. Complementa auditoria_nexusone.json e auditoria_nexusone_rodada2.json",
+    "findings": [
+      {
+        "id": "MT-01",
+        "area": "multi_tenant_permissions",
+        "severity": "info",
+        "title": "Isolamento multi-tenant e teto de privilégio já corretos no backend",
+        "evidence": "TenantPolicy::manageMembers restringe cross-tenant a platform.super; EnsureTenantMembership devolve 403 para quem não tem membership ativa no tenant do header; InviteTenantMemberAction/UpdateTenantMembershipAction chamam PlatformAbac::canAssignMembershipRole antes de qualquer atribuição de papel (RoleCapExceededException se exceder o teto do ator). Comentários no código documentam 2 vulnerabilidades desse tipo já corrigidas em revisões de segurança anteriores.",
+        "recommendation": "Nenhuma ação de backend necessária. Re-testar em ambiente com o código atual — o comportamento relatado pode vir de uma versão anterior.",
+        "status": "already_correct_verify_live"
+      },
+      {
+        "id": "MT-02",
+        "area": "multi_tenant_permissions",
+        "severity": "info",
+        "title": "Tela e sistema de perfis/permissões já existem",
+        "evidence": "PermissionsPanel.tsx (aba 'Permissões' em Mais → Admin) + backend PermissionProfile (model/controller/policy/service) com scope tenant|platform, seleção manual de tenants para scope platform, toggle visible_to_client, grants_platform_super restrito a quem já é platform.super.",
+        "recommendation": "Nenhuma ação de código. Confirmar que o ambiente testado inclui esses arquivos (eram não commitados na rodada 1) e que o usuário logado tem papel owner/admin (a aba só aparece com canManageTenant).",
+        "status": "already_implemented"
+      },
+      {
+        "id": "ENV-01",
+        "area": "environments",
+        "severity": "medium",
+        "title": "Falta tela/endpoint para criar e administrar ambientes (tenants)",
+        "evidence": "Nenhum TenantController com store(); Tenant só é criado via DatabaseSeeder fixo ou factories de teste.",
+        "recommendation": "Criar CRUD de Tenant (nome, slug, plano, status, seat quota) restrito a platform.super, com tela própria na seção Sistema do menu.",
+        "status": "confirmed_gap"
+      },
+      {
+        "id": "KI-01",
+        "area": "knowledge_base",
+        "severity": "info",
+        "title": "Isolamento de documentos da Base por ambiente correto, sem vazamento",
+        "evidence": "list/search/retrieve/context em knowledge-intelligence filtram estritamente por tenant_id (WHERE tenant_id = ... em pgStore.ts); publish() grava com um único tenant_id vindo do contexto do chamador.",
+        "recommendation": "Nenhuma ação.",
+        "status": "verified_ok"
+      },
+      {
+        "id": "KI-02",
+        "area": "knowledge_base",
+        "severity": "medium",
+        "title": "Publicação global/multi-ambiente pelo master não implementada na Base",
+        "evidence": "visible_to_users só controla visibilidade dentro do único tenant onde o doc foi publicado; CreateKnowledgeDocInput.tenantId é uma string única, não uma lista — não há como um documento aparecer em mais de um ambiente hoje. O padrão scope tenant|platform + lista de tenants já existe em PermissionProfile mas não foi replicado para a Base.",
+        "recommendation": "Estender publish() para aceitar scope tenant|platform + tenant_ids, restrito a platform.super para scope=platform, mantendo visible_to_users como controle de exibição por ambiente.",
+        "status": "confirmed_gap_partial"
+      },
+      {
+        "id": "OBS-01",
+        "area": "observability",
+        "severity": "medium",
+        "title": "Central de observabilidade é só links externos, sem gráficos embutidos nem acesso da IA",
+        "evidence": "ServicesHubPanel faz apenas probes de health/latência; obsLinks.ts define apenas hyperlinks para Grafana/Telescope/Prometheus/Loki/Jaeger abrindo em outra aba. AI Gateway não tem nenhuma fonte de dados de observabilidade (KI search só indexa documentos da Base).",
+        "recommendation": "Embutir dashboards Grafana relevantes (iframe autenticado ou API) dentro do produto; expor consulta de métricas/logs/traces como tool do AI Gateway, respeitando isolamento por ambiente.",
+        "status": "confirmed_gap"
+      },
+      {
+        "id": "LOG-01",
+        "area": "logs",
+        "severity": "medium",
+        "title": "Ambiguidade entre 'auditoria' (existe) e 'logs de aplicação' (não existe tela própria)",
+        "evidence": "AuditLogsPanel + UserActivityEvent é trilha de eventos de negócio por tenant (login, convite, revogação) — funciona e é isolada. Logs de aplicação (erro/request) existem por serviço via Laravel log / pino, coletados pelo Loki, mas só visíveis abrindo Grafana/Loki fora do produto.",
+        "recommendation": "Esclarecer com o usuário qual das duas coisas é a expectativa antes de desenhar a solução.",
+        "status": "needs_clarification"
+      },
+      {
+        "id": "USR-01",
+        "area": "user_crud",
+        "severity": "medium",
+        "title": "CRUD de usuário não exige os campos pedidos",
+        "evidence": "InviteMemberRequest.php só exige email e role. password é opcional (só usado em conta nova), password_confirmation existe mas não é required. Não há campos de nome completo (validação de nome único basta), CPF, equipe ou cargo no payload de convite — 'perfil' (PermissionProfile) é atribuído depois, separadamente. O model User não tem coluna de cargo/job title.",
+        "recommendation": "Tornar name (validado como nome completo), cpf, password e password_confirmation required na criação; adicionar coluna cargo ao User; incluir seleção de equipe + perfil no mesmo formulário/wizard de criação.",
+        "status": "confirmed_gap"
+      },
+      {
+        "id": "UX-K1",
+        "area": "ux_design",
+        "severity": "info",
+        "title": "Kanban: modelo de dados do card não sustenta experiência tipo Trello/Jira",
+        "evidence": "WorkCard = id, number, title, description, position, ticket_id, created_by. Sem assignee, due date, priority, labels, attachments, comment count.",
+        "recommendation": "Adicionar esses campos ao modelo antes de investir na UI do card.",
+        "status": "confirmed_gap"
+      },
+      {
+        "id": "UX-K2",
+        "area": "ux_design",
+        "severity": "info",
+        "title": "Workflow: canvas de raias fixas, não editor de grafo livre no-code",
+        "evidence": "Comentário no próprio código confirma: blocos de Condição/Ação arrastados para raias fixas (Evento → Condições → Ações), sem branching visual/reconexão de nós. Consistente com D-WF-NOCODE no TECH_DEBT.md do time ('graph editor free-form residual').",
+        "recommendation": "Tratar como épico de redesenho de arquitetura do builder, não ajuste de CSS, se o objetivo é um canvas livre tipo n8n/Zapier.",
+        "status": "confirmed_gap_self_documented"
+      },
+      {
+        "id": "UX-K3",
+        "area": "ux_design",
+        "severity": "info",
+        "title": "Base já alimenta a IA tecnicamente — pode faltar só comunicação visual disso",
+        "evidence": "askKnowledgeAgent + citações da Base aparecem no Assistente IA. A tela hoje se apresenta como repositório de documentos, não como 'fonte da IA' explicitamente.",
+        "recommendation": "Reforçar visualmente o vínculo Base → IA (contagem de citações, atalho 'perguntar sobre este documento').",
+        "status": "mostly_implemented_ux_gap"
+      },
+      {
+        "id": "UX-K4",
+        "area": "ux_design",
+        "severity": "info",
+        "title": "GMUD: modelo de dados já comparável a Freshservice; gap provável é de apresentação",
+        "evidence": "GmudPlanning tem risk_level, impl_window, validation_window, rollback_plan, pre_tests, impacted_areas, user_impact, post_verification, approvers com approved_at — dado rico. Não foi possível avaliar a camada visual sem ambiente ao vivo.",
+        "recommendation": "Pedir ao usuário 1-2 telas específicas do Freshservice a replicar (calendário de mudanças, CAB approval board) — o dado já suporta.",
+        "status": "needs_live_verification"
+      },
+      {
+        "id": "UX-K5",
+        "area": "ux_design",
+        "severity": "low",
+        "title": "Borda 3D nos cards de Tickets — não implementada, viável",
+        "evidence": "Nenhuma implementação desse efeito encontrada em TicketsPanel. Efeito descrito (borda mais grossa nos cantos, afinando antes da metade de cada lado) é viável via border-image ou SVG sobreposto.",
+        "recommendation": "Posso montar um protótipo visual desse efeito para aprovação antes de aplicar nos componentes reais.",
+        "status": "open_offer_prototype"
+      },
+      {
+        "id": "UX-K6",
+        "area": "ux_design",
+        "severity": "medium",
+        "title": "Menu: estrutura é organizada em código, mas sem ícones — foge do padrão de mercado",
+        "evidence": "workspaceNav.ts organiza nav primária + 'Mais' agrupado em 3 seções (não é lista solta), mas NavItem só tem label, sem campo de ícone. Produtos de referência (Jira/Linear/Notion) sempre combinam ícone+texto na nav principal. Espaçamento/estados visuais não avaliados por falta de ambiente ao vivo.",
+        "recommendation": "Adicionar ícone a cada NavItem (lucide-react já disponível no projeto) como primeiro passo; para o resto, preciso de screenshots atuais ou ambiente ao vivo.",
+        "status": "confirmed_gap_partial_verification"
+      }
+    ],
+    "priority_recommendations": [
+      "CRUD de criação de ambientes (tenants), restrito a platform.super",
+      "CRUD de usuário: nome completo/CPF/senha+confirmação obrigatórios; adicionar equipe, cargo e perfil ao mesmo formulário",
+      "Estender a Base de conhecimento para o padrão de escopo tenant/platform já usado em Permission Profiles",
+      "Central de observabilidade embutida + acesso da IA aos dados de métricas/logs/traces, respeitando isolamento por ambiente",
+      "Esclarecer com o usuário o que 'logs' significa (auditoria já existe vs. logs de aplicação não existe) antes de desenhar a solução",
+      "Re-testar isolamento multi-tenant e teto de privilégio em ambiente com o código atual — pode já estar corrigido",
+      "UX: enriquecer modelo de dados do Kanban antes de redesenhar o card; adicionar ícones à navegação; pedir exemplos específicos para GMUD/Kanban"
+    ]
+  }
+}

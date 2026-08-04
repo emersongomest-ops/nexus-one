@@ -58,7 +58,7 @@ test.describe("API contracts (leve)", () => {
 
   test("Enqueue notification bate contrato", async ({ request }) => {
     const res = await request.post(`${notif}/api/v1/notifications/enqueue`, {
-      data: { channel: "email", template: "contract" },
+      data: { channel: "email", template: "welcome" },
       headers: { Accept: "application/json" },
     });
     expect(res.status()).toBe(202);

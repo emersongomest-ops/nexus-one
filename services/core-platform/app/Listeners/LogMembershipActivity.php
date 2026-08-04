@@ -6,6 +6,7 @@ namespace App\Listeners;
 
 use App\Events\MembershipInvited;
 use App\Events\MembershipRevoked;
+use App\Models\UserActivityEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\Log;
@@ -33,5 +34,12 @@ final class LogMembershipActivity implements ShouldQueue
             'role' => $membership->role->value,
             'status' => $membership->status->value,
         ]);
+
+        UserActivityEvent::record(
+            (int) $membership->user_id,
+            $membership->tenant_id,
+            $action,
+            ['role' => $membership->role->value, 'status' => $membership->status->value],
+        );
     }
 }
