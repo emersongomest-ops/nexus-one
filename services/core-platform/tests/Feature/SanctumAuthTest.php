@@ -39,6 +39,69 @@ final class SanctumAuthTest extends TestCase
             ->assertJsonPath('tenants.0.id', $tenant->id);
     }
 
+    /** R5-02 — platform.super sees every active tenant at login, not only ones they're a member of. */
+    public function test_issue_token_for_platform_super_returns_all_active_tenants(): void
+    {
+        $home = Tenant::factory()->create(['name' => 'Home Co', 'slug' => 'home-co']);
+        $foreign = Tenant::factory()->create(['name' => 'Foreign Co', 'slug' => 'foreign-co']);
+        $archived = Tenant::factory()->create(['name' => 'Archived Co', 'slug' => 'archived-co', 'status' => 'archived']);
+        $suspended = Tenant::factory()->create(['name' => 'Suspended Co', 'slug' => 'suspended-co', 'status' => 'suspended']);
+
+        $super = User::factory()->platformSuper()->create([
+            'email' => 'super@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+        TenantMembership::factory()->admin()->create([
+            'tenant_id' => $home->id,
+            'user_id' => $super->id,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/token', [
+            'email' => $super->email,
+            'password' => 'secret-pass-123',
+            'device_name' => 'phpunit',
+        ])->assertOk();
+
+        $tenantIds = collect($response->json('tenants'))->pluck('id')->all();
+
+        $this->assertContains($home->id, $tenantIds, 'super keeps seeing tenants they are a member of');
+        $this->assertContains($foreign->id, $tenantIds, 'super must see active tenants without membership (R5-02)');
+        $this->assertNotContains($archived->id, $tenantIds, 'archived tenants stay excluded even for super');
+        $this->assertNotContains($suspended->id, $tenantIds, 'suspended tenants stay excluded even for super');
+
+        $response->assertJsonFragment(['id' => $home->id, 'role' => 'admin']);
+        $response->assertJsonFragment(['id' => $foreign->id, 'role' => 'super']);
+    }
+
+    /** R5-02 regression guard — a non-super user must still only see their own memberships. */
+    public function test_issue_token_for_normal_user_only_returns_memberships(): void
+    {
+        $home = Tenant::factory()->create();
+        $foreign = Tenant::factory()->create();
+
+        $user = User::factory()->create([
+            'email' => 'member@example.com',
+            'password' => 'secret-pass-123',
+        ]);
+        TenantMembership::factory()->create([
+            'tenant_id' => $home->id,
+            'user_id' => $user->id,
+            'role' => \App\Domain\Shared\MembershipRole::Member,
+        ]);
+
+        $response = $this->postJson('/api/v1/auth/token', [
+            'email' => $user->email,
+            'password' => 'secret-pass-123',
+            'device_name' => 'phpunit',
+        ])->assertOk();
+
+        $tenantIds = collect($response->json('tenants'))->pluck('id')->all();
+
+        $this->assertSame([$home->id], $tenantIds, 'non-super users only get tenants they are members of');
+        $this->assertNotContains($foreign->id, $tenantIds);
+        $response->assertJsonFragment(['id' => $home->id, 'role' => 'member']);
+    }
+
     public function test_issue_token_rejects_user_without_membership(): void
     {
         $user = User::factory()->create([

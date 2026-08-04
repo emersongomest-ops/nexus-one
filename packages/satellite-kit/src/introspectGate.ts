@@ -2,6 +2,8 @@ export type IntrospectResult = {
   userId: number;
   role: string;
   platformSuper?: boolean;
+  /** B3 R5-01 — see AuthPrincipal.capabilities; passed through verbatim from Core's /me. */
+  capabilities?: string[];
 };
 
 type CacheEntry = { value: IntrospectResult; expiresAt: number };
@@ -116,6 +118,7 @@ export class IntrospectGate {
       user_id?: number;
       role?: string;
       platform_super?: boolean;
+      capabilities?: string[] | null;
     };
     if (!body.user_id || !Number.isInteger(body.user_id)) {
       const err = new Error('Introspect payload missing user_id.') as Error & {
@@ -132,6 +135,9 @@ export class IntrospectGate {
       userId: body.user_id,
       role: (body.role ?? 'member').toLowerCase(),
       platformSuper: Boolean(body.platform_super),
+      // null (no profile assigned) must stay undefined here, never [] — hasCapability()
+      // treats undefined as "unrestricted, role-only" and [] as "profile grants nothing".
+      ...(Array.isArray(body.capabilities) ? { capabilities: body.capabilities } : {}),
     };
     this.cache.set(key, { value, expiresAt: t + this.ttlMs });
     return value;

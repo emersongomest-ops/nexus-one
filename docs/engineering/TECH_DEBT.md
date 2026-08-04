@@ -20,7 +20,7 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-AIG-04 | Moderation, tool calling, eval, hallucination | ADR-NX-032+035+039; moderation/tools/evalGate/toolLoop | **mitigado** 2026-08-02 — ML treinado / eval dataset residual |
 | D-KI-01 | Stack C Neo4j+pgvector + `KI_STRICT_STACK`; lab stub default off-strict | ADR-NX-010; `tests/stackC.smoke.test.ts` | **mitigado** 2026-08-01 — smoke publish→restart→retrieve OK (`:5440`) |
 | D-KI-02 | OCR de imagem ausente; PDF/DOCX/XLSX texto nativo OK | ADR-NX-026; knowledgeOcr.ts | **mitigado** 2026-08-02 — tesseract.js por+eng; qualidade/server residual |
-| D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant` | ADR-NX-011; TenantPolicy | **mitigado** 2026-08-01 — matrix perfis UI residual (epic B) |
+| D-AUTHZ-01 | ABAC attributes (`platform.super`) vs UX `canManageTenant`; profile `capabilities` eram só hint (não enforced) | ADR-NX-011; TenantPolicy; `PermissionCapability.php` | **mitigado** 2026-08-04 (B3 R5-01) — enforcement real para `team.manage` (invite, `MembershipCapabilityChecker`) e `alerts.send` (notification, `hasCapability()`); modelo: profile ausente na membership do ATOR = role-only (compat); profile presente = role AND capability. Residual: demais capabilities (`tickets.manage`, `billing.manage`, `workflows.manage`, `knowledge.manage`, `diagnostics.view`, `permissions.manage`) ainda são hint |
 | D-ROAD-B | Planos + limite usuários + incluir membro (não convite) | ADR-NX-012+040 | **mitigado** 2026-08-02 — seats+include+sync HTTP; reconciliação cancel residual |
 | D-ROAD-C | Epic C (SLA + kanban/GMUD + team/area) | ADR-NX-013..015+**043** | **mitigado** 2026-08-03 — entity GMUD + work boards; legacy status `gmud` back-compat |
 

@@ -6,8 +6,11 @@ namespace Tests\Feature;
 
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
+use App\Domain\Shared\PermissionCapability;
 use App\Events\MembershipInvited;
 use App\Models\Concerns\BelongsToTenantScope;
+use App\Models\PermissionProfile;
+use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
@@ -15,6 +18,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -123,6 +127,7 @@ final class TenantMembershipCrudTest extends TestCase
                 'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertCreated()
             ->assertJsonPath('email', 'newhire@example.com')
@@ -171,6 +176,7 @@ final class TenantMembershipCrudTest extends TestCase
                 'role' => 'member',
                 'password' => 'attacker-chosen-password',
                 'password_confirmation' => 'attacker-chosen-password',
+                ...$this->inviteeFields($tenantA, $adminA),
             ])
             ->assertCreated()
             ->assertJsonPath('email', 'victim@example.com')
@@ -214,6 +220,7 @@ final class TenantMembershipCrudTest extends TestCase
                 'role' => 'admin',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertStatus(409)
             ->assertJsonPath('error', 'MEMBERSHIP_EXISTS');
@@ -273,6 +280,48 @@ final class TenantMembershipCrudTest extends TestCase
             ->assertJsonPath('role', 'admin');
     }
 
+    public function test_owner_can_patch_job_title_and_permission_profile(): void
+    {
+        [$tenant, $owner] = $this->seedOwnerTenant();
+        $member = User::factory()->create(['job_title' => 'Analista']);
+        $membership = TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $member->id,
+        ]);
+        $profile = \App\Models\PermissionProfile::query()->create([
+            'id' => (string) \Illuminate\Support\Str::ulid(),
+            'name' => 'Ops profile',
+            'scope' => 'tenant',
+            'owner_tenant_id' => $tenant->id,
+            'created_by_user_id' => $owner->id,
+            'grants_platform_super' => false,
+            'visible_to_client' => true,
+            'capabilities' => [],
+        ]);
+        $profile->tenants()->attach($tenant->id);
+
+        Sanctum::actingAs($owner);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->patchJson('/api/v1/memberships/'.$membership->id, [
+                'job_title' => 'Gerente',
+                'permission_profile_id' => $profile->id,
+            ])
+            ->assertOk()
+            ->assertJsonPath('job_title', 'Gerente')
+            ->assertJsonPath('permission_profile_id', $profile->id)
+            ->assertJsonPath('permission_profile_name', 'Ops profile');
+
+        $this->assertDatabaseHas('users', [
+            'id' => $member->id,
+            'job_title' => 'Gerente',
+        ]);
+        $this->assertDatabaseHas('tenant_memberships', [
+            'id' => $membership->id,
+            'permission_profile_id' => $profile->id,
+        ]);
+    }
+
     public function test_include_blocked_when_active_seats_exhausted(): void
     {
         config(['nexus.max_seats' => 2]);
@@ -296,6 +345,7 @@ final class TenantMembershipCrudTest extends TestCase
                 'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertStatus(422)
             ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
@@ -338,6 +388,7 @@ final class TenantMembershipCrudTest extends TestCase
                 'cpf' => '111.444.777-35',
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertStatus(422)
             ->assertJsonPath('error', 'SEAT_LIMIT_EXCEEDED');
@@ -372,6 +423,38 @@ final class TenantMembershipCrudTest extends TestCase
                 'user_id' => $peer->id,
                 'tags' => ['support', 'ops'],
             ]);
+    }
+
+    /**
+     * REM4-02 — job_title/team_id/permission_profile_id required on every invite payload.
+     *
+     * @return array{job_title: string, team_id: string, permission_profile_id: string}
+     */
+    private function inviteeFields(Tenant $tenant, User $creator): array
+    {
+        $profile = PermissionProfile::query()->create([
+            'id' => (string) Str::ulid(),
+            'name' => 'Invite profile',
+            'scope' => 'tenant',
+            'owner_tenant_id' => $tenant->id,
+            'created_by_user_id' => $creator->id,
+            'grants_platform_super' => false,
+            'visible_to_client' => true,
+            'capabilities' => [PermissionCapability::TicketsManage->value],
+        ]);
+        $profile->tenants()->attach($tenant->id);
+
+        $team = Team::query()->create([
+            'id' => (string) Str::ulid(),
+            'tenant_id' => $tenant->id,
+            'name' => 'Invite team',
+        ]);
+
+        return [
+            'job_title' => 'Analista',
+            'team_id' => $team->id,
+            'permission_profile_id' => $profile->id,
+        ];
     }
 
     /**

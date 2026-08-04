@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Application\Membership\InviteTenantMemberAction;
 use App\Application\Membership\RevokeTenantMembershipAction;
 use App\Application\Membership\UpdateTenantMembershipAction;
+use App\Domain\Membership\CapabilityDeniedException;
 use App\Domain\Membership\LastOwnerRequiredException;
 use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Domain\Membership\RoleCapExceededException;
@@ -83,6 +84,11 @@ final class TenantMembershipController extends Controller
                 'message' => $e->getMessage(),
                 'error' => ErrorCode::RoleCapExceeded->value,
             ], 403);
+        } catch (CapabilityDeniedException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error' => ErrorCode::CapabilityDenied->value,
+            ], 403);
         } catch (SeatLimitExceededException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
@@ -122,6 +128,16 @@ final class TenantMembershipController extends Controller
                 tags: $request->exists('tags')
                     ? $request->input('tags')
                     : null,
+                jobTitle: $request->exists('job_title')
+                    ? ($request->filled('job_title') ? $request->string('job_title')->toString() : null)
+                    : null,
+                jobTitleProvided: $request->exists('job_title'),
+                permissionProfileId: $request->exists('permission_profile_id')
+                    ? ($request->filled('permission_profile_id')
+                        ? $request->string('permission_profile_id')->toString()
+                        : null)
+                    : null,
+                permissionProfileProvided: $request->exists('permission_profile_id'),
             );
         } catch (LastOwnerRequiredException $e) {
             return response()->json([
@@ -132,6 +148,11 @@ final class TenantMembershipController extends Controller
             return response()->json([
                 'message' => $e->getMessage(),
                 'error' => ErrorCode::RoleCapExceeded->value,
+            ], 403);
+        } catch (CapabilityDeniedException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error' => ErrorCode::CapabilityDenied->value,
             ], 403);
         }
 

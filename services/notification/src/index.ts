@@ -8,6 +8,7 @@ import {
   type AuthPrincipal,
 } from '@nexus-one/satellite-kit';
 import { AlertStore, ALERT_PRIORITIES, type AlertPriority } from './alerts.js';
+import { canSendAlert } from './alertsAuthz.js';
 import { ChatStore } from './chat.js';
 import {
   createCoreChatDmFanout,
@@ -16,6 +17,7 @@ import {
 import { createDeliverySink } from './deliverySink.js';
 import { createLogger } from './logger.js';
 import { OutboxStore } from './outbox.js';
+import { isAllowedEnqueueTemplate } from './notificationTemplates.js';
 import { RabbitBus, type NotificationMessage } from './rabbit.js';
 
 const port = Number(process.env.PORT ?? 8010);
@@ -121,14 +123,16 @@ app.setErrorHandler((error, request, reply) => {
 
 function requireActor(request: {
   principal?: AuthPrincipal;
-}): { tenantId: string; userId: string; role: string } | { error: string; code: string } {
+}):
+  | { tenantId: string; userId: string; role: string; capabilities?: string[] }
+  | { error: string; code: string } {
   const p = request.principal;
   if (!p) {
     // registerAuth's preHandler hook throws (401/422) before the route body runs for any
     // non-public path, so this is normally unreachable — kept as a safe fallback.
     return { error: 'Unauthenticated.', code: 'UNAUTHENTICATED' };
   }
-  return { tenantId: p.tenantId, userId: String(p.userId), role: p.role };
+  return { tenantId: p.tenantId, userId: String(p.userId), role: p.role, capabilities: p.capabilities };
 }
 
 app.addHook('onRequest', async (req, reply) => {
@@ -211,6 +215,16 @@ app.post('/api/v1/notifications/enqueue', async (request, reply) => {
     });
   }
 
+  const templateRaw =
+    typeof body.template === 'string' ? body.template.trim().toLowerCase() : '';
+  const template = templateRaw || 'generic';
+  if (!isAllowedEnqueueTemplate(template)) {
+    return reply.status(422).send({
+      message: 'Invalid template. Allowed: catalog template ids only.',
+      error: 'INVALID_TEMPLATE',
+    });
+  }
+
   let recipient: string | null = null;
   let subject: string | null = null;
   let emailBody: string | null = null;
@@ -253,7 +267,7 @@ app.post('/api/v1/notifications/enqueue', async (request, reply) => {
 
   const row = store.insertPending({
     channel,
-    template: body.template ?? 'generic',
+    template,
     correlationId,
     idempotencyKey: idemKey,
     recipient,
@@ -501,10 +515,12 @@ app.post('/api/v1/alerts', async (request, reply) => {
   if ('error' in actor) {
     return reply.status(401).send({ message: actor.error, error: actor.code });
   }
-  if (!['owner', 'admin', 'agent'].includes(actor.role)) {
+  // B3 R5-01 — role ceiling AND (if a profile is assigned) capability; see alertsAuthz.ts.
+  const decision = canSendAlert(actor);
+  if (!decision.allowed) {
     return reply.status(403).send({
-      message: 'Only owner/admin/agent can send alerts.',
-      error: 'FORBIDDEN',
+      message: decision.message,
+      error: decision.reason === 'CAPABILITY' ? 'CAPABILITY_DENIED' : 'FORBIDDEN',
     });
   }
   const parsed = alertBody.safeParse(request.body);

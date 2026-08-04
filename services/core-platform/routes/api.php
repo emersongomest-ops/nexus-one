@@ -63,6 +63,7 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
             $tenantId = TenantContext::id();
             $memberships = app(\App\Support\Tenant\TenantMembershipService::class);
             $abac = app(\App\Support\Authz\PlatformAbac::class);
+            $capabilityChecker = app(\App\Support\Authz\MembershipCapabilityChecker::class);
             $role = $memberships->activeRoleForUser((int) $user->id, (string) $tenantId);
             $attributes = $abac->subjectAttributes($user, (string) $tenantId);
 
@@ -81,6 +82,9 @@ Route::middleware(EnsureTenantContext::class)->group(function (): void {
                 'membership_role' => $role,
                 'platform_super' => $abac->isPlatformSuper($user),
                 'platform_diagnostics' => $abac->canPlatformDiagnostics($user),
+                // B3 R5-01 — null = no permission_profile assigned (satellites fall back to
+                // role-only gating); array = the exact capability allowlist to enforce.
+                'capabilities' => $capabilityChecker->capabilitiesFor($user, $tenantId),
                 'attributes' => $attributes,
                 'service' => config('nexus.service'),
             ]);

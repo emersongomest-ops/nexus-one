@@ -1,6 +1,7 @@
 export { IntrospectGate } from './introspectGate.js';
 export {
   registerAuth,
+  hasCapability,
   __resetIntrospectGateForTests,
   type AuthPrincipal,
   type SatelliteAuthConfig,

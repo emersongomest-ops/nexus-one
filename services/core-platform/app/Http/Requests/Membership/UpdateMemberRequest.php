@@ -26,6 +26,14 @@ final class UpdateMemberRequest extends FormRequest
             'status' => ['sometimes', 'string', Rule::enum(MembershipStatus::class)],
             'tags' => ['sometimes', 'array', 'max:8'],
             'tags.*' => ['string', 'max:32'],
+            'job_title' => ['sometimes', 'nullable', 'string', 'min:2', 'max:120'],
+            'permission_profile_id' => [
+                'sometimes',
+                'nullable',
+                'string',
+                'ulid',
+                'exists:permission_profiles,id',
+            ],
         ];
     }
 }

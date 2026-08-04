@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Domain\Shared\MembershipRole;
+use App\Domain\Shared\PermissionCapability;
+use App\Models\PermissionProfile;
+use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -106,6 +110,7 @@ final class PlatformSuperAbacTest extends TestCase
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
                 'is_platform_super' => true,
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertStatus(403)
             ->assertJsonPath('error', 'ROLE_CAP_EXCEEDED');
@@ -127,6 +132,7 @@ final class PlatformSuperAbacTest extends TestCase
                 'password' => 'SecretPass1!',
                 'password_confirmation' => 'SecretPass1!',
                 'is_platform_super' => true,
+                ...$this->inviteeFields($foreign, $super),
             ])
             ->assertCreated()
             ->assertJsonPath('role', 'admin');
@@ -156,5 +162,37 @@ final class PlatformSuperAbacTest extends TestCase
             ->assertJsonPath('platform_diagnostics', false)
             ->assertJsonPath('attributes.platform.super', false)
             ->assertJsonPath('attributes.tenant.role', 'member');
+    }
+
+    /**
+     * REM4-02 — job_title/team_id/permission_profile_id required on every invite payload.
+     *
+     * @return array{job_title: string, team_id: string, permission_profile_id: string}
+     */
+    private function inviteeFields(Tenant $tenant, User $creator): array
+    {
+        $profile = PermissionProfile::query()->create([
+            'id' => (string) Str::ulid(),
+            'name' => 'Invite profile',
+            'scope' => 'tenant',
+            'owner_tenant_id' => $tenant->id,
+            'created_by_user_id' => $creator->id,
+            'grants_platform_super' => false,
+            'visible_to_client' => true,
+            'capabilities' => [PermissionCapability::TicketsManage->value],
+        ]);
+        $profile->tenants()->attach($tenant->id);
+
+        $team = Team::query()->create([
+            'id' => (string) Str::ulid(),
+            'tenant_id' => $tenant->id,
+            'name' => 'Invite team',
+        ]);
+
+        return [
+            'job_title' => 'Analista',
+            'team_id' => $team->id,
+            'permission_profile_id' => $profile->id,
+        ];
     }
 }

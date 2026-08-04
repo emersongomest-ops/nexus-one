@@ -24,7 +24,10 @@ enum ErrorCode: string
     case MembershipNotFound = 'MEMBERSHIP_NOT_FOUND';
     case RoleCapExceeded = 'ROLE_CAP_EXCEEDED';
     case SeatLimitExceeded = 'SEAT_LIMIT_EXCEEDED';
+    case PermissionProfileNotFound = 'PERMISSION_PROFILE_NOT_FOUND';
+    case PlatformSuperGrantForbidden = 'PLATFORM_SUPER_GRANT_FORBIDDEN';
     case TeamNotFound = 'TEAM_NOT_FOUND';
     case ApproverGroupNotFound = 'APPROVER_GROUP_NOT_FOUND';
     case SectorNotFound = 'SECTOR_NOT_FOUND';
+    case CapabilityDenied = 'CAPABILITY_DENIED';
 }

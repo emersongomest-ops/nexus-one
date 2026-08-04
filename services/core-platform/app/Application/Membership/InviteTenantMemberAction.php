@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Application\Membership;
 
+use App\Domain\Membership\CapabilityDeniedException;
 use App\Domain\Membership\MembershipAlreadyExistsException;
 use App\Domain\Membership\RoleCapExceededException;
 use App\Domain\Membership\SeatLimitExceededException;
 use App\Domain\Shared\MembershipRole;
 use App\Domain\Shared\MembershipStatus;
+use App\Domain\Shared\PermissionCapability;
 use App\Events\MembershipInvited;
 use App\Models\Concerns\BelongsToTenantScope;
 use App\Models\PermissionProfile;
@@ -16,6 +18,7 @@ use App\Models\Team;
 use App\Models\Tenant;
 use App\Models\TenantMembership;
 use App\Models\User;
+use App\Support\Authz\MembershipCapabilityChecker;
 use App\Support\Authz\PlatformAbac;
 use App\Support\Billing\SeatQuotaResolver;
 use App\Support\Validation\Cpf;
@@ -32,6 +35,7 @@ final class InviteTenantMemberAction
     public function __construct(
         private readonly PlatformAbac $abac,
         private readonly SeatQuotaResolver $seats,
+        private readonly MembershipCapabilityChecker $capabilities,
     ) {}
 
     public function execute(
@@ -53,6 +57,15 @@ final class InviteTenantMemberAction
 
         if ($grantPlatformSuper && ! $this->abac->canGrantPlatformSuper($actor)) {
             throw new RoleCapExceededException('Only platform.super may grant platform.super.');
+        }
+
+        // B3 R5-01 — role ceiling above already passed; if actor's OWN membership carries a
+        // permission_profile, it must additionally grant team.manage (AND, never widens the
+        // role ceiling — see PermissionCapability docblock).
+        if (! $this->capabilities->allows($actor, $tenantId, PermissionCapability::TeamManage)) {
+            throw new CapabilityDeniedException(
+                'Your permission profile does not grant team.manage; cannot invite members.',
+            );
         }
 
         $email = Str::lower(trim($email));

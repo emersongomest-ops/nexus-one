@@ -7,7 +7,25 @@ export type AuthPrincipal = {
   role: string;
   /** ADR-NX-011 / KI-02 — platform.super may publish cross-tenant knowledge. */
   platformSuper?: boolean;
+  /**
+   * B3 R5-01 — allowlist from the active membership's permission_profile, as returned by
+   * Core's `/api/v1/me`. `undefined` means no profile is assigned (legacy role-only gating,
+   * backward compat); an array (possibly empty) means the profile's capabilities are the
+   * final word on top of the role ceiling. See {@link hasCapability}.
+   */
+  capabilities?: string[];
 };
+
+/**
+ * B3 R5-01 — real per-capability gate on top of (never instead of) a satellite's existing
+ * role check. `capabilities === undefined` (no permission_profile assigned on the active
+ * membership) keeps legacy role-only behavior; an assigned profile (even an empty array)
+ * must explicitly list `required`. Mirrors `App\Support\Authz\MembershipCapabilityChecker`
+ * on the Core side — keep both in sync if the enforcement model changes.
+ */
+export function hasCapability(capabilities: string[] | undefined, required: string): boolean {
+  return capabilities === undefined || capabilities.includes(required);
+}
 
 export type SatelliteAuthConfig = {
   serviceName: string;
@@ -53,7 +71,18 @@ async function resolveDev(request: FastifyRequest): Promise<AuthPrincipal> {
     (request.headers['x-platform-super'] as string | undefined) ?? ''
   ).toLowerCase();
   const platformSuper = superRaw === '1' || superRaw === 'true' || superRaw === 'yes';
-  return { userId, tenantId, role, platformSuper };
+  // Dev-mode capability simulation (tests only — real capabilities always come from Core's
+  // /api/v1/me via resolveIntrospect below). Header absent → undefined (no profile assigned,
+  // role-only). Header present (even empty string) → explicit array, possibly empty.
+  const capabilitiesHeader = request.headers['x-tenant-capabilities'] as string | undefined;
+  const capabilities =
+    capabilitiesHeader === undefined
+      ? undefined
+      : capabilitiesHeader
+          .split(',')
+          .map((c) => c.trim())
+          .filter((c) => c.length > 0);
+  return { userId, tenantId, role, platformSuper, capabilities };
 }
 
 const introspectGate = new IntrospectGate();
@@ -82,7 +111,13 @@ async function resolveIntrospect(
       tenantId,
       correlationId: request.correlationId,
     });
-    return { userId: result.userId, tenantId, role: result.role, platformSuper: result.platformSuper };
+    return {
+      userId: result.userId,
+      tenantId,
+      role: result.role,
+      platformSuper: result.platformSuper,
+      capabilities: result.capabilities,
+    };
   } catch (e) {
     const err = e as Error & { statusCode?: number; code?: string };
     if (err.statusCode && err.code) {

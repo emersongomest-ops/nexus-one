@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
-/** USR-01 — invite requires name/cpf/password for new users; team + profile optional. */
+/** USR-01 / REM4-02 — invite requires name/cpf/password for new users; job_title/team/profile always. */
 final class InviteMemberFieldsTest extends TestCase
 {
     use RefreshDatabase;
@@ -102,9 +102,40 @@ final class InviteMemberFieldsTest extends TestCase
             ->postJson('/api/v1/memberships', [
                 'email' => 'already@example.com',
                 'role' => 'member',
+                ...$this->inviteeFields($tenant, $owner),
             ])
             ->assertCreated()
             ->assertJsonPath('email', 'already@example.com');
+    }
+
+    /**
+     * @return array{job_title: string, team_id: string, permission_profile_id: string}
+     */
+    private function inviteeFields(Tenant $tenant, User $creator): array
+    {
+        $profile = PermissionProfile::query()->create([
+            'id' => (string) Str::ulid(),
+            'name' => 'Invite profile',
+            'scope' => 'tenant',
+            'owner_tenant_id' => $tenant->id,
+            'created_by_user_id' => $creator->id,
+            'grants_platform_super' => false,
+            'visible_to_client' => true,
+            'capabilities' => [PermissionCapability::TicketsManage->value],
+        ]);
+        $profile->tenants()->attach($tenant->id);
+
+        $team = Team::query()->create([
+            'id' => (string) Str::ulid(),
+            'tenant_id' => $tenant->id,
+            'name' => 'Invite team',
+        ]);
+
+        return [
+            'job_title' => 'Analista',
+            'team_id' => $team->id,
+            'permission_profile_id' => $profile->id,
+        ];
     }
 
     /**

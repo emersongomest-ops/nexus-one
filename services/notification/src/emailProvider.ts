@@ -5,6 +5,7 @@
 
 import type { NotificationMessage } from './rabbit.js';
 import type { DeliveryResult, DeliverySink } from './deliverySink.js';
+import { EMAIL_TEMPLATE_CATALOG, normalizeEnqueueTemplate } from './notificationTemplates.js';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -30,26 +31,8 @@ export function renderEmailTemplate(
   template: string,
   overrides?: { subject?: string; body?: string },
 ): { subject: string; text: string } {
-  const key = template.trim().toLowerCase() || 'generic';
-  const catalog: Record<string, { subject: string; text: string }> = {
-    welcome: {
-      subject: 'Welcome to Nexus One',
-      text: 'Your Nexus One account is ready.',
-    },
-    alert: {
-      subject: 'Nexus One alert',
-      text: 'An alert was raised for your tenant.',
-    },
-    password_reset: {
-      subject: 'Password reset',
-      text: 'Use the link from the Core password-reset flow to continue.',
-    },
-    generic: {
-      subject: 'Nexus One notification',
-      text: 'You have a new notification.',
-    },
-  };
-  const base = catalog[key] ?? catalog.generic!;
+  const key = normalizeEnqueueTemplate(template);
+  const base = EMAIL_TEMPLATE_CATALOG[key] ?? EMAIL_TEMPLATE_CATALOG.generic!;
   return {
     subject: overrides?.subject?.trim() || base.subject,
     text: overrides?.body?.trim() || base.text,
