@@ -11,7 +11,7 @@ WORKDIR /workspace/services/notification
 # (R4/R6: exit 134 / assertion in Statement::~Statement without rebuild).
 RUN npm install --omit=dev \
   && npm install -D tsx typescript @types/node @types/amqplib @types/better-sqlite3 \
-  && npm rebuild better-sqlite3 --build-from-source
+  && npm_config_build_from_source=true npm rebuild better-sqlite3
 COPY services/notification/src ./src
 RUN mkdir -p /workspace/services/notification/data \
   && chown -R node:node /workspace
