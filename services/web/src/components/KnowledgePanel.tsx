@@ -493,7 +493,10 @@ export function KnowledgePanel({
                     name="knowledge-publish-scope"
                     value="tenant"
                     checked={publishScope === "tenant"}
-                    onChange={() => setPublishScope("tenant")}
+                    onChange={() => {
+                      setPublishScope("tenant");
+                      setTargetTenantIds([]);
+                    }}
                     data-testid="knowledge-scope-tenant"
                   />
                   <span>{t.knowledgePublishScopeTenant}</span>
@@ -513,30 +516,31 @@ export function KnowledgePanel({
             ) : null}
             {platformSuper && publishScope === "platform" ? (
               <fieldset
-                className="nx-field"
+                className="nx-field nx-permissions-caps"
                 data-testid="knowledge-publish-tenants"
               >
                 <legend>{t.knowledgePublishTenantsLabel}</legend>
                 <p className="nx-lede nx-lede--soft">
                   {t.knowledgePublishTenantsHint}
                 </p>
-                <ul className="nx-list nx-list--compact">
+                <div className="nx-permissions-caps__grid">
                   {adminTenants.map((row) => (
-                    <li key={row.id}>
-                      <label className="nx-field--check">
-                        <input
-                          type="checkbox"
-                          checked={targetTenantIds.includes(row.id)}
-                          onChange={() => toggleTenant(row.id)}
-                          data-testid={`knowledge-tenant-${row.slug}`}
-                        />
-                        <span>
-                          {row.name} ({row.slug})
-                        </span>
-                      </label>
-                    </li>
+                    <label
+                      key={row.id}
+                      className="nx-permissions-caps__item"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={targetTenantIds.includes(row.id)}
+                        onChange={() => toggleTenant(row.id)}
+                        data-testid={`knowledge-tenant-${row.slug}`}
+                      />
+                      <span>
+                        {row.name} ({row.slug})
+                      </span>
+                    </label>
                   ))}
-                </ul>
+                </div>
               </fieldset>
             ) : null}
             <label className="nx-field">

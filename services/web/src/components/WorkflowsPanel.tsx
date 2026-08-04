@@ -405,41 +405,53 @@ export function WorkflowsPanel() {
         <aside className="nx-wf-palette" data-testid="workflow-palette">
           <p className="nx-wf-canvas__lane">{t.workflowsPaletteTitle}</p>
           <p className="nx-lede nx-lede--soft">{t.workflowsPaletteLede}</p>
-          <div
-            className="nx-wf-chip nx-wf-chip--when"
-            draggable
-            onDragStart={(ev) => onPaletteDragStart(ev, "condition")}
-            onDragEnd={onDragCursorEnd}
-            onClick={addCondition}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(ev) => {
-              if (ev.key === "Enter" || ev.key === " ") {
-                ev.preventDefault();
-                addCondition();
-              }
-            }}
-            data-testid="workflow-palette-condition"
-          >
-            + {t.workflowsPaletteCondition}
+          <div className="nx-wf-palette-item" data-testid="workflow-palette-condition">
+            <div
+              className="nx-wf-chip nx-wf-chip--when"
+              draggable
+              onDragStart={(ev) => onPaletteDragStart(ev, "condition")}
+              onDragEnd={onDragCursorEnd}
+              aria-label={t.workflowsPaletteCondition}
+              data-testid="workflow-palette-condition-drag"
+            >
+              <span className="nx-wf-chip__grip" aria-hidden="true">
+                ⋮⋮
+              </span>
+              {t.workflowsPaletteCondition}
+            </div>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost nx-btn-xs nx-wf-palette-add"
+              onClick={addCondition}
+              aria-label={t.workflowsAddCondition}
+              data-testid="workflow-palette-condition-add"
+            >
+              +
+            </button>
           </div>
-          <div
-            className="nx-wf-chip nx-wf-chip--then"
-            draggable
-            onDragStart={(ev) => onPaletteDragStart(ev, "action")}
-            onDragEnd={onDragCursorEnd}
-            onClick={() => addAction("then")}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(ev) => {
-              if (ev.key === "Enter" || ev.key === " ") {
-                ev.preventDefault();
-                addAction("then");
-              }
-            }}
-            data-testid="workflow-palette-action"
-          >
-            + {t.workflowsPaletteAction}
+          <div className="nx-wf-palette-item" data-testid="workflow-palette-action">
+            <div
+              className="nx-wf-chip nx-wf-chip--then"
+              draggable
+              onDragStart={(ev) => onPaletteDragStart(ev, "action")}
+              onDragEnd={onDragCursorEnd}
+              aria-label={t.workflowsPaletteAction}
+              data-testid="workflow-palette-action-drag"
+            >
+              <span className="nx-wf-chip__grip" aria-hidden="true">
+                ⋮⋮
+              </span>
+              {t.workflowsPaletteAction}
+            </div>
+            <button
+              type="button"
+              className="nx-btn nx-btn-ghost nx-btn-xs nx-wf-palette-add"
+              onClick={() => addAction("then")}
+              aria-label={t.workflowsAddAction}
+              data-testid="workflow-palette-action-add"
+            >
+              +
+            </button>
           </div>
         </aside>
 

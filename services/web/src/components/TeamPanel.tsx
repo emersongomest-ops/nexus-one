@@ -211,7 +211,38 @@ export function TeamPanel() {
                 <tr key={row.id}>
                   <td>{row.email ?? "—"}</td>
                   <td>{row.name ?? "—"}</td>
-                  <td>{row.job_title ?? "—"}</td>
+                  <td>
+                    {manage ? (
+                      <input
+                        key={`job-${row.id}-${row.job_title ?? ""}`}
+                        className="nx-input-plain"
+                        defaultValue={row.job_title ?? ""}
+                        minLength={2}
+                        aria-label={`${t.teamJobTitle} ${row.email ?? row.id}`}
+                        data-testid={`team-job-${row.id}`}
+                        onBlur={(e) => {
+                          const next = e.target.value.trim();
+                          const prev = (row.job_title ?? "").trim();
+                          if (next === prev) {
+                            return;
+                          }
+                          void updateMembership(row.id, {
+                            job_title: next || null,
+                          }).then(
+                            reload,
+                            (err: unknown) =>
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : t.teamLoadFail,
+                              ),
+                          );
+                        }}
+                      />
+                    ) : (
+                      row.job_title ?? "—"
+                    )}
+                  </td>
                   <td>
                     {manage ? (
                       <select
@@ -242,7 +273,38 @@ export function TeamPanel() {
                       roleLabel(row.role, t)
                     )}
                   </td>
-                  <td>{row.permission_profile_name ?? "—"}</td>
+                  <td>
+                    {manage ? (
+                      <select
+                        className="nx-select"
+                        value={row.permission_profile_id ?? ""}
+                        aria-label={`${t.teamSelectProfile} ${row.email ?? row.id}`}
+                        data-testid={`team-profile-${row.id}`}
+                        onChange={(e) => {
+                          void updateMembership(row.id, {
+                            permission_profile_id: e.target.value || null,
+                          }).then(
+                            reload,
+                            (err: unknown) =>
+                              setError(
+                                err instanceof ApiError
+                                  ? err.message
+                                  : t.teamLoadFail,
+                              ),
+                          );
+                        }}
+                      >
+                        <option value="">—</option>
+                        {profiles.map((profile) => (
+                          <option key={profile.id} value={profile.id}>
+                            {profile.name}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      row.permission_profile_name ?? "—"
+                    )}
+                  </td>
                   <td>
                     {manage ? (
                       <div

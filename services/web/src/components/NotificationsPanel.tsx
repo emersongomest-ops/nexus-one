@@ -18,6 +18,12 @@ import {
   type NotificationOutboxRow,
   type PendingAlert,
 } from "@/lib/api";
+import {
+  DEFAULT_NOTIFICATION_TEMPLATE,
+  NOTIFICATION_TEMPLATE_IDS,
+  NOTIFICATION_TEMPLATE_LABEL_KEYS,
+  type NotificationTemplateId,
+} from "@/lib/notificationTemplates";
 
 /** RN request: enviar alerta é ação de owner/admin/agent — mesma regra aplicada no servidor. */
 function canSendAlerts(role: string | null): boolean {
@@ -38,7 +44,9 @@ export function NotificationsPanel({ role = null }: { role?: string | null }) {
   const [sink, setSink] = useState("");
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [rabbit, setRabbit] = useState(false);
-  const [template, setTemplate] = useState("ops_manual");
+  const [template, setTemplate] = useState<NotificationTemplateId>(
+    DEFAULT_NOTIFICATION_TEMPLATE,
+  );
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -148,7 +156,7 @@ export function NotificationsPanel({ role = null }: { role?: string | null }) {
     try {
       const row = await enqueueNotification({
         channel: IN_APP_CHANNEL,
-        template: template.trim() || "ops_manual",
+        template,
       });
       setNotice(
         t.notificationsEnqueueOk
@@ -255,12 +263,21 @@ export function NotificationsPanel({ role = null }: { role?: string | null }) {
         </p>
         <label className="nx-field">
           <span>{t.notificationsTemplate}</span>
-          <input
-            className="nx-input-plain"
+          <select
+            className="nx-select"
             value={template}
-            onChange={(e) => setTemplate(e.target.value)}
+            onChange={(e) =>
+              setTemplate(e.target.value as NotificationTemplateId)
+            }
             data-testid="notifications-template"
-          />
+          >
+            {NOTIFICATION_TEMPLATE_IDS.map((id) => (
+              <option key={id} value={id}>
+                {t[NOTIFICATION_TEMPLATE_LABEL_KEYS[id]]}
+              </option>
+            ))}
+          </select>
+          <span className="nx-field-hint">{t.notificationsTemplateHint}</span>
         </label>
         <button
           type="submit"
