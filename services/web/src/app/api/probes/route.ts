@@ -4,9 +4,18 @@ import {
   newCorrelationId,
   type SatelliteProbe,
 } from "@/lib/services";
+import { FixedWindowLimiter } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+/**
+ * Security review P2 (2nd pass) — this endpoint used to run even for callers with no Bearer
+ * token at all (fanning out a health check to every satellite in parallel), and had no rate
+ * limit either way. It's an amplification/DoS surface and an unauthenticated way to learn
+ * platform topology/availability. Now requires a token and is rate-limited per caller.
+ */
+const probesRateLimiter = new FixedWindowLimiter(60_000, 20);
 
 type ProbePayload = {
   id: string;
@@ -138,6 +147,25 @@ export async function GET(req: NextRequest) {
   const tenantId = req.headers.get("x-tenant-id");
   const correlationId =
     req.headers.get("x-correlation-id") ?? newCorrelationId();
+
+  if (!token || !tenantId) {
+    return NextResponse.json(
+      { message: "Authentication required.", error: "UNAUTHENTICATED" },
+      { status: 401 },
+    );
+  }
+
+  const rateKey = `${tenantId}:${token.slice(0, 24)}`;
+  if (!probesRateLimiter.tryAcquire(rateKey)) {
+    return NextResponse.json(
+      { message: "Too many probe requests. Please slow down.", error: "RATE_LIMITED" },
+      {
+        status: 429,
+        headers: { "Retry-After": String(probesRateLimiter.retryAfterSeconds(rateKey)) },
+      },
+    );
+  }
+
   const only = req.nextUrl.searchParams.get("id");
 
   const list = only

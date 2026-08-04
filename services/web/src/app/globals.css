@@ -2435,16 +2435,95 @@ body.nx-dragging * {
 }
 
 .nx-panel-toolbar,
-.nx-work-kanban__toolbar,
 .nx-inline-form {
   gap: 0.45rem;
 }
 
-.nx-work-kanban__toolbar {
+.nx-inline-form {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  row-gap: 0.55rem;
+}
+
+.nx-work-kanban__toolbar {
+  margin-top: 0.65rem;
+  border: 1px solid var(--nx-line);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--nx-paper) 55%, var(--nx-surface));
+  overflow: hidden;
+}
+
+.nx-work-kanban__toolbar-primary {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  padding: 0.55rem 0.65rem;
+}
+
+.nx-work-kanban__board-field {
+  flex: 1 1 14rem;
+  min-width: 10rem;
+  max-width: 22rem;
+}
+
+.nx-work-kanban__add {
+  border-top: 1px solid var(--nx-line);
+}
+
+.nx-work-kanban__add > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.48rem 0.65rem;
+  font-family: var(--font-sora), system-ui, sans-serif;
+  font-size: 0.76rem;
+  font-weight: 650;
+  color: var(--nx-ink);
+  user-select: none;
+}
+
+.nx-work-kanban__add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.nx-work-kanban__add > summary::after {
+  content: "+";
+  font-size: 1rem;
+  line-height: 1;
+  color: var(--nx-mute);
+}
+
+.nx-work-kanban__add[open] > summary::after {
+  content: "–";
+}
+
+.nx-work-kanban__add-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.5rem 0.65rem 0.6rem;
+  border-top: 1px solid var(--nx-line);
+  background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
+}
+
+.nx-work-kanban__add-body .nx-inline-form {
+  flex: 1 1 auto;
+}
+
+.nx-work-kanban__add-body .nx-input-plain,
+.nx-work-kanban__add-body .nx-select {
+  flex: 1 1 8rem;
+  min-width: 6.5rem;
+  font-size: 0.78rem;
+  padding: 0.38rem 0.55rem;
+}
+
+.nx-work-kanban__add-body .nx-btn {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .nx-ticket-inbox {
@@ -2489,10 +2568,10 @@ body.nx-dragging * {
 }
 
 .nx-kpi-strip {
-  margin: 1.35rem 0 0;
+  margin: 0.85rem 0 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1rem 1.5rem;
+  gap: 0.75rem 1.1rem;
   border: 0;
   background: transparent;
   overflow: visible;
@@ -3080,7 +3159,7 @@ body.nx-dragging * {
 
 .nx-knowledge-shell {
   display: grid;
-  gap: 1.15rem;
+  gap: 0.9rem;
   align-items: start;
 }
 
@@ -3097,7 +3176,7 @@ body.nx-dragging * {
 
 .nx-knowledge-zone,
 .nx-knowledge-publish {
-  padding: 1rem 1.05rem;
+  padding: 0.85rem 0.95rem;
   border: 1px solid var(--nx-line);
   border-radius: var(--radius);
   background: color-mix(in oklab, var(--nx-surface) 92%, transparent);
@@ -3505,14 +3584,6 @@ body.nx-dragging * {
   padding: 0 0.25rem;
   font-size: 0.78rem;
   line-height: 1;
-}
-
-.nx-work-kanban__toolbar {
-  margin-top: 0.65rem;
-}
-
-.nx-work-kanban__toolbar .nx-inline-form {
-  flex: 1 1 12rem;
 }
 
 .nx-work-kanban__empty {
@@ -4233,7 +4304,71 @@ body.nx-dragging * {
 
 .nx-ticket-desk__hint {
   margin: 0;
-  padding: 0.65rem 0.85rem 0.15rem;
+  padding: 0.5rem 0.75rem 0.1rem;
+  font-size: 0.76rem;
+}
+
+[data-testid="tickets-panel"] .nx-dash-head__copy .nx-lede {
+  margin-top: 0.35rem;
+}
+
+[data-testid="tickets-panel"] .nx-dash-head__copy .nx-lede--soft {
+  margin-top: 0.2rem;
+}
+
+[data-testid="tickets-panel"] .nx-panel-toolbar {
+  margin-top: 0.55rem;
+  padding: 0.45rem 0.55rem;
+  gap: 0.5rem 0.75rem;
+}
+
+[data-testid="tickets-panel"] .nx-panel-toolbar .nx-filters {
+  gap: 0.4rem 0.55rem;
+}
+
+[data-testid="tickets-panel"] .nx-panel-toolbar .nx-filters label {
+  min-width: 5.75rem;
+  gap: 0.18rem;
+}
+
+[data-testid="tickets-panel"] .nx-panel-toolbar .nx-select,
+[data-testid="tickets-panel"] .nx-panel-toolbar .nx-input-plain {
+  font-size: 0.78rem;
+  padding: 0.34rem 0.5rem;
+}
+
+[data-testid="tickets-panel"] .nx-tickets-dash {
+  margin-top: 0.55rem;
+  margin-bottom: 0.15rem;
+  gap: 0.45rem;
+}
+
+[data-testid="tickets-panel"] .nx-ticket-desk {
+  margin-top: 0.55rem;
+}
+
+[data-testid="tickets-panel"] .nx-ticket-desk__list {
+  max-height: min(78vh, 44rem);
+}
+
+[data-testid="tickets-panel"] .nx-ticket-inbox {
+  gap: 0.18rem;
+  padding: 0.28rem;
+}
+
+[data-testid="tickets-panel"] .nx-ticket-inbox__item {
+  padding: 0.5rem 0.6rem;
+  gap: 0.15rem;
+}
+
+[data-testid="tickets-panel"] .nx-ticket-inbox__subject {
+  font-size: 0.84rem;
+  line-height: 1.28;
+}
+
+[data-testid="tickets-panel"] .nx-ticket-inbox__meta {
+  font-size: 0.7rem;
+  line-height: 1.25;
 }
 
 .nx-ticket-inbox {
@@ -4992,6 +5127,14 @@ body.nx-dragging * {
   flex-direction: column;
   gap: 0;
   min-height: 0;
+}
+
+.nx-modal-form--dense > .nx-lede {
+  margin: 0 0 0.4rem;
+}
+
+.nx-modal-form--dense .nx-modal-grid {
+  gap: 0.55rem 0.7rem;
 }
 
 .nx-modal-grid {
@@ -6308,10 +6451,10 @@ body.nx-dragging * {
 
 .nx-audit-list__item {
   display: flex;
-  gap: 0.75rem;
+  gap: 0.65rem;
   justify-content: space-between;
   align-items: flex-start;
-  padding: 0.7rem 0.85rem;
+  padding: 0.55rem 0.75rem;
   border-bottom: 1px solid var(--nx-line);
 }
 

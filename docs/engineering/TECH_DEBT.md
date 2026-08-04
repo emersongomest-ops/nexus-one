@@ -50,8 +50,12 @@ Severidade: **P0** bloqueia prod · **P1** incompleto vs ADR · **P2** lab/ops �
 | D-SEC-01 | npm audit high (postcss/sharp via Next) | `VULN_FAILURES.md` — AUDIT SEC-01; monitorar Next estável |
 | D-SEC-02 | `ALLOW_TEST_ENDPOINTS=1` no Dockerfile notification | lab → override em prod |
 | D-SEC-WEB-ROOT | Web Dockerfile sem USER não-root | **pago** 2026-08-03 — `USER node` + chown (`AUDIT_2026-08-03.md`) |
+| D-SEC-CSP | CSP `unsafe-eval` em prod + `connect-src` hardcoded localhost | **mitigado** 2026-08-03 — `next.config.ts` sem eval em prod; hosts via `NEXT_PUBLIC_*`; `unsafe-inline` residual |
+| D-SEC-PROBES | `/api/probes` sem auth/rate-limit (amplificação) | **pago** 2026-08-03 — Bearer+tenant + FixedWindowLimiter |
+| D-SEC-AIPROXY | `proxyAi` fetch sem timeout | **pago** 2026-08-03 — Abort 15s → 504 |
 | D-SEC-03 | mTLS interno N/A (lab HTTP) | MICRO_FAILURES |
 | D-OPS-01 | Budgets STRICT Win Docker ≠ Linux | MICRO_FAILURES |
+| D-UX-WS | Workspace interno ralo / wall-of-text / toolbars | **pago** 2026-08-03 — goal-loop U0–U9 densify + smoke e2e |
 
 ## P3 — Higiene
 

@@ -315,7 +315,7 @@ export function TeamPanel() {
         size="md"
         testId="team-invite-modal"
       >
-        <form className="nx-modal-form" onSubmit={onInclude}>
+        <form className="nx-modal-form nx-modal-form--dense" onSubmit={onInclude}>
           <p className="nx-lede nx-lede--soft">{t.teamNewUserHint}</p>
           <div className="nx-modal-grid">
             <label className="nx-modal-grid__full">

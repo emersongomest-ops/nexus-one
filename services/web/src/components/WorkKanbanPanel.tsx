@@ -33,6 +33,28 @@ type PendingDelete =
   | { kind: "column"; id: string; name: string; cardCount: number }
   | { kind: "card"; id: string; name: string };
 
+function NxIconEdit() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      <path
+        d="M8.2 1.8 10.2 3.8 4.5 9.5H2.5V7.5L8.2 1.8zm.8-.8 1 1c.2.2.2.5 0 .7L9 3.7 7.3 2l.7-.7c.2-.2.5-.2.7 0z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
+function NxIconClose() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      <path
+        d="M2.4 2.4c.2-.2.5-.2.7 0L6 5.3l2.9-2.9c.2-.2.5-.2.7 0 .2.2.2.5 0 .7L6.7 6l2.9 2.9c.2.2.2.5 0 .7-.2.2-.5.2-.7 0L6 6.7 3.1 9.6c-.2.2-.5.2-.7 0-.2-.2-.2-.5 0-.7L5.3 6 2.4 3.1c-.2-.2-.2-.5 0-.7z"
+        fill="currentColor"
+      />
+    </svg>
+  );
+}
+
 /**
  * Work Kanban (ADR-NX-043) — boards/columns/cards with KB-YYYY-NNNN.
  * Distinct from ticket status columns (legacy ADR-NX-014).
@@ -337,119 +359,133 @@ export function WorkKanbanPanel() {
       {loading ? <p className="nx-loading">{t.loadingContext}</p> : null}
 
       {!loading ? (
-        <div className="nx-panel-toolbar nx-work-kanban__toolbar">
-          <label className="nx-field">
-            <span>{t.kanbanBoardLabel}</span>
-            <select
-              value={boardId ?? ""}
-              onChange={(e) => {
-                const next = e.target.value;
-                setBoardId(next);
-                void refreshDetail(next);
-              }}
-              disabled={!boardId || boards.length === 0}
-              data-testid="work-board-select"
-            >
-              {boards.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
-              ))}
-            </select>
-          </label>
+        <div className="nx-work-kanban__toolbar">
+          <div className="nx-work-kanban__toolbar-primary">
+            <label className="nx-field nx-work-kanban__board-field">
+              <span>{t.kanbanBoardLabel}</span>
+              <select
+                className="nx-select"
+                value={boardId ?? ""}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setBoardId(next);
+                  void refreshDetail(next);
+                }}
+                disabled={!boardId || boards.length === 0}
+                data-testid="work-board-select"
+              >
+                {boards.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-          <form className="nx-inline-form" onSubmit={onCreateBoard}>
-            <input
-              value={newBoardName}
-              onChange={(e) => setNewBoardName(e.target.value)}
-              placeholder={t.kanbanBoardNamePlaceholder}
-              maxLength={80}
-              data-testid="work-board-name"
-            />
-            <button
-              type="submit"
-              className="nx-btn"
-              disabled={pending}
-              data-testid="work-board-create"
-            >
-              {t.kanbanNewBoard}
-            </button>
-          </form>
-
-          <form className="nx-inline-form" onSubmit={onCreateColumn}>
-            <input
-              value={newColName}
-              onChange={(e) => setNewColName(e.target.value)}
-              placeholder={t.kanbanColumnPlaceholder}
-              maxLength={80}
-              data-testid="work-column-name"
-            />
-            <button
-              type="submit"
-              className="nx-btn"
-              disabled={pending || !newColName.trim() || !boardId}
-              data-testid="work-column-create"
-            >
-              {t.kanbanNewColumn}
-            </button>
-          </form>
-
-          <form className="nx-inline-form" onSubmit={onCreateCard}>
-            {columns.length > 0 ? (
-              <label className="nx-field nx-field--inline">
-                <span className="nx-visually-hidden">{t.kanbanTargetColumn}</span>
-                <select
-                  value={targetColumnId}
-                  onChange={(e) => setTargetColumnId(e.target.value)}
-                  data-testid="work-card-column"
-                  aria-label={t.kanbanTargetColumn}
+          <details className="nx-work-kanban__add">
+            <summary>{t.kanbanAddMore}</summary>
+            <div className="nx-work-kanban__add-body">
+              <form className="nx-inline-form" onSubmit={onCreateBoard}>
+                <input
+                  className="nx-input-plain"
+                  value={newBoardName}
+                  onChange={(e) => setNewBoardName(e.target.value)}
+                  placeholder={t.kanbanBoardNamePlaceholder}
+                  maxLength={80}
+                  data-testid="work-board-name"
+                />
+                <button
+                  type="submit"
+                  className="nx-btn"
+                  disabled={pending}
+                  data-testid="work-board-create"
                 >
-                  {columns.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
+                  {t.kanbanNewBoard}
+                </button>
+              </form>
+
+              <form className="nx-inline-form" onSubmit={onCreateColumn}>
+                <input
+                  className="nx-input-plain"
+                  value={newColName}
+                  onChange={(e) => setNewColName(e.target.value)}
+                  placeholder={t.kanbanColumnPlaceholder}
+                  maxLength={80}
+                  data-testid="work-column-name"
+                />
+                <button
+                  type="submit"
+                  className="nx-btn"
+                  disabled={pending || !newColName.trim() || !boardId}
+                  data-testid="work-column-create"
+                >
+                  {t.kanbanNewColumn}
+                </button>
+              </form>
+
+              <form className="nx-inline-form" onSubmit={onCreateCard}>
+                {columns.length > 0 ? (
+                  <label className="nx-field nx-field--inline">
+                    <span className="nx-visually-hidden">{t.kanbanTargetColumn}</span>
+                    <select
+                      className="nx-select"
+                      value={targetColumnId}
+                      onChange={(e) => setTargetColumnId(e.target.value)}
+                      data-testid="work-card-column"
+                      aria-label={t.kanbanTargetColumn}
+                    >
+                      {columns.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : null}
+                <input
+                  className="nx-input-plain"
+                  value={newTitle}
+                  onChange={(e) => setNewTitle(e.target.value)}
+                  placeholder={t.kanbanCardPlaceholder}
+                  maxLength={255}
+                  data-testid="work-card-title"
+                />
+                <select
+                  className="nx-select"
+                  value={newPriority}
+                  onChange={(e) =>
+                    setNewPriority(
+                      e.target.value as "low" | "normal" | "high" | "urgent",
+                    )
+                  }
+                  data-testid="work-card-priority"
+                  aria-label="priority"
+                >
+                  <option value="low">low</option>
+                  <option value="normal">normal</option>
+                  <option value="high">high</option>
+                  <option value="urgent">urgent</option>
                 </select>
-              </label>
-            ) : null}
-            <input
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder={t.kanbanCardPlaceholder}
-              maxLength={255}
-              data-testid="work-card-title"
-            />
-            <select
-              value={newPriority}
-              onChange={(e) =>
-                setNewPriority(
-                  e.target.value as "low" | "normal" | "high" | "urgent",
-                )
-              }
-              data-testid="work-card-priority"
-              aria-label="priority"
-            >
-              <option value="low">low</option>
-              <option value="normal">normal</option>
-              <option value="high">high</option>
-              <option value="urgent">urgent</option>
-            </select>
-            <input
-              type="datetime-local"
-              value={newDueAt}
-              onChange={(e) => setNewDueAt(e.target.value)}
-              data-testid="work-card-due"
-              aria-label="due"
-            />
-            <button
-              type="submit"
-              className="nx-btn nx-btn-primary"
-              disabled={pending || !newTitle.trim() || columns.length === 0}
-              data-testid="work-card-create"
-            >
-              {t.kanbanNewCard}
-            </button>
-          </form>
+                <input
+                  className="nx-input-plain"
+                  type="datetime-local"
+                  value={newDueAt}
+                  onChange={(e) => setNewDueAt(e.target.value)}
+                  data-testid="work-card-due"
+                  aria-label="due"
+                />
+                <button
+                  type="submit"
+                  className="nx-btn nx-btn-primary"
+                  disabled={pending || !newTitle.trim() || columns.length === 0}
+                  data-testid="work-card-create"
+                >
+                  {t.kanbanNewCard}
+                </button>
+              </form>
+            </div>
+          </details>
         </div>
       ) : null}
 
@@ -515,7 +551,7 @@ export function WorkKanbanPanel() {
                       data-testid={`work-column-edit-${col.id}`}
                       onClick={() => startRenameColumn(col)}
                     >
-                      ✎
+                      <NxIconEdit />
                     </button>
                     <button
                       type="button"
@@ -532,7 +568,7 @@ export function WorkKanbanPanel() {
                         requestDeleteColumn(col.id, col.name, colCards.length)
                       }
                     >
-                      ×
+                      <NxIconClose />
                     </button>
                   </div>
                 </header>
@@ -571,7 +607,7 @@ export function WorkKanbanPanel() {
                               data-testid={`work-card-edit-${card.id}`}
                               onClick={() => startEditCard(card)}
                             >
-                              ✎
+                              <NxIconEdit />
                             </button>
                             <button
                               type="button"
@@ -583,7 +619,7 @@ export function WorkKanbanPanel() {
                                 requestDeleteCard(card.id, card.title)
                               }
                             >
-                              ×
+                              <NxIconClose />
                             </button>
                           </div>
                         </div>

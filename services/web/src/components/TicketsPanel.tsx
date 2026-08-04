@@ -634,11 +634,13 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
   return (
     <section data-testid="tickets-panel" data-mode={mode}>
       <div className="nx-dash-head">
-        <div>
+        <div className="nx-dash-head__copy">
           <p className="nx-dash-badge">{panelMeta.badge}</p>
           <h1>{panelMeta.title}</h1>
           <p className="nx-lede">{panelMeta.lede}</p>
-          <p className="nx-lede nx-lede--soft">{t.ticketsScopeNote}</p>
+          {mode === "list" ? (
+            <p className="nx-lede nx-lede--soft">{t.ticketsScopeNote}</p>
+          ) : null}
         </div>
         <div className="nx-dash-actions">
           {mode === "list" ? (
@@ -976,7 +978,10 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       <div className="nx-ticket-desk nx-ticket-desk--list-only">
         <div className="nx-ticket-desk__list">
           {mode === "list" && !selectedId && !loading && filtered.length > 0 ? (
-            <p className="nx-lede nx-ticket-desk__hint" data-testid="tickets-detail-hint">
+            <p
+              className="nx-lede nx-lede--soft nx-ticket-desk__hint"
+              data-testid="tickets-detail-hint"
+            >
               {t.ticketsDetailHint}
             </p>
           ) : null}

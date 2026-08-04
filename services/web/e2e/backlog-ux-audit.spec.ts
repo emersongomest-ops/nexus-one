@@ -72,17 +72,39 @@ test.describe("backlog UX audit U0", () => {
 
   test("capture workspace panels", async ({ page }) => {
     await login(page);
+    await expect(
+      page.getByTestId("kpi-revenue").or(page.getByTestId("dashboard-loading")),
+    ).toBeVisible({ timeout: 25000 });
+    // Prefer KPIs when analytics answers; tolerate timeout/error UI.
+    await page
+      .getByTestId("kpi-revenue")
+      .waitFor({ state: "visible", timeout: 20000 })
+      .catch(() => undefined);
     await shot(page, "00-dashboard.png");
 
     await openNav(page, /Tickets|Chamados/i);
+    await expect(page.getByTestId("tickets-panel")).toBeVisible({ timeout: 15000 });
+    await page
+      .getByTestId("tickets-toolbar")
+      .waitFor({ state: "visible", timeout: 15000 });
+    await page
+      .locator(
+        '[data-testid="tickets-empty"], [data-testid="tickets-dashboard"], .nx-ticket-inbox__item, .nx-loading',
+      )
+      .first()
+      .waitFor({ state: "visible", timeout: 20000 })
+      .catch(() => undefined);
     await page.waitForTimeout(800);
     await shot(page, "01-tickets.png");
 
     await openNav(page, /Base|Knowledge|Conhecimento/i);
+    await expect(page.getByTestId("knowledge-panel")).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(800);
     await shot(page, "02-knowledge.png");
 
     await openNav(page, /Kanban|Work/i);
+    await expect(page.getByTestId("work-kanban-panel")).toBeVisible({ timeout: 15000 });
+    await expect(page.getByTestId("work-board-select")).toBeVisible({ timeout: 15000 });
     await page.waitForTimeout(800);
     await shot(page, "03-kanban.png");
 
@@ -90,10 +112,13 @@ test.describe("backlog UX audit U0", () => {
     const more = page.getByTestId("nav-more");
     if (await more.isVisible().catch(() => false)) {
       await more.click();
-      const team = page.getByRole("menuitem", { name: /Equipe|Members|Miembros|Time/i });
+      // Prefer Admin → Membros/Members (not Times ops / Equipes)
+      const team = page.getByRole("menuitem", {
+        name: /^(Membros|Members|Miembros)$/i,
+      });
       if (await team.isVisible().catch(() => false)) {
         await team.click();
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(2500);
         await shot(page, "04-team.png");
       } else {
         await page.keyboard.press("Escape");
@@ -103,7 +128,7 @@ test.describe("backlog UX audit U0", () => {
       const audit = page.getByRole("menuitem", { name: /Auditoria|Audit/i });
       if (await audit.isVisible().catch(() => false)) {
         await audit.click();
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(2500);
         await shot(page, "05-audit.png");
       } else {
         await page.keyboard.press("Escape");
@@ -113,7 +138,7 @@ test.describe("backlog UX audit U0", () => {
       const logs = page.getByRole("menuitem", { name: /Logs app|App logs/i });
       if (await logs.isVisible().catch(() => false)) {
         await logs.click();
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(2500);
         await shot(page, "06-app-logs.png");
       } else {
         await page.keyboard.press("Escape");
@@ -125,7 +150,7 @@ test.describe("backlog UX audit U0", () => {
       });
       if (await tenants.isVisible().catch(() => false)) {
         await tenants.click();
-        await page.waitForTimeout(800);
+        await page.waitForTimeout(2500);
         await shot(page, "07-tenants.png");
       } else {
         await page.keyboard.press("Escape");

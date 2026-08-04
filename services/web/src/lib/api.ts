@@ -304,7 +304,6 @@ export async function fetchAnalyticsOverview(period: 7 | 30 | 90): Promise<{
     }),
     signal: AbortSignal.timeout(12_000),
   });
-  });
 
   const body = (await parseJson(res)) as ApiErrorBody & {
     source?: string;

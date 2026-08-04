@@ -22,12 +22,31 @@ export async function proxyAi(
       req.headers.get("content-type") ?? "application/json";
   }
 
-  const res = await fetch(`${base}${path}`, {
-    method,
-    headers,
-    body: init?.body === undefined ? undefined : init.body,
-    cache: "no-store",
-  });
+  // Security review P2 (2nd pass) — this fetch had no timeout; a slow/hung ai-gateway response
+  // would hold a BFF worker indefinitely. These are metadata calls (list/create/delete
+  // conversations), not the streaming completion, so a moderate bound is safe.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15_000);
+  let res: Response;
+  try {
+    res = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      body: init?.body === undefined ? undefined : init.body,
+      cache: "no-store",
+      signal: controller.signal,
+    });
+  } catch (err) {
+    if ((err as { name?: string }).name === "AbortError") {
+      return NextResponse.json(
+        { message: "AI Gateway request timed out.", error: "UPSTREAM_TIMEOUT" },
+        { status: 504 },
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 
   if (res.status === 204) {
     return new NextResponse(null, {
