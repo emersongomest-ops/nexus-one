@@ -2,6 +2,7 @@
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { NxModal } from "@/components/NxModal";
+import { CurrencyConversionHint } from "@/components/CurrencyConversionHint";
 import { usePrefs } from "@/components/PrefsProvider";
 import {
   ApiError,
@@ -14,6 +15,7 @@ import {
   type CxAccount,
   type CxAccountInput,
 } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 import { getTenantId, getTenants } from "@/lib/session";
 
 function exportAccountsCsv(
@@ -100,12 +102,16 @@ export function AccountsPanel() {
         setError(null);
       } catch (listErr) {
         setRows([]);
-        setError(
+        const preferred =
           listErr instanceof ApiError
-            ? listErr.message
+            ? listErr
             : err instanceof ApiError
-              ? err.message
-              : t.accountsLoadFail,
+              ? err
+              : null;
+        setError(
+          preferred
+            ? userFacingApiMessage(preferred, t)
+            : t.accountsLoadFail,
         );
       }
     } finally {
@@ -182,7 +188,7 @@ export function AccountsPanel() {
       resetForm();
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.accountsSaveFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.accountsSaveFail);
     } finally {
       setPending(false);
     }
@@ -195,7 +201,7 @@ export function AccountsPanel() {
       if (editingId === id) resetForm();
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.accountsSaveFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.accountsSaveFail);
     }
   }
 
@@ -240,6 +246,8 @@ export function AccountsPanel() {
           {error}
         </p>
       ) : null}
+
+      <CurrencyConversionHint />
 
       <div className="nx-panel-toolbar" data-testid="accounts-toolbar">
         <div className="nx-filters">

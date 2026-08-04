@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
+import { CurrencyConversionHint } from "@/components/CurrencyConversionHint";
 import {
   ApiError,
   canManageTenant,
@@ -11,6 +12,7 @@ import {
   type BillingPlan,
   type BillingSubscription,
 } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 
 export function BillingPanel() {
   const { t, money } = usePrefs();
@@ -30,7 +32,7 @@ export function BillingPanel() {
       setSub(subscription);
       setError(null);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.billingLoadFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.billingLoadFail);
     }
   }, [t]);
 
@@ -52,6 +54,7 @@ export function BillingPanel() {
           {error}
         </p>
       ) : null}
+      <CurrencyConversionHint />
       <div className="nx-billing-current" data-testid="billing-current">
         <h2>{t.billingCurrent}</h2>
         {sub ? (
@@ -107,7 +110,9 @@ export function BillingPanel() {
                     .then(reload)
                     .catch((err: unknown) =>
                       setError(
-                        err instanceof ApiError ? err.message : t.billingLoadFail,
+                        err instanceof ApiError
+                          ? userFacingApiMessage(err, t)
+                          : t.billingLoadFail,
                       ),
                     )
                     .finally(() => setPending(null));

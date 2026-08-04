@@ -5,6 +5,7 @@ import Link from "next/link";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ApiError, requestPasswordReset } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 
 export default function ForgotPasswordPage() {
   const { t } = usePrefs();
@@ -24,11 +25,7 @@ export default function ForgotPasswordPage() {
         setDone(true);
       } catch (err) {
         if (err instanceof ApiError) {
-          if (err.status === 429) {
-            setError(t.rateLimited);
-            return;
-          }
-          setError(err.code ? `${err.message} (${err.code})` : err.message);
+          setError(userFacingApiMessage(err, t));
           return;
         }
         setError(t.forgotNetworkFail);

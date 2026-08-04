@@ -3014,8 +3014,29 @@ body.nx-dragging * {
 }
 
 .nx-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
   margin-top: 1.5rem;
   color: var(--nx-mute);
+  font-size: 0.92rem;
+}
+
+.nx-loading::before {
+  content: "";
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  border: 2px solid color-mix(in srgb, var(--nx-mute) 35%, transparent);
+  border-top-color: var(--nx-signal, #0d9f7d);
+  border-radius: 50%;
+  animation: nx-spin 0.7s linear infinite;
+}
+
+@keyframes nx-spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .nx-services__card-head {

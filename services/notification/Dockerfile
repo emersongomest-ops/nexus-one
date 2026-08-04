@@ -7,8 +7,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends python3 make g+
 COPY packages/satellite-kit ./packages/satellite-kit
 COPY services/notification/package.json ./services/notification/
 WORKDIR /workspace/services/notification
+# npm 11+ parks native installs behind allowScripts; force better-sqlite3 rebuild
+# (R4/R6: exit 134 / assertion in Statement::~Statement without rebuild).
 RUN npm install --omit=dev \
-  && npm install -D tsx typescript @types/node @types/amqplib @types/better-sqlite3
+  && npm install -D tsx typescript @types/node @types/amqplib @types/better-sqlite3 \
+  && npm rebuild better-sqlite3 --build-from-source
 COPY services/notification/src ./src
 RUN mkdir -p /workspace/services/notification/data \
   && chown -R node:node /workspace

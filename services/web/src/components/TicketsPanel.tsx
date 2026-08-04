@@ -11,6 +11,7 @@ import {
 import type Echo from "laravel-echo";
 import { NxModal } from "@/components/NxModal";
 import { usePrefs } from "@/components/PrefsProvider";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 import { ticketCardClassName } from "@/lib/ticketBorder3d";
 import {
   ApiError,
@@ -288,7 +289,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
         ]);
         setRows(list);
         setDash(dashboard);
-        setError(err instanceof ApiError ? err.message : t.ticketsLoadFail);
+        setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsLoadFail);
       } catch (listErr) {
         setError(
           listErr instanceof ApiError ? listErr.message : t.ticketsLoadFail,
@@ -374,7 +375,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
         setMessages(payload.messages);
         setError(null);
       } catch (err) {
-        setError(err instanceof ApiError ? err.message : t.ticketsLoadFail);
+        setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsLoadFail);
       } finally {
         setDetailLoading(false);
       }
@@ -422,7 +423,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       await reload();
       await openDetail(created.id);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsCreateFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsCreateFail);
     } finally {
       setPending(false);
     }
@@ -444,7 +445,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       await reload();
       if (selectedId === ticketId) await openDetail(ticketId);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsSlaFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsSlaFail);
     } finally {
       setSlaPending(null);
     }
@@ -458,7 +459,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       setDetail(updated);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsStatusFail);
     } finally {
       setStatusPending(false);
     }
@@ -474,7 +475,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       if (selectedId === ticketId) setDetail(updated);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsStatusFail);
     } finally {
       setStatusPending(false);
     }
@@ -524,7 +525,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       setDetail(updated);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsStatusFail);
     } finally {
       setStatusPending(false);
     }
@@ -547,7 +548,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       setDetail(updated);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsStatusFail);
     } finally {
       setStatusPending(false);
     }
@@ -563,7 +564,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       setDetail(updated);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsStatusFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsStatusFail);
     } finally {
       setStatusPending(false);
     }
@@ -579,7 +580,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       await openDetail(selectedId);
       await reload();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsReplyFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsReplyFail);
     } finally {
       setReplyPending(false);
     }
@@ -594,7 +595,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
       setReply(completion.answer);
       setCitations(completion.citations ?? []);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsAiFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsAiFail);
     } finally {
       setAiPending(false);
     }
@@ -625,7 +626,7 @@ export function TicketsPanel({ mode = "list" }: { mode?: TicketsPanelMode }) {
         .join("\n\n");
       setReply((prev) => (prev.trim() ? `${prev.trim()}\n\n---\n${block}` : block));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : t.ticketsKbFail);
+      setError(err instanceof ApiError ? userFacingApiMessage(err, t) : t.ticketsKbFail);
     } finally {
       setKbPending(false);
     }

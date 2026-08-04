@@ -7,6 +7,7 @@ import { BrandMesh } from "@/components/BrandMesh";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ApiError, issueToken } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 import {
   getAccessToken,
   getTenantId,
@@ -100,11 +101,7 @@ export default function LoginPage() {
         router.push("/workspace");
       } catch (err) {
         if (err instanceof ApiError) {
-          if (err.status === 429) {
-            setError(t.rateLimited);
-            return;
-          }
-          setError(err.code ? `${err.message} (${err.code})` : err.message);
+          setError(userFacingApiMessage(err, t));
           return;
         }
         setError(t.networkAuthFail);

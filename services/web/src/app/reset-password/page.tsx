@@ -13,6 +13,7 @@ import { useSearchParams } from "next/navigation";
 import { PrefsControls } from "@/components/PrefsControls";
 import { usePrefs } from "@/components/PrefsProvider";
 import { ApiError, resetPassword } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 
 function ResetPasswordForm() {
   const { t } = usePrefs();
@@ -46,15 +47,11 @@ function ResetPasswordForm() {
         setDone(true);
       } catch (err) {
         if (err instanceof ApiError) {
-          if (err.status === 429 || err.code === "RESET_THROTTLED") {
-            setError(t.rateLimited);
-            return;
-          }
           if (err.code === "INVALID_RESET_TOKEN") {
             setError(t.resetInvalidToken);
             return;
           }
-          setError(err.code ? `${err.message} (${err.code})` : err.message);
+          setError(userFacingApiMessage(err, t));
           return;
         }
         setError(t.resetNetworkFail);

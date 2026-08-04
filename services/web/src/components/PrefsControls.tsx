@@ -432,7 +432,6 @@ function CurrencyPicker({
 
 export function PrefsControls({ compact = false }: { compact?: boolean }) {
   const [openMenu, setOpenMenu] = useState<PrefKey>(null);
-  const { currencyConversionHint } = usePrefs();
 
   const bind = (key: Exclude<PrefKey, null>) => ({
     open: openMenu === key,
@@ -447,15 +446,6 @@ export function PrefsControls({ compact = false }: { compact?: boolean }) {
         <ThemePicker {...bind("theme")} />
         <CurrencyPicker {...bind("currency")} />
       </div>
-      {currencyConversionHint ? (
-        <p
-          className="nx-currency-hint"
-          data-testid="currency-conversion-hint"
-          role="status"
-        >
-          {currencyConversionHint}
-        </p>
-      ) : null}
     </div>
   );
 }

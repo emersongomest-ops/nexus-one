@@ -64,7 +64,9 @@ export class ApiError extends Error {
   code?: string;
 
   constructor(status: number, body: ApiErrorBody) {
-    super(body.message ?? `Request failed (${status})`);
+    // R6-02 — never bake HTTP status into the default message (UI must stay human).
+    // Prefer `userFacingApiMessage(err, t)` at display sites.
+    super(body.message ?? "Request failed");
     this.status = status;
     this.code = body.error;
   }

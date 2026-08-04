@@ -16,6 +16,10 @@ export type Messages = {
   forgotPassword: string;
   networkAuthFail: string;
   rateLimited: string;
+  invalidCredentials: string;
+  forbiddenGeneric: string;
+  serverErrorGeneric: string;
+  requestFailedGeneric: string;
   notFoundKicker: string;
   notFoundTitle: string;
   notFoundLede: string;
@@ -842,6 +846,10 @@ const ptBR: Messages = {
   forgotPassword: "Esqueci a senha",
   networkAuthFail: "Falha de rede ao autenticar.",
   rateLimited: "Muitas tentativas. Aguarde um minuto e tente de novo.",
+  invalidCredentials: "Email ou senha incorretos. Confira e tente de novo.",
+  forbiddenGeneric: "Você não tem permissão para esta ação.",
+  serverErrorGeneric: "Algo deu errado no servidor. Tente de novo em instantes.",
+  requestFailedGeneric: "Não foi possível concluir o pedido. Tente de novo.",
   notFoundKicker: "Página não encontrada",
   notFoundTitle: "Este caminho não existe",
   notFoundLede: "O endereço pode ter mudado ou o link está incorreto.",
@@ -1718,6 +1726,10 @@ const en: Messages = {
   forgotPassword: "Forgot password",
   networkAuthFail: "Network error while signing in.",
   rateLimited: "Too many attempts. Wait a minute and try again.",
+  invalidCredentials: "Incorrect email or password. Check and try again.",
+  forbiddenGeneric: "You do not have permission for this action.",
+  serverErrorGeneric: "Something went wrong on the server. Please try again shortly.",
+  requestFailedGeneric: "We could not complete that request. Please try again.",
   notFoundKicker: "Page not found",
   notFoundTitle: "This path does not exist",
   notFoundLede: "The address may have changed or the link is wrong.",
@@ -2592,6 +2604,10 @@ const es: Messages = {
   forgotPassword: "Olvidé la contraseña",
   networkAuthFail: "Fallo de red al autenticar.",
   rateLimited: "Demasiados intentos. Espere un minuto e inténtelo de nuevo.",
+  invalidCredentials: "Email o contraseña incorrectos. Revise e inténtelo de nuevo.",
+  forbiddenGeneric: "No tiene permiso para esta acción.",
+  serverErrorGeneric: "Algo falló en el servidor. Inténtelo de nuevo en unos instantes.",
+  requestFailedGeneric: "No se pudo completar la solicitud. Inténtelo de nuevo.",
   notFoundKicker: "Página no encontrada",
   notFoundTitle: "Esta ruta no existe",
   notFoundLede: "La dirección puede haber cambiado o el enlace es incorrecto.",

@@ -2,7 +2,9 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { usePrefs } from "@/components/PrefsProvider";
+import { CurrencyConversionHint } from "@/components/CurrencyConversionHint";
 import { ApiError, fetchAnalyticsOverview, isPartnerTenantSlug } from "@/lib/api";
+import { userFacingApiMessage } from "@/lib/userFacingError";
 import { getTenantId, getTenants } from "@/lib/session";
 import {
   accountsToCsv,
@@ -214,11 +216,7 @@ export function DashboardPanel() {
       } catch (err) {
         if (cancelled) return;
         if (err instanceof ApiError) {
-          if (err.status === 429) {
-            setLoadError(t.rateLimited);
-          } else {
-            setLoadError(err.code ? `${err.message} (${err.code})` : err.message);
-          }
+          setLoadError(userFacingApiMessage(err, t));
         } else if (
           err instanceof DOMException &&
           (err.name === "TimeoutError" || err.name === "AbortError")
@@ -236,7 +234,7 @@ export function DashboardPanel() {
     return () => {
       cancelled = true;
     };
-  }, [period, reloadToken, t.dashboardLoadFail, t.rateLimited]);
+  }, [period, reloadToken, t]);
 
   const rows = useMemo(
     () =>
@@ -318,6 +316,8 @@ export function DashboardPanel() {
           </button>
         </div>
       </div>
+
+      <CurrencyConversionHint />
 
       {loadError ? (
         <div className="nx-empty" role="alert">
