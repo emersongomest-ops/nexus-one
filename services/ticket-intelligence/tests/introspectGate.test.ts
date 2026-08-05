@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
-import { IntrospectGate } from '../src/http/resilience/introspectGate.js';
+// SRP review (R6) — this service no longer forks the gate; it uses the shared kit
+// implementation (which additionally propagates platform_super and capabilities).
+import { IntrospectGate } from '@nexus-one/satellite-kit';
 
 describe('IntrospectGate', () => {
   it('caches successful introspect within TTL', async () => {

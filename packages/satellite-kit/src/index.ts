@@ -6,6 +6,14 @@ export {
   type AuthPrincipal,
   type SatelliteAuthConfig,
 } from './auth.js';
+export {
+  STAFF_ROLES,
+  allowsCapability,
+  requireCapability,
+  requireRole,
+  type CapabilityActor,
+  type CapabilityGateOptions,
+} from './authz.js';
 export { resolveAuthMode } from './authMode.js';
 export { registerCorrelation } from './correlation.js';
 export { parseAllowedOrigins, registerBrowserCors } from './cors.js';

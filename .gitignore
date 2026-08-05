@@ -61,9 +61,82 @@ graphify-out/
 **/cookies.txt
 **/*credentials*.json
 **/secrets/
+# direnv guarda export de segredo em texto puro
+.envrc
+.direnv/
+
+# =============================================================================
+# CHAVES / CERTIFICADOS — nada de material criptográfico no repo
+# =============================================================================
 **/*.pem
-**/services/ai-gateway/data/
-**/services/notification/data/
+**/*.key
+**/*.crt
+**/*.cer
+**/*.der
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.ppk
+**/*.asc
+**/*.gpg
+**/id_rsa*
+**/id_ed25519*
+**/id_ecdsa*
+
+# =============================================================================
+# BANCOS LOCAIS / DUMPS — contêm dados reais de tenant (LGPD/GDPR)
+# Os satélites Node usam SQLite/JSON em disco; só ai-gateway e notification
+# estavam cobertos, então um `git add .` levaria junto a base de workflow-engine,
+# analytics ou customer-experience com regras e contas de cliente dentro.
+# =============================================================================
+**/services/*/data/
+**/*.sqlite
+**/*.sqlite3
+**/*.sqlite-journal
+**/*.sqlite-wal
+**/*.sqlite-shm
+**/*.db
+**/*.rdb
+**/*.dump
+**/*.sql
+**/*.sql.gz
+# Migração versionada em SQL é legítima — libere explicitamente se um dia existir
+!**/migrations/**/*.sql
+!**/database/migrations/**/*.sql
+
+# =============================================================================
+# LOGS — stack trace carrega token, header e PII
+# =============================================================================
+**/*.log
+**/storage/logs/
+**/logs/
+
+# =============================================================================
+# INFRA / CLOUD — tfstate guarda segredo em texto puro
+# =============================================================================
+**/*.tfstate
+**/*.tfstate.*
+**/.terraform/
+**/.aws/
+**/.gcloud/
+**/*service-account*.json
+**/gha-creds-*.json
+# Override local de compose costuma ter credencial de teste
+**/docker-compose.override.y*ml
+**/compose.override.y*ml
+
+# =============================================================================
+# BACKUP / MERGE — cópia de arquivo de config escapa por aqui
+# =============================================================================
+**/*.bak
+**/*.orig
+**/*.rej
+**/*~
+
+# Sessões de agente (mesma razão de .cursor/)
+.claude/
+**/.claude/
 
 # =============================================================================
 # NOTA (chaves óbvias)

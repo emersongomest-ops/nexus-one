@@ -3,11 +3,10 @@ import type { Logger } from 'pino';
 import type { AppConfig } from './config.js';
 import { openDatabase, type SqliteDb } from './db/client.js';
 import { MetricsRegistry } from './observability/metrics.js';
-import { registerAuth } from './http/auth.js';
 import { registerCorrelation } from './http/correlation.js';
 import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerOverviewRoutes } from './http/overview.js';
-import { registerErasureRoute } from '@nexus-one/satellite-kit';
+import { registerAuth, registerErasureRoute } from '@nexus-one/satellite-kit';
 
 declare module 'fastify' {
   interface FastifyInstance {
@@ -84,7 +83,15 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   registerCorrelation(app);
-  registerAuth(app);
+  // SRP review (R6) — was a local fork of satellite-kit's auth.ts + introspectGate.ts
+  // (~250 duplicated lines, byte-identical apart from the missing capabilities/platformSuper
+  // fields). The same fork in ticket-intelligence silently broke capability enforcement there,
+  // so both are now on the kit — one implementation, one place to fix.
+  registerAuth(app, {
+    serviceName: config.serviceName,
+    authMode: config.authMode,
+    coreIntrospectUrl: config.coreIntrospectUrl,
+  });
 
   app.get('/health', async () => ({ status: 'ok', service: config.serviceName }));
   app.get('/up', async () => ({ status: 'up', service: config.serviceName }));

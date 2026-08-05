@@ -65,10 +65,13 @@ describe('context builder (ADR-NX-009)', () => {
 
 describe('POST /api/v1/knowledge/context', () => {
   let app: FastifyInstance & { knowledgeStore: KnowledgeDocStore };
+  // R6 — see retrieve.test.ts: publishing requires a staff role; omitting it defaulted to
+  // 'member' and only passed while the publish endpoint had no authorization at all.
   const auth = {
     authorization: 'Bearer lab',
     'x-tenant-id': 'ten-demo',
     'x-user-id': '1',
+    'x-tenant-role': 'agent',
   };
 
   beforeAll(async () => {

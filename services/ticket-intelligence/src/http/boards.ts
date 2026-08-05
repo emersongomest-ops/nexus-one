@@ -1,11 +1,19 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { requireCapability } from '@nexus-one/satellite-kit';
 import type { TiStore } from '../db/tiStore.js';
 import { DomainError, ticketForbiddenError } from '../domain/errors.js';
 
-function canManageBoards(role: string): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+/**
+ * Boards are another surface over the same ticket data, so they share `tickets.manage` with
+ * tickets.ts. Declared once as a route-level preHandler instead of an if/return block copied
+ * into all ten mutating handlers — that copy-paste is exactly how this file (and gmuds.ts)
+ * ended up missing the capability check when tickets.ts got it.
+ */
+const requireBoardsManage = requireCapability('tickets.manage', {
+  message: ticketForbiddenError().message,
+  code: ticketForbiddenError().code,
+});
 
 function mapStoreError(err: unknown): DomainError | null {
   const e = err as Error & { statusCode?: number; code?: string };
@@ -25,12 +33,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     return reply.send({ data: boards });
   });
 
-  app.post('/api/v1/boards', async (request, reply) => {
+  app.post('/api/v1/boards', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const parsed = z
       .object({
         name: z.string().trim().min(1).max(120),
@@ -70,12 +74,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     return reply.send({ board, columns, cards });
   });
 
-  app.patch('/api/v1/boards/:boardId', async (request, reply) => {
+  app.patch('/api/v1/boards/:boardId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId } = request.params as { boardId: string };
     const parsed = z
       .object({
@@ -111,12 +111,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.delete('/api/v1/boards/:boardId', async (request, reply) => {
+  app.delete('/api/v1/boards/:boardId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId } = request.params as { boardId: string };
     const ok = await store.deleteBoard(principal.tenantId, boardId);
     if (!ok) {
@@ -125,12 +121,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     return reply.status(204).send();
   });
 
-  app.post('/api/v1/boards/:boardId/columns', async (request, reply) => {
+  app.post('/api/v1/boards/:boardId/columns', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId } = request.params as { boardId: string };
     const parsed = z
       .object({
@@ -165,12 +157,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.patch('/api/v1/boards/:boardId/columns/:columnId', async (request, reply) => {
+  app.patch('/api/v1/boards/:boardId/columns/:columnId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId, columnId } = request.params as { boardId: string; columnId: string };
     const parsed = z
       .object({
@@ -206,12 +194,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.delete('/api/v1/boards/:boardId/columns/:columnId', async (request, reply) => {
+  app.delete('/api/v1/boards/:boardId/columns/:columnId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId, columnId } = request.params as { boardId: string; columnId: string };
     try {
       const ok = await store.deleteColumn(principal.tenantId, boardId, columnId);
@@ -231,12 +215,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.post('/api/v1/boards/:boardId/cards', async (request, reply) => {
+  app.post('/api/v1/boards/:boardId/cards', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId } = request.params as { boardId: string };
     const parsed = z
       .object({
@@ -284,12 +264,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.patch('/api/v1/boards/:boardId/cards/:cardId', async (request, reply) => {
+  app.patch('/api/v1/boards/:boardId/cards/:cardId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId, cardId } = request.params as { boardId: string; cardId: string };
     const parsed = z
       .object({
@@ -343,12 +319,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.post('/api/v1/boards/:boardId/cards/:cardId/move', async (request, reply) => {
+  app.post('/api/v1/boards/:boardId/cards/:cardId/move', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId, cardId } = request.params as { boardId: string; cardId: string };
     const parsed = z
       .object({
@@ -384,12 +356,8 @@ export function registerBoardRoutes(app: FastifyInstance, store: TiStore): void 
     }
   });
 
-  app.delete('/api/v1/boards/:boardId/cards/:cardId', async (request, reply) => {
+  app.delete('/api/v1/boards/:boardId/cards/:cardId', { preHandler: requireBoardsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageBoards(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { boardId, cardId } = request.params as { boardId: string; cardId: string };
     const ok = await store.deleteCard(principal.tenantId, boardId, cardId);
     if (!ok) {

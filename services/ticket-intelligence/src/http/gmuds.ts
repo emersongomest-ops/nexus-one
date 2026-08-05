@@ -1,11 +1,19 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { requireCapability } from '@nexus-one/satellite-kit';
 import type { TiStore } from '../db/tiStore.js';
 import { DomainError, ticketForbiddenError } from '../domain/errors.js';
 
-function canManageGmud(role: string): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+/**
+ * GMUD is a third surface over the ticket-intelligence domain, so it shares `tickets.manage`
+ * with tickets.ts and boards.ts. Note `/approve` below is deliberately NOT gated here: the
+ * store checks that the caller is one of the GMUD's designated approvers, which is a
+ * per-record rule, not a role/capability one.
+ */
+const requireGmudManage = requireCapability('tickets.manage', {
+  message: ticketForbiddenError().message,
+  code: ticketForbiddenError().code,
+});
 
 function mapStoreError(err: unknown): DomainError | null {
   const e = err as Error & { statusCode?: number; code?: string };
@@ -73,12 +81,8 @@ export function registerGmudRoutes(app: FastifyInstance, store: TiStore): void {
     return reply.send({ data: rows });
   });
 
-  app.post('/api/v1/gmuds', async (request, reply) => {
+  app.post('/api/v1/gmuds', { preHandler: requireGmudManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageGmud(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const parsed = createBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -123,12 +127,8 @@ export function registerGmudRoutes(app: FastifyInstance, store: TiStore): void {
     return reply.send(gmud);
   });
 
-  app.patch('/api/v1/gmuds/:gmudId', async (request, reply) => {
+  app.patch('/api/v1/gmuds/:gmudId', { preHandler: requireGmudManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageGmud(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { gmudId } = request.params as { gmudId: string };
     const parsed = patchBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -184,12 +184,8 @@ export function registerGmudRoutes(app: FastifyInstance, store: TiStore): void {
     }
   });
 
-  app.post('/api/v1/gmuds/:gmudId/advance', async (request, reply) => {
+  app.post('/api/v1/gmuds/:gmudId/advance', { preHandler: requireGmudManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageGmud(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { gmudId } = request.params as { gmudId: string };
     try {
       const gmud = await store.advanceGmud(principal.tenantId, gmudId);
@@ -206,12 +202,8 @@ export function registerGmudRoutes(app: FastifyInstance, store: TiStore): void {
     }
   });
 
-  app.post('/api/v1/gmuds/:gmudId/cancel', async (request, reply) => {
+  app.post('/api/v1/gmuds/:gmudId/cancel', { preHandler: requireGmudManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageGmud(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { gmudId } = request.params as { gmudId: string };
     try {
       const gmud = await store.cancelGmud(principal.tenantId, gmudId);

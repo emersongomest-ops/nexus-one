@@ -30,7 +30,34 @@ php artisan migrate --force --no-interaction || true
 php artisan nexus:demo-seed --no-interaction 2>/dev/null \
   || php artisan db:seed --force --no-interaction \
   || true
-# sem config:cache aqui — APP_KEY/env do compose devem chegar ao php-fpm em runtime
+
+# -----------------------------------------------------------------------------
+# Caches nativos do Laravel (R7)
+#
+# A versão anterior deste script não cacheava nada, com a justificativa de que
+# APP_KEY/env do compose precisam chegar ao php-fpm em runtime. A preocupação é
+# legítima, mas o lugar certo de resolver é AQUI e não no build: neste ponto o
+# container já subiu e as variáveis do compose já existem no ambiente do processo,
+# então `config:cache` congela os valores CERTOS.
+#
+# O que cada um evita, por request:
+#   config:cache  -> ler e mesclar ~30 arquivos de config/
+#   route:cache   -> reconstruir toda a tabela de rotas da API
+#   event:cache   -> varrer listeners por reflexão
+#   view:cache    -> compilar Blade sob demanda (poucas views aqui, mas é grátis)
+#
+# `clear` antes de `cache` porque um cache velho de um build anterior, montado em
+# volume, é pior que nenhum cache.
+#
+# Nenhum é fatal: sem cache a aplicação funciona, só mais lenta. Mas route:cache
+# falhando é sinal de rota com closure (que não serializa) e merece log visível.
+# -----------------------------------------------------------------------------
+php artisan config:clear --no-interaction >/dev/null 2>&1 || true
+php artisan config:cache --no-interaction || echo "AVISO: config:cache falhou — seguindo sem cache de config"
+php artisan event:cache  --no-interaction >/dev/null 2>&1 || true
+php artisan view:cache   --no-interaction >/dev/null 2>&1 || true
+php artisan route:cache  --no-interaction \
+  || echo "AVISO: route:cache falhou (rota com closure não serializa?) — seguindo sem cache de rotas"
 
 # php-fpm pool override + env críticos (clear_env=no ainda exige env[] para alguns hosts)
 if [[ -f /var/www/html/docker/php-fpm-www.conf ]]; then

@@ -67,7 +67,15 @@ final class AuthenticateViaCore
             $role = 'member';
         }
 
-        return new AuthPrincipal($userId, $tenantId, $role);
+        // Dev-mode capability simulation (tests only — mirrors satellite-kit's resolveDev).
+        // Header absent → null (no profile assigned, role-only). Header present (even empty
+        // string) → explicit list, possibly empty.
+        $capabilitiesHeader = $request->header('X-Tenant-Capabilities');
+        $capabilities = $capabilitiesHeader === null
+            ? null
+            : array_values(array_filter(array_map('trim', explode(',', (string) $capabilitiesHeader))));
+
+        return new AuthPrincipal($userId, $tenantId, $role, $capabilities);
     }
 
     private function resolveIntrospect(Request $request, string $correlationId): ?AuthPrincipal
@@ -108,6 +116,15 @@ final class AuthenticateViaCore
             $role = 'member';
         }
 
-        return new AuthPrincipal($userId, $tenantId, $role);
+        // B3 R5-01 — Core's /me returns `capabilities`: null (no permission_profile assigned,
+        // or platform.super) means unrestricted-by-capability; an array is the exact allowlist.
+        // This was previously dropped on the floor here, which is why billing.manage never
+        // actually enforced anything beyond the role ceiling.
+        $rawCapabilities = $response->json('capabilities');
+        $capabilities = is_array($rawCapabilities)
+            ? array_values(array_map('strval', $rawCapabilities))
+            : null;
+
+        return new AuthPrincipal($userId, $tenantId, $role, $capabilities);
     }
 }

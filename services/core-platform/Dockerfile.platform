@@ -1,4 +1,13 @@
+# syntax=docker/dockerfile:1.7
 # Core no compose.platform — nginx + php-fpm (concorrência sob carga).
+#
+# Otimizações (R7):
+# - opcache ligado (antes o PHP recompilava o Laravel inteiro a cada request)
+# - composer install --no-dev com autoloader otimizado, DENTRO da imagem (antes o
+#   vendor/ do host entrava pelo `COPY .`, trazendo phpunit/faker/mockery e um
+#   autoloader não otimizado)
+# - composer.json/lock copiados ANTES do código, para o layer de dependência só
+#   invalidar quando a dependência muda de verdade, não a cada edição de controller
 FROM sail-8.5/app
 
 WORKDIR /var/www/html
@@ -9,7 +18,32 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* \
   && rm -f /etc/nginx/sites-enabled/default
 
+# --- OPcache -----------------------------------------------------------------
+# Só no pool fpm (enable_cli=0 dentro do ini): artisan em CLI é processo curto e
+# não aproveita cache compartilhado.
+COPY docker/php-opcache.ini /etc/php/8.5/fpm/conf.d/99-nexus-opcache.ini
+
+# --- Dependências PHP --------------------------------------------------------
+# --no-scripts porque os scripts do Laravel (package:discover) precisam do código
+# da aplicação, que só é copiado no passo seguinte.
+COPY composer.json composer.lock ./
+RUN --mount=type=cache,target=/root/.composer/cache \
+    composer install \
+      --no-dev \
+      --no-scripts \
+      --no-autoloader \
+      --no-interaction \
+      --prefer-dist
+
+# --- Código da aplicação -----------------------------------------------------
+# vendor/ entra no .dockerignore: vale o que foi instalado acima.
 COPY . /var/www/html
+
+# --optimize + --classmap-authoritative: mapa completo de classes e autoloader
+# proibido de cair no filesystem quando a classe não está no mapa. Elimina o
+# stat() por classe, que é o custo escondido do autoload PSR-4.
+RUN composer dump-autoload --no-dev --optimize --classmap-authoritative --no-interaction \
+  && php artisan package:discover --ansi
 
 RUN mkdir -p \
       storage/framework/cache/data \

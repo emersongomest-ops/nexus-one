@@ -3,6 +3,10 @@
 .env.*
 !.env.example
 node_modules
+# R7 — vendor do HOST não entra mais: o Dockerfile roda `composer install --no-dev`
+# com autoloader otimizado dentro da imagem. Antes o vendor local era copiado como
+# estava (com phpunit/faker/mockery e autoloader não otimizado) e virava a imagem.
+vendor
 storage/logs/*
 storage/framework/cache/data/*
 storage/framework/sessions/*

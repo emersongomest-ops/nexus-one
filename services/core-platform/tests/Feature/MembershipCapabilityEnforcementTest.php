@@ -132,6 +132,60 @@ final class MembershipCapabilityEnforcementTest extends TestCase
             ->assertJsonPath('error', 'CAPABILITY_DENIED');
     }
 
+    /**
+     * R6 follow-up (consistency review) — RevokeTenantMembershipAction had NO capability
+     * check at all, unlike its siblings (invite/update both gate on team.manage). The
+     * `manageMembers` Gate the controller runs first is role-only, so without this fix an
+     * admin whose profile omits team.manage could still revoke a membership even though
+     * inviting/updating members was already blocked for them.
+     */
+    public function test_admin_with_role_but_without_team_manage_capability_cannot_revoke_member(): void
+    {
+        [$tenant, $admin] = $this->seedAdminWithProfile(actorCapabilities: [
+            PermissionCapability::TicketsManage->value,
+        ]);
+        $target = User::factory()->create();
+        $targetMembership = TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $target->id,
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->deleteJson('/api/v1/memberships/'.$targetMembership->id)
+            ->assertStatus(403)
+            ->assertJsonPath('error', 'CAPABILITY_DENIED');
+
+        $this->assertDatabaseHas('tenant_memberships', [
+            'id' => $targetMembership->id,
+            'status' => 'active',
+        ]);
+    }
+
+    public function test_admin_with_team_manage_capability_can_revoke_member(): void
+    {
+        [$tenant, $admin] = $this->seedAdminWithProfile(actorCapabilities: [
+            PermissionCapability::TeamManage->value,
+        ]);
+        $target = User::factory()->create();
+        $targetMembership = TenantMembership::factory()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $target->id,
+        ]);
+
+        Sanctum::actingAs($admin);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->deleteJson('/api/v1/memberships/'.$targetMembership->id)
+            ->assertOk();
+
+        $this->assertDatabaseHas('tenant_memberships', [
+            'id' => $targetMembership->id,
+            'status' => 'suspended',
+        ]);
+    }
+
     public function test_me_endpoint_exposes_null_capabilities_when_no_profile_assigned(): void
     {
         [$tenant, $owner] = $this->seedOwnerTenant();

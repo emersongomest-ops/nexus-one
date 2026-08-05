@@ -1,5 +1,5 @@
 import type { FastifyInstance } from 'fastify';
-import type { MetricsRegistry } from '@nexus-one/satellite-kit';
+import { requireRole, type MetricsRegistry } from '@nexus-one/satellite-kit';
 import { z } from 'zod';
 import type { AccountStore } from './accounts/store.js';
 import type { AccountRecord } from './accounts/types.js';
@@ -46,12 +46,19 @@ function clampOffset(raw: unknown): number {
  * Security review P1 (2nd pass) — CRM mutation routes only checked `principal.tenantId`, so
  * any authenticated member of the tenant (not just owner/admin/agent) could create, edit, or
  * delete accounts via a direct API call, regardless of what the UI chose to show/hide. The UI
- * hiding a button is not authorization; the server must enforce it. Mirrors the same
- * owner/admin/agent-only gate already applied to ticket mutations (ticket-intelligence).
+ * hiding a button is not authorization; the server must enforce it.
+ *
+ * SRP review (R6) — KNOWN MODEL GAP: unlike tickets/workflows/knowledge/billing/alerts, CRM
+ * accounts have NO entry in PermissionCapability, so this is the one domain still gated by
+ * role alone — a permission_profile cannot narrow it. Adding `accounts.manage` would be a
+ * BREAKING change for existing profiles (no profile created before it exists could list it,
+ * so every tenant already using profiles would instantly lose CRM access), hence a product
+ * decision, not a refactor. Using the kit's `requireRole` keeps the role list and the denial
+ * payload shared, so promoting this to `requireCapability('accounts.manage')` later is a
+ * one-word change here.
  */
-function canManageAccounts(role: string | undefined): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+const requireAccountsManage = (action: string) =>
+  requireRole({ message: `Only owner/admin/agent can ${action} CRM accounts.` });
 
 function serializeAccount(row: AccountRecord) {
   return {
@@ -117,14 +124,8 @@ export function registerCxRoutes(
     });
   });
 
-  app.post('/api/v1/cx/accounts', async (request, reply) => {
+  app.post('/api/v1/cx/accounts', { preHandler: requireAccountsManage('create') }, async (request, reply) => {
     metrics.incDomainOp();
-    if (!canManageAccounts(request.principal?.role)) {
-      return reply.status(403).send({
-        message: 'Only owner/admin/agent can create CRM accounts.',
-        error: 'FORBIDDEN',
-      });
-    }
     const parsed = accountBodySchema.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -137,14 +138,8 @@ export function registerCxRoutes(
     return reply.status(201).send(serializeAccount(row));
   });
 
-  app.patch('/api/v1/cx/accounts/:accountId', async (request, reply) => {
+  app.patch('/api/v1/cx/accounts/:accountId', { preHandler: requireAccountsManage('edit') }, async (request, reply) => {
     metrics.incDomainOp();
-    if (!canManageAccounts(request.principal?.role)) {
-      return reply.status(403).send({
-        message: 'Only owner/admin/agent can edit CRM accounts.',
-        error: 'FORBIDDEN',
-      });
-    }
     const { accountId } = request.params as { accountId: string };
     const parsed = accountPatchSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -168,14 +163,8 @@ export function registerCxRoutes(
     return reply.send(serializeAccount(row));
   });
 
-  app.delete('/api/v1/cx/accounts/:accountId', async (request, reply) => {
+  app.delete('/api/v1/cx/accounts/:accountId', { preHandler: requireAccountsManage('delete') }, async (request, reply) => {
     metrics.incDomainOp();
-    if (!canManageAccounts(request.principal?.role)) {
-      return reply.status(403).send({
-        message: 'Only owner/admin/agent can delete CRM accounts.',
-        error: 'FORBIDDEN',
-      });
-    }
     const { accountId } = request.params as { accountId: string };
     const ok = deps.accounts.remove(request.principal!.tenantId, accountId);
     if (!ok) {

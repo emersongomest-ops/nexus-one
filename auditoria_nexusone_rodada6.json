@@ -1,0 +1,48 @@
+{
+  "audit_round_6": {
+    "title": "Auditoria Técnica — Nexus One (Rodada 6)",
+    "subtitle": "Erros 500, qualidade de mensagens de erro, aviso de moeda global, telas de loading",
+    "date": "2026-08-04",
+    "note": "Baseada em 4 novos prints do ambiente ao vivo mostrando erros 500 em Contas e Tickets, mensagem técnica de credenciais inválidas, e o aviso de conversão de moeda persistindo em toda tela.",
+    "findings": [
+      {
+        "id": "R6-01",
+        "severity": "high",
+        "title": "Erros 500 em Contas/Tickets/todos os serviços — investigado, não confirmado",
+        "evidence": "Cadeia de auth (satellite-kit/auth.ts) converte falhas do introspect do Core sempre em 401, nunca deixa vazar como 500; Dashboard (mesma cadeia de auth) carregou com dado real, então autenticação está funcionando. Causa mais provável é schema/dado desatualizado em cada serviço (mesmo padrão das rodadas 4/5), mas não confirmável sem log real.",
+        "recommendation": "Abrir Logs App (após subir profile obs) filtrando customer-experience e ticket-intelligence por 'error' para achar a causa real.",
+        "status": "investigated_inconclusive_needs_live_logs"
+      },
+      {
+        "id": "R6-02",
+        "severity": "high",
+        "title": "Mensagens de erro 'estilo console' são padrão de código sistêmico",
+        "evidence": "ApiError (lib/api.ts) usa fallback literal `Request failed (${status})` quando não há corpo de erro tratado — exatamente o que aparece em falhas 500 não tratadas. Pelo menos 3 componentes concatenam `${message} (${code})` manualmente na tela (login, forgot-password, reset-password, Dashboard).",
+        "recommendation": "Trocar fallback da ApiError por mensagem genérica amigável traduzida; revisar concatenação manual de código nos componentes.",
+        "status": "confirmed_systemic"
+      },
+      {
+        "id": "R6-03",
+        "severity": "medium",
+        "title": "Aviso de conversão de moeda aparece globalmente, inclusive no login",
+        "evidence": "currencyConversionHint é usado dentro de PrefsControls, componente renderizado no topbar do shell presente em 100% das páginas — não restrito a telas financeiras.",
+        "recommendation": "Mover o aviso para dentro dos painéis que exibem valores monetários (Dashboard/Contas/Faturamento).",
+        "status": "confirmed"
+      },
+      {
+        "id": "R6-04",
+        "severity": "medium",
+        "title": "Telas de loading sem indicador visual de progresso (sistêmico)",
+        "evidence": ".nx-loading no CSS é só cor de texto + margem, sem spinner/skeleton/animação — usado em pelo menos 10 painéis diferentes.",
+        "recommendation": "Adicionar spinner/skeleton ao componente de loading compartilhado — correção única com efeito em todo o produto.",
+        "status": "confirmed_systemic"
+      }
+    ],
+    "priority_recommendations": [
+      "Abrir Logs App (profile obs) filtrando customer-experience/ticket-intelligence por 'error' para achar a causa real dos 500",
+      "Trocar fallback genérico de erro por mensagem amigável, tirar código técnico da tela do usuário",
+      "Mover aviso de conversão de moeda para telas financeiras apenas",
+      "Adicionar spinner/skeleton ao loading compartilhado"
+    ]
+  }
+}

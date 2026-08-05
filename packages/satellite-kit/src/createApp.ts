@@ -1,4 +1,9 @@
-import Fastify, { type FastifyInstance } from 'fastify';
+import Fastify, {
+  type FastifyBaseLogger,
+  type FastifyError,
+  type FastifyInstance,
+} from 'fastify';
+import { randomUUID } from 'node:crypto';
 import type { Logger } from 'pino';
 import { registerAuth, type SatelliteAuthConfig } from './auth.js';
 import { registerCorrelation } from './correlation.js';
@@ -32,11 +37,31 @@ export async function createSatelliteApp(
   const corsOrigins = config.corsAllowedOrigins ?? parseAllowedOrigins();
 
   const app = Fastify({
-    loggerInstance: logger,
+    /**
+     * TYPE-01 — o `Logger` do pino e o `FastifyBaseLogger` são estruturalmente o mesmo
+     * contrato (o Fastify modela o dele em cima do pino), mas o `FastifyInstance` é
+     * INVARIANTE no parâmetro de logger. Sem esta anotação, a instância era inferida como
+     * `FastifyInstance<..., Logger, ...>` e deixava de ser atribuível ao `FastifyInstance`
+     * padrão que os helpers (`registerAuth`, `registerCorrelation`, `registerBrowserCors`)
+     * e o próprio tipo de retorno esperam.
+     */
+    loggerInstance: logger as FastifyBaseLogger,
+    /**
+     * TYPE-01 — isto retornava `undefined` quando não havia header de correlação. O tipo
+     * do Fastify exige `string`, e o `undefined` não era só uma imprecisão de tipagem:
+     * o Fastify NÃO gera id de fallback nesse caso, ele aceita o undefined. Resultado
+     * observado nos logs: toda request sem `x-correlation-id` de entrada saía **sem
+     * `reqId`** (era o caso de `/health`, `/metrics` e de qualquer chamada que não viesse
+     * pelo BFF), quebrando a rastreabilidade justamente nas chamadas internas.
+     *
+     * Como bônus, o erro de tipo aqui derrubava a resolução de sobrecarga do `Fastify()`
+     * e fazia o TS inferir a instância como Http2 — origem em cascata de 6 dos 8 erros
+     * de tipo do pacote.
+     */
     genReqId: (req) =>
       (req.headers['x-correlation-id'] as string | undefined)?.trim() ||
       (req.headers['x-request-id'] as string | undefined)?.trim() ||
-      undefined,
+      randomUUID(),
   });
 
   app.decorate('satelliteConfig', config);
@@ -85,9 +110,13 @@ export async function createSatelliteApp(
     reply.header('X-Service', config.serviceName);
   });
 
-  app.setErrorHandler((error, request, reply) => {
-    const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
-    const code = (error as { code?: string }).code ?? 'INTERNAL_ERROR';
+  // TYPE-01 — sem anotar `error`, o TS não conseguia inferir o genérico de
+  // `setErrorHandler` e caía em `unknown`, tornando `error.message` um erro de tipo.
+  // `FastifyError` já traz `statusCode?: number` e `code: string`, então os casts
+  // manuais que existiam aqui deixaram de ser necessários.
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    const statusCode = error.statusCode ?? 500;
+    const code = error.code ?? 'INTERNAL_ERROR';
     request.log.error(
       {
         err: error,

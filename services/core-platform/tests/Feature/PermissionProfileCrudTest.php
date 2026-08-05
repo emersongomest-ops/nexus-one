@@ -85,6 +85,54 @@ final class PermissionProfileCrudTest extends TestCase
             ->assertForbidden();
     }
 
+    /**
+     * R6 follow-up (B3 R5-01 self-escalation gap): an owner/admin whose OWN active membership
+     * has a permission_profile assigned that does not list `permissions.manage` must lose
+     * access to the Permissions screen entirely — otherwise they could reopen it and grant
+     * themselves a broader profile, undoing every other capability restriction.
+     */
+    public function test_owner_with_restricted_profile_lacking_permissions_manage_cannot_open_permissions_screen(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $owner = User::factory()->create();
+        $profile = PermissionProfile::factory()->create([
+            'owner_tenant_id' => $tenant->id,
+            'capabilities' => [PermissionCapability::TicketsManage->value],
+        ]);
+        TenantMembership::factory()->owner()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $owner->id,
+            'permission_profile_id' => $profile->id,
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/permission-profiles')
+            ->assertForbidden();
+    }
+
+    public function test_owner_with_profile_including_permissions_manage_can_open_permissions_screen(): void
+    {
+        $tenant = Tenant::factory()->create();
+        $owner = User::factory()->create();
+        $profile = PermissionProfile::factory()->create([
+            'owner_tenant_id' => $tenant->id,
+            'capabilities' => [PermissionCapability::PermissionsManage->value],
+        ]);
+        TenantMembership::factory()->owner()->create([
+            'tenant_id' => $tenant->id,
+            'user_id' => $owner->id,
+            'permission_profile_id' => $profile->id,
+        ]);
+
+        Sanctum::actingAs($owner);
+
+        $this->withHeader('X-Tenant-Id', $tenant->id)
+            ->getJson('/api/v1/permission-profiles')
+            ->assertOk();
+    }
+
     public function test_super_creates_platform_profile_scoped_to_chosen_tenants_with_platform_super_grant(): void
     {
         [$tenantA] = $this->seedOwnerTenant();

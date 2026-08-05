@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
-import type { MetricsRegistry } from '@nexus-one/satellite-kit';
+import { requireCapability, type MetricsRegistry } from '@nexus-one/satellite-kit';
 import {
   WF_ACTIONS,
   WF_CHANNELS,
@@ -60,10 +60,15 @@ let activeStore: RuleStore | null = null;
  * authenticated tenant member (not just owner/admin/agent) could create, edit, delete, or run
  * automations via a direct API call — the no-code builder UI hiding buttons is not
  * authorization. Read-only routes (catalog/list/executions) stay open to any tenant member.
+ *
+ * B3 R5-01 — additive on top of that role ceiling: when the actor's membership carries a
+ * permission_profile it must also list `workflows.manage`. Composition lives in
+ * satellite-kit's `requireCapability` (one rule, one place) rather than being re-derived here.
  */
-function canManageWorkflows(role: string | undefined): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+const requireWorkflowsManage = (action: string) =>
+  requireCapability('workflows.manage', {
+    message: `Only owner/admin/agent can ${action} automation rules.`,
+  });
 
 function publicRule(row: WfRuleRecord) {
   return {
@@ -106,14 +111,7 @@ export function registerWfRoutes(
     };
   });
 
-  app.post('/api/v1/workflows/rules', async (request, reply) => {
-    if (!canManageWorkflows(request.principal?.role)) {
-      return reply.status(403).send({
-        message: 'Only owner/admin/agent can create automation rules.',
-        error: 'FORBIDDEN',
-        correlation_id: request.correlationId,
-      });
-    }
+  app.post('/api/v1/workflows/rules', { preHandler: requireWorkflowsManage('create') }, async (request, reply) => {
     const parsed = ruleBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({
@@ -143,14 +141,8 @@ export function registerWfRoutes(
 
   app.patch<{ Params: { id: string } }>(
     '/api/v1/workflows/rules/:id',
+    { preHandler: requireWorkflowsManage('edit') },
     async (request, reply) => {
-      if (!canManageWorkflows(request.principal?.role)) {
-        return reply.status(403).send({
-          message: 'Only owner/admin/agent can edit automation rules.',
-          error: 'FORBIDDEN',
-          correlation_id: request.correlationId,
-        });
-      }
       const parsed = rulePatchBody.safeParse(request.body);
       if (!parsed.success) {
         return reply.status(422).send({
@@ -189,14 +181,8 @@ export function registerWfRoutes(
 
   app.delete<{ Params: { id: string } }>(
     '/api/v1/workflows/rules/:id',
+    { preHandler: requireWorkflowsManage('delete') },
     async (request, reply) => {
-      if (!canManageWorkflows(request.principal?.role)) {
-        return reply.status(403).send({
-          message: 'Only owner/admin/agent can delete automation rules.',
-          error: 'FORBIDDEN',
-          correlation_id: request.correlationId,
-        });
-      }
       const tenantId = request.principal!.tenantId;
       const ok = ruleStore.delete(tenantId, request.params.id);
       if (!ok) {
@@ -211,14 +197,7 @@ export function registerWfRoutes(
     },
   );
 
-  app.post('/api/v1/workflows/executions', async (request, reply) => {
-    if (!canManageWorkflows(request.principal?.role)) {
-      return reply.status(403).send({
-        message: 'Only owner/admin/agent can run automation rules.',
-        error: 'FORBIDDEN',
-        correlation_id: request.correlationId,
-      });
-    }
+  app.post('/api/v1/workflows/executions', { preHandler: requireWorkflowsManage('run') }, async (request, reply) => {
     const parsed = startBody.safeParse(request.body);
     if (!parsed.success) {
       return reply.status(422).send({

@@ -162,6 +162,8 @@ final class TenantMembershipController extends Controller
     public function destroy(string $membership): TenantMembershipResource|JsonResponse
     {
         $tenant = $this->authorizedTenant();
+        $actor = request()->user();
+        abort_if($actor === null, 401);
         $model = $this->update->findInTenant($tenant->id, $membership);
 
         if ($model === null) {
@@ -172,12 +174,17 @@ final class TenantMembershipController extends Controller
         }
 
         try {
-            $revoked = $this->revoke->execute($model);
+            $revoked = $this->revoke->execute($actor, $model);
         } catch (LastOwnerRequiredException $e) {
             return response()->json([
                 'message' => $e->getMessage(),
                 'error' => ErrorCode::LastOwnerRequired->value,
             ], 422);
+        } catch (CapabilityDeniedException $e) {
+            return response()->json([
+                'message' => $e->getMessage(),
+                'error' => ErrorCode::CapabilityDenied->value,
+            ], 403);
         }
 
         return new TenantMembershipResource($revoked);

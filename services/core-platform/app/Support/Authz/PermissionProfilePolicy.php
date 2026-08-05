@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Authz;
 
+use App\Domain\Shared\PermissionCapability;
 use App\Domain\Shared\PermissionProfileScope;
 use App\Models\PermissionProfile;
 use App\Models\Tenant;
@@ -21,9 +22,18 @@ final class PermissionProfilePolicy
     public function __construct(
         private readonly PlatformAbac $abac,
         private readonly TenantMembershipService $memberships,
+        private readonly MembershipCapabilityChecker $capabilities,
     ) {}
 
-    /** Owner/admin of the tenant, or platform.super, may open the Permissions screen. */
+    /**
+     * Owner/admin of the tenant, or platform.super, may open the Permissions screen.
+     *
+     * R6 follow-up (B3 R5-01 gap) — this is the self-referential case: without a capability
+     * gate here, an admin whose own permission_profile was deliberately narrowed (no
+     * `permissions.manage`) could still open this screen and grant themselves a broader
+     * profile, undoing every other restriction. `MembershipCapabilityChecker::allows()` only
+     * ever narrows the role ceiling above, never widens it — platform.super is unaffected.
+     */
     public function manage(User $user, Tenant $tenant): bool
     {
         if ($this->abac->isPlatformSuper($user)) {
@@ -32,7 +42,11 @@ final class PermissionProfilePolicy
 
         $role = $this->memberships->activeRoleForUser((int) $user->id, $tenant->id);
 
-        return $role === 'owner' || $role === 'admin';
+        if ($role !== 'owner' && $role !== 'admin') {
+            return false;
+        }
+
+        return $this->capabilities->allows($user, $tenant->id, PermissionCapability::PermissionsManage);
     }
 
     /** Only platform.super may create a profile that spans tenants or grants platform.super. */

@@ -138,23 +138,34 @@ test.describe("7. Performance smoke (latência pontual)", () => {
 });
 
 test.describe("10. Resiliência — código do gate presente", () => {
-  test("IntrospectGate exportado nos serviços Node", async () => {
-    const ti = readFileSync(
-      resolve(
-        process.cwd(),
-        "../ticket-intelligence/src/http/resilience/introspectGate.ts",
-      ),
+  /**
+   * R6 — este teste lia os forks locais de introspectGate.ts em ticket-intelligence e
+   * analytics. Esses forks foram removidos: eram ~250 linhas duplicadas do satellite-kit e
+   * foi justamente neles que o campo `capabilities` se perdeu, desligando silenciosamente a
+   * autorização por perfil. O gate agora é único, no kit.
+   *
+   * A asserção ficou mais forte que a original: além dos marcadores de resiliência, verifica
+   * que os serviços realmente CONSOMEM o kit — um novo fork faria o teste falhar.
+   */
+  test("IntrospectGate resiliente vive no satellite-kit e é usado pelos serviços Node", async () => {
+    const gate = readFileSync(
+      resolve(process.cwd(), "../../packages/satellite-kit/src/introspectGate.ts"),
       "utf8",
     );
-    const an = readFileSync(
-      resolve(
-        process.cwd(),
-        "../analytics/src/http/resilience/introspectGate.ts",
-      ),
-      "utf8",
-    );
-    expect(ti).toMatch(/INTROSPECT_CIRCUIT_OPEN/);
-    expect(an).toMatch(/AbortSignal\.timeout/);
-    expect(ti).toMatch(/ttlMs/);
+    expect(gate).toMatch(/INTROSPECT_CIRCUIT_OPEN/);
+    expect(gate).toMatch(/AbortSignal\.timeout/);
+    expect(gate).toMatch(/ttlMs/);
+    // capabilities precisa atravessar o gate, senão o enforcement por perfil morre aqui
+    expect(gate).toMatch(/capabilities/);
+
+    for (const svc of ["ticket-intelligence", "analytics"]) {
+      const app = readFileSync(resolve(process.cwd(), `../${svc}/src/app.ts`), "utf8");
+      expect(app, `${svc} deve usar registerAuth do kit, não um fork local`).toMatch(
+        /registerAuth[\s\S]*@nexus-one\/satellite-kit|@nexus-one\/satellite-kit[\s\S]*registerAuth/,
+      );
+      expect(app, `${svc} não pode voltar a importar auth local`).not.toMatch(
+        /from ['"]\.\/http\/auth\.js['"]/,
+      );
+    }
   });
 });

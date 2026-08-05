@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
+import { requireCapability } from '@nexus-one/satellite-kit';
 import type { CreateTicketAction } from '../application/createTicket.js';
 import type { EvaluateFirstResponseSlaAction } from '../application/evaluateFirstResponseSla.js';
 import type { GetTicketDashboardAction } from '../application/getTicketDashboard.js';
@@ -18,10 +19,15 @@ import { DomainError, ticketForbiddenError } from '../domain/errors.js';
  * control). Opening and replying stay open to any tenant member (that is the point of a
  * ticket system), but changing ticket state/ownership or declaring an SLA breach is
  * restricted server-side to staff roles.
+ *
+ * B3 R5-01 — the role ceiling is necessary but not sufficient: when the actor's membership
+ * carries a permission_profile, it must also list `tickets.manage`. The composition itself
+ * lives in satellite-kit's `requireCapability` so tickets/boards/GMUD cannot drift apart.
  */
-function canManageTickets(role: string): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+const requireTicketsManage = requireCapability('tickets.manage', {
+  message: ticketForbiddenError().message,
+  code: ticketForbiddenError().code,
+});
 
 function serializeTicket(ticket: TicketRow, atRiskMs: number) {
   return {
@@ -179,12 +185,8 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     });
   });
 
-  app.patch('/api/v1/tickets/:ticketId', async (request, reply) => {
+  app.patch('/api/v1/tickets/:ticketId', { preHandler: requireTicketsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageTickets(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { ticketId } = request.params as { ticketId: string };
     const parsed = patchBodySchema.safeParse(request.body);
     if (!parsed.success) {
@@ -247,12 +249,8 @@ export function registerTicketRoutes(app: FastifyInstance, deps: TicketRoutesDep
     }
   });
 
-  app.post('/api/v1/tickets/:ticketId/sla-breach', async (request, reply) => {
+  app.post('/api/v1/tickets/:ticketId/sla-breach', { preHandler: requireTicketsManage }, async (request, reply) => {
     const principal = request.principal!;
-    if (!canManageTickets(principal.role)) {
-      const e = ticketForbiddenError();
-      return reply.status(e.statusCode).send({ message: e.message, error: e.code });
-    }
     const { ticketId } = request.params as { ticketId: string };
 
     try {

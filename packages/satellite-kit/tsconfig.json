@@ -1,0 +1,27 @@
+{
+  "//": [
+    "TYPE-01 — o kit não tinha tsconfig. Como todo consumidor roda via tsx (que apaga",
+    "tipo sem checar) e via vitest (que usa esbuild, idem), nada nunca type-checou o",
+    "pacote compartilhado: 30 erros de tipo se acumularam invisíveis dentro dele.",
+    "Alinhado com o tsconfig dos serviços (ES2022 / NodeNext / strict)."
+  ],
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "outDir": "dist",
+    "rootDir": "src",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+    "resolveJsonModule": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": ["node_modules", "dist", "tests"]
+}

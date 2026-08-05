@@ -1,0 +1,116 @@
+# =============================================================================
+# Contexto de build da RAIZ do monorepo.
+#
+# 7 dos 10 serviços buildam com `context: .` (ver compose.platform.yaml), então é ESTE
+# arquivo que vale para eles — os .dockerignore dentro de services/* são ignorados nesse
+# caso, porque .dockerignore é resolvido na raiz do contexto, não ao lado do Dockerfile.
+#
+# Sem este arquivo o daemon recebia 21.000+ arquivos por build (node_modules de todos os
+# serviços, .git, .next, relatórios), sendo que só ~900 são versionados. Custo duplo:
+# tempo de transferência E invalidação de cache — qualquer arquivo alterado no repo
+# derrubava o cache de layer de todos os serviços.
+#
+# REGRA: o que os Dockerfiles Node realmente precisam é
+#   packages/satellite-kit/**            (dependência file:)
+#   services/<svc>/package*.json
+#   services/<svc>/tsconfig.json
+#   services/<svc>/src/**
+# Qualquer exclusão abaixo precisa preservar isso.
+# =============================================================================
+
+# --- Dependências: reinstaladas dentro da imagem via npm ci ---
+**/node_modules
+**/vendor
+
+# NOTA: o .npmrc da raiz NÃO é ignorado de propósito — os Dockerfiles Node fazem
+# `COPY .npmrc ./` para que ignore-scripts/engine-strict valham dentro do build.
+# Se um dia algum .npmrc passar a conter _authToken, ele precisa sair daqui e virar
+# secret de build (`RUN --mount=type=secret`), nunca layer.
+
+# --- Artefatos de build ---
+**/dist
+**/build
+**/.next
+**/public/build
+**/out
+
+# --- Histórico e metadados de repo ---
+.git
+.gitignore
+.gitattributes
+.github
+
+# --- Testes e relatórios (não vão para runtime) ---
+**/tests
+**/__tests__
+**/e2e
+**/coverage
+**/playwright-report
+**/blob-report
+**/test-results
+**/*.spec.ts
+**/*.test.ts
+**/vitest.config.ts
+**/playwright.config.ts
+**/.phpunit.result.cache
+
+# --- Documentação e entregáveis de auditoria ---
+docs
+architecture
+summaries
+*.md
+!README.md
+*.docx
+*.pdf
+*.json.bak
+auditoria_*.json
+Auditoria_*.docx
+Parecer_*.docx
+
+# --- Segredos: nunca no contexto (evita vazar em layer intermediária) ---
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/secrets
+**/.envrc
+
+# --- Dados locais / bancos / logs ---
+**/data
+**/*.sqlite
+**/*.sqlite3
+**/*.db
+**/*.log
+**/storage/logs
+**/storage/framework/cache/data
+**/storage/framework/sessions
+**/storage/framework/views
+**/bootstrap/cache/*.php
+
+# --- Tooling local que não é o produto ---
+.cursor
+.claude
+agents
+agent-runtime
+prompts
+scripts
+tools
+graphify-out
+**/graphify-out
+_wip_alerts
+.tmp-commit
+
+# --- IDE / SO ---
+.idea
+.vscode
+**/*.swp
+**/.DS_Store
+**/Thumbs.db
+
+# --- Compose e infra: não são consumidos de dentro da imagem ---
+compose*.yaml
+docker-compose*.yml
+infra

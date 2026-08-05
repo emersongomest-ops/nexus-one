@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
-import type { MetricsRegistry } from '@nexus-one/satellite-kit';
+import {
+  allowsCapability,
+  requireCapability,
+  type MetricsRegistry,
+} from '@nexus-one/satellite-kit';
 import { buildContextPack } from './agent/contextBuilder.js';
 import type { KnowledgeDocStore } from './db/docStore.js';
 
@@ -20,11 +24,19 @@ const ingestBody = z.object({
   tenant_ids: z.array(z.string().trim().min(1).max(64)).min(1).max(50).optional(),
 });
 
-/** Same convention as ticket-intelligence's canManageTickets — owner/admin/agent manage the
- * knowledge catalog; a plain member only ever sees documents opted into visible_to_users. */
-function canManageKnowledge(role: string): boolean {
-  return role === 'owner' || role === 'admin' || role === 'agent';
-}
+/**
+ * Owner/admin/agent manage the knowledge catalog; a plain member only ever sees documents
+ * opted into `visible_to_users`. Composition of "role ceiling AND capability" lives in
+ * satellite-kit (`allowsCapability`), shared with every other satellite.
+ *
+ * Two shapes of the same rule, because this service needs it both ways:
+ * - `requireKnowledgeManage` — a hard 403 gate on publishing (route preHandler).
+ * - `allowsCapability(...)` inline on GET /documents, where the answer isn't allow/deny but
+ *   *how much* to return: staff see everything, everyone else only visible_to_users rows.
+ */
+const requireKnowledgeManage = requireCapability('knowledge.manage', {
+  message: 'Only owner/admin/agent can publish knowledge base documents.',
+});
 
 function resolvePublishTargets(
   principal: { tenantId: string; platformSuper?: boolean },
@@ -143,9 +155,15 @@ export function registerKiRoutes(
     });
   }
 
-  /** Ingestão no pipeline do agente (não CRUD de produto). */
-  app.post('/api/v1/knowledge/documents', publishHandler);
-  app.post('/api/v1/knowledge/publish', publishHandler);
+  /**
+   * Ingestão no pipeline do agente (não CRUD de produto).
+   *
+   * R6 follow-up — publishing had NO role/capability gate at all: any authenticated tenant
+   * member could publish/overwrite knowledge base documents via a direct API call. Both
+   * aliases share one handler, so the gate is declared on both routes, not inside it.
+   */
+  app.post('/api/v1/knowledge/documents', { preHandler: requireKnowledgeManage }, publishHandler);
+  app.post('/api/v1/knowledge/publish', { preHandler: requireKnowledgeManage }, publishHandler);
 
   /**
    * Catálogo de documentos indexados do tenant (metadados). RN request: um documento
@@ -157,7 +175,7 @@ export function registerKiRoutes(
       (request.query as { limit?: string }).limit ?? 50,
     );
     const limit = Number.isFinite(limitRaw) ? limitRaw : 50;
-    const onlyVisibleToUsers = !canManageKnowledge(request.principal!.role);
+    const onlyVisibleToUsers = !allowsCapability(request.principal, 'knowledge.manage');
     const data = await store.list(request.principal!.tenantId, limit, onlyVisibleToUsers);
     metrics.incDomainOp();
     return {

@@ -15,13 +15,12 @@ import {
   createCoreTicketOpenedNotifier,
 } from './observability/events.js';
 import { MetricsRegistry } from './observability/metrics.js';
-import { registerAuth } from './http/auth.js';
 import { registerBoardRoutes } from './http/boards.js';
 import { registerCorrelation } from './http/correlation.js';
 import { parseAllowedOrigins, registerBrowserCors } from './http/cors.js';
 import { registerGmudRoutes } from './http/gmuds.js';
 import { registerTicketRoutes } from './http/tickets.js';
-import { registerErasureRoute } from '@nexus-one/satellite-kit';
+import { registerAuth, registerErasureRoute } from '@nexus-one/satellite-kit';
 import { startSlaScheduler } from './scheduler.js';
 
 declare module 'fastify' {
@@ -98,17 +97,9 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
     }
   });
 
-  // Security review P2 (2nd pass) — this service builds its Fastify app manually (not via
-  // satellite-kit's createSatelliteApp), so it needs the same baseline headers directly.
-  app.addHook('onSend', async (_request, reply) => {
-    reply.header('X-Content-Type-Options', 'nosniff');
-    reply.header('X-Frame-Options', 'DENY');
-    reply.header('Referrer-Policy', 'no-referrer');
-    reply.header(
-      'Content-Security-Policy',
-      "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
-    );
-  });
+  // SRP review (R6) — the baseline security headers used to be set twice per request: once
+  // here and once in registerCorrelation's own onRequest hook (which this service already
+  // calls below). Removed the duplicate; registerCorrelation owns response hardening.
 
   app.setErrorHandler((error, request, reply) => {
     const statusCode = (error as { statusCode?: number }).statusCode ?? 500;
@@ -133,7 +124,14 @@ export async function buildApp(options: BuildAppOptions): Promise<FastifyInstanc
   });
 
   registerCorrelation(app);
-  registerAuth(app);
+  // SRP review (R6) — this service used to fork satellite-kit's auth.ts + introspectGate.ts
+  // (~300 duplicated lines). That fork is why Core's `capabilities` never reached this
+  // service's principal and the tickets.manage gate silently did nothing. Now on the kit.
+  registerAuth(app, {
+    serviceName: config.serviceName,
+    authMode: config.authMode,
+    coreIntrospectUrl: config.coreIntrospectUrl,
+  });
 
   app.get('/health', async () => ({
     status: 'ok',

@@ -7,10 +7,14 @@ import { chunkText } from '../src/agent/chunking.js';
 
 describe('knowledge agent retrieve (ADR-NX-009)', () => {
   let app: FastifyInstance & { knowledgeStore: KnowledgeDocStore };
+  // R6 — publishing is a staff action (owner/admin/agent + knowledge.manage). This suite used
+  // to omit the role, which `resolveDev` defaults to 'member': it only ever passed because the
+  // publish endpoint had NO authorization at all. Same convention as ki.test.ts.
   const auth = {
     authorization: 'Bearer lab',
     'x-tenant-id': 'ten-demo',
     'x-user-id': '1',
+    'x-tenant-role': 'agent',
   };
 
   beforeAll(async () => {
